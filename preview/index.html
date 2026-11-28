@@ -178,7 +178,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v79）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v80）</p>
     </div>
   </div>
 </header>
@@ -516,6 +516,8 @@ els.deleteSavedVideoBtn.addEventListener("click", async () => {
   els.fileInput.value = "";
   els.fileName.textContent = "まだ選ばれていません";
   els.addRangeBtn.disabled = true;
+  els.rangeStart.value = "0";
+  els.rangeEnd.value = "0";
   els.previewCard.style.display = "none";
   els.resultCard.style.display = "none";
   showSavedVideoNote(null);
