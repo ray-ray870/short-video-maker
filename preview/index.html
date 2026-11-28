@@ -178,7 +178,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v75）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v76）</p>
     </div>
   </div>
 </header>
@@ -1165,7 +1165,7 @@ function renderBoxes() {
     const elab = document.createElement("div");
     elab.className = "edit-label"; elab.textContent = "🗣 読み方（音声）";
     const ta = document.createElement("textarea");
-    ta.value = b.text || ""; ta.rows = 3;
+    ta.value = b.text || ""; ta.rows = 3; ta.className = "box-text";
     ta.placeholder = "例：佐世保市の財政について、やさしくお話しします。";
     ta.setAttribute("aria-label", "BOX " + (idx + 1) + " の文字");
     const cnt = document.createElement("div");
@@ -1185,7 +1185,7 @@ function renderBoxes() {
       const slab = document.createElement("div");
       slab.className = "edit-label"; slab.textContent = "💬 字幕の文字";
       const sta = document.createElement("textarea");
-      sta.value = b.subText || ""; sta.rows = 3;
+      sta.value = b.subText || ""; sta.rows = 3; sta.className = "box-sub";
       sta.placeholder = "空っぽのときは、読み上げる文字がそのまま字幕になります";
       sta.setAttribute("aria-label", "BOX " + (idx + 1) + " の字幕");
       const scnt = document.createElement("div");
@@ -1647,8 +1647,10 @@ function applyReadings(text) {
 }
 async function generateNarration() {
   if (els.boxList) {
-    const tas = els.boxList.querySelectorAll("textarea");
+    const tas = els.boxList.querySelectorAll("textarea.box-text");
     state.boxes.forEach((b, i) => { if (tas[i]) b.text = tas[i].value; });
+    const subs = els.boxList.querySelectorAll("textarea.box-sub");
+    state.boxes.forEach((b, i) => { if (subs[i]) b.subText = subs[i].value; });
   }
   const targets = state.boxes.filter((b) => (b.text || "").trim());
   if (!targets.length) throw new Error("BOXに文字を入れてください");
