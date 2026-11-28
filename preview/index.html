@@ -100,10 +100,11 @@
   }
   input[type="file"]{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
   .preview-box{
-    width:min(100%, 380px); margin:4px auto 0; aspect-ratio:9/16;
-    max-height:62dvh; background:#000; border-radius:12px; overflow:hidden;
+    width:min(100%, 380px, calc(62dvh * 9 / 16)); margin:4px auto 0; aspect-ratio:9/16;
+    background:#000; border-radius:12px; overflow:hidden;
     display:flex; align-items:center; justify-content:center;
   }
+  .preview-clock{ text-align:center; font-size:19px; font-weight:700; color:var(--ink); margin-top:8px; font-variant-numeric:tabular-nums; }
   .preview-box video, .preview-box canvas{
     width:100%; height:100%; object-fit:contain; display:block; background:#000;
   }
@@ -161,13 +162,16 @@
   .mode-row button.sel{ background:var(--accent); color:#fff; }
   .box-times{ display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap; }
   .box-times input{ width:88px; min-height:44px; }
+  .box-times .time-pair{ display:inline-flex; align-items:center; gap:2px; }
+  .box-times input.mm, .box-times input.ss{ width:56px; min-height:44px; text-align:center; }
+  .box-times .time-unit{ font-size:13px; color:var(--sub); }
   .char-count{ font-size:13px; color:var(--sub); }
   .char-count.over{ color:#b3261e; font-weight:700; }
   @media (min-width: 900px){
     .wrap{ padding:20px 20px 48px; }
     .layout{ display:grid; grid-template-columns:minmax(320px,400px) 1fr; gap:20px; align-items:start; }
     .col-preview{ position:sticky; top:20px; }
-    .preview-box{ max-height:78dvh; }
+    .preview-box{ width:min(100%, 380px, calc(78dvh * 9 / 16)); }
     header h1{ font-size:26px; }
   }
 </style>
@@ -178,7 +182,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v80）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v81）</p>
     </div>
   </div>
 </header>
@@ -222,6 +226,7 @@
           <video id="srcVideo" controls playsinline muted></video>
         </div>
         <p class="preview-cap">選んだ動画（音は書き出し時に元の音声を使います）</p>
+        <p class="preview-clock">いま <span id="previewClock">0:00.0</span> ／ <span id="previewDur">0:00.0</span></p>
         <div class="preview-box" id="canvasBox" style="display:none; margin-top:12px;">
           <canvas id="outCanvas" width="1080" height="1920"></canvas>
         </div>
@@ -388,7 +393,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const els = {
-  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
+  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), previewClock: $("previewClock"), previewDur: $("previewDur"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
   rangeStart: $("rangeStart"), rangeEnd: $("rangeEnd"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
@@ -696,7 +701,15 @@ function renderInserts() {
   });
   saveState();
 }
-els.bgSelect.addEventListener("change", () => { state.bgMode = els.bgSelect.value; saveState(); });
+els.bgSelect.addEventListener("change", () => { state.bgMode = els.bgSelect.value; reflectBgPreview(); saveState(); });
+/* プレビュー下の秒数表示（操作バーが消えても常に見えるように） */
+function updPreviewClock() {
+  if (els.previewClock) els.previewClock.textContent = fmt(els.srcVideo.currentTime || 0);
+  if (els.previewDur) els.previewDur.textContent = fmt(isFinite(els.srcVideo.duration) ? els.srcVideo.duration : 0);
+}
+els.srcVideo.addEventListener("timeupdate", updPreviewClock);
+els.srcVideo.addEventListener("seeked", updPreviewClock);
+els.srcVideo.addEventListener("loadedmetadata", updPreviewClock);
 els.topText.addEventListener("input", () => { state.topText = els.topText.value; renderTopChips(); saveState(); });
 function reflectTopColor() {
   if (!els.topColorPicker) return;
@@ -1095,17 +1108,6 @@ function updMixBtns() { els.mixOffBtn.classList.toggle("sel", !state.narrMixOrig
 els.mixOffBtn.addEventListener("click", () => { state.narrMixOrig = false; updMixBtns(); saveState(); });
 els.mixOnBtn.addEventListener("click", () => { state.narrMixOrig = true; updMixBtns(); saveState(); });
 
-function fmtBoxTime(s) {
-  s = Math.max(0, Math.round(s || 0));
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-}
-function parseBoxTime(str, fallback) {
-  const t = String(str || "").trim();
-  if (/^\d+(\.\d+)?$/.test(t)) return parseFloat(t);
-  const m = t.match(/^(\d+):(\d{1,2}(\.\d+)?)$/);
-  if (m) return parseInt(m[1], 10) * 60 + parseFloat(m[2]);
-  return fallback;
-}
 function syncNarrationSegments() {
   if (state.mode !== "narr") return;
   if (state.narrNoSub) { state.segments = []; return; }
@@ -1165,26 +1167,50 @@ function renderBoxes() {
     div.appendChild(head);
     const trow = document.createElement("div");
     trow.className = "box-times";
+    const timeRefs = {};
     const mkTime = (key) => {
-      const inp = document.createElement("input");
-      inp.type = "text"; inp.inputMode = "numeric"; inp.value = fmtBoxTime(b[key]);
-      inp.setAttribute("aria-label", "BOX" + (idx + 1) + (key === "start" ? "開始" : "終了"));
-      inp.addEventListener("change", () => {
-        b[key] = Math.max(0, parseBoxTime(inp.value, b[key]));
+      const wrap = document.createElement("span");
+      wrap.className = "time-pair";
+      const minI = document.createElement("input");
+      minI.type = "number"; minI.inputMode = "numeric"; minI.min = "0"; minI.className = "mm";
+      minI.setAttribute("aria-label", "BOX" + (idx + 1) + (key === "start" ? "開始" : "終了") + "（分）");
+      const secI = document.createElement("input");
+      secI.type = "number"; secI.inputMode = "numeric"; secI.min = "0"; secI.className = "ss";
+      secI.setAttribute("aria-label", "BOX" + (idx + 1) + (key === "start" ? "開始" : "終了") + "（秒）");
+      const apply = () => {
+        let m = parseInt(minI.value, 10); if (isNaN(m) || m < 0) m = 0;
+        let s = parseInt(secI.value, 10); if (isNaN(s) || s < 0) s = 0;
+        b[key] = m * 60 + s;
         if (b.end <= b.start) b.end = b.start + 1;
-        inp.value = fmtBoxTime(b[key]);
+        refreshTimes();
         state.narrReady = false;
         syncNarrationSegments();
         saveState();
-      });
-      return inp;
+      };
+      minI.addEventListener("change", apply);
+      secI.addEventListener("change", apply);
+      const u1 = document.createElement("span"); u1.className = "time-unit"; u1.textContent = "分";
+      const u2 = document.createElement("span"); u2.className = "time-unit"; u2.textContent = "秒";
+      wrap.appendChild(minI); wrap.appendChild(u1); wrap.appendChild(secI); wrap.appendChild(u2);
+      timeRefs[key] = { minI, secI };
+      return wrap;
     };
     trow.appendChild(mkTime("start"));
     const tilde = document.createElement("span"); tilde.textContent = "〜"; trow.appendChild(tilde);
     trow.appendChild(mkTime("end"));
     const dur = document.createElement("span");
-    dur.className = "char-count"; dur.textContent = Math.max(0, b.end - b.start).toFixed(0) + "秒間";
+    dur.className = "char-count";
     trow.appendChild(dur);
+    function refreshTimes() {
+      for (const key of ["start", "end"]) {
+        const r = timeRefs[key]; if (!r) continue;
+        const v = Math.max(0, Math.round(b[key] || 0));
+        r.minI.value = Math.floor(v / 60);
+        r.secI.value = v % 60;
+      }
+      dur.textContent = Math.max(0, b.end - b.start).toFixed(0) + "秒間";
+    }
+    refreshTimes();
     div.appendChild(trow);
     const editBox = document.createElement("div");
     editBox.className = "edit-box";
@@ -1204,7 +1230,6 @@ function renderBoxes() {
     ta.addEventListener("change", () => renderBoxes());
     updCnt();
     editBox.appendChild(elab); editBox.appendChild(ta); editBox.appendChild(cnt);
-    div.appendChild(editBox);
     if (!state.narrNoSub) {
       const subBox = document.createElement("div");
       subBox.className = "edit-box";
@@ -1243,7 +1268,9 @@ function renderBoxes() {
         lrow.appendChild(lb);
       }
       div.appendChild(lrow);
+      div.appendChild(editBox);
     }
+    if (!editBox.parentNode) div.appendChild(editBox);
     if (!b.marks || typeof b.marks !== "object") b.marks = {};
     const subSrc = (b.subText && b.subText.trim()) ? b.subText : (b.text || "");
     const chunks = state.narrNoSub ? [] : splitChunks(subSrc);
@@ -2039,6 +2066,12 @@ function drawContainSrc(ctx, src, sw, sh, W, H) {
 }
 const TOP_COLOR_HEX = { white: "#FFFFFF", black: "#1A1A1A", blue: "#33B5FF", yellow: "#FFE600", red: "#FF5252" };
 const BG_FILL = { dark: "#3B2163", light: "#D9C8F5", white: "#FFFFFF", black: "#000000" };
+/* 選んだ背景色をプレビューの余白にも反映する（書き出し前に色が分かるように。ぼかしのときは黒） */
+function reflectBgPreview() {
+  const c = BG_FILL[state.bgMode || "blur"] || "#000";
+  if (els.srcVideo) els.srcVideo.style.background = c;
+  if (els.resultVideo) els.resultVideo.style.background = c;
+}
 function drawTopText(ctx, W, H, overMedia) {
   const text = (state.topText || "").replace(/\r/g, "");
   if (!text.trim()) return;
@@ -2789,6 +2822,7 @@ async function restoreSave(withVideo) {
   state.segments = (d.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
   state.bgMode = d.bgMode || "blur";
   els.bgSelect.value = state.bgMode;
+  reflectBgPreview();
   state.topText = d.topText || "";
   state.topColor = d.topColor || "white";
   reflectTopColor();
