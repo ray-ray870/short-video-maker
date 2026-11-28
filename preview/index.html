@@ -178,7 +178,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v77）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v78）</p>
     </div>
   </div>
 </header>
@@ -195,23 +195,18 @@
   </section>
   <div class="layout">
     <div class="col-preview">
-      <section class="card">
+      <section class="card" id="previewCard">
         <h2>プレビュー</h2>
         <div class="preview-box">
           <video id="srcVideo" controls playsinline muted></video>
         </div>
         <p class="preview-cap">選んだ動画（音は書き出し時に元の音声を使います）</p>
-        <div class="row" style="margin-top:10px;">
-          <button type="button" class="secondary" id="markStartBtn2">⏱ ここから</button>
-          <button type="button" class="secondary" id="markEndBtn2">ここまで ⏱</button>
-          <button type="button" id="addRangeBtn2" disabled>＋ 追加する</button>
-        </div>
-        <p class="preview-cap"><span id="previewMarkMsg">動画を選ぶと、見ながらここでも範囲を指定できます</span>（いま <span id="previewClock">0:00.0</span>）</p>
         <div class="preview-box" id="canvasBox" style="display:none; margin-top:12px;">
           <canvas id="outCanvas" width="1080" height="1920"></canvas>
         </div>
         <p class="preview-cap" id="canvasCap" style="display:none;">書き出し中の映像</p>
       </section>
+      <div id="previewHome" style="display:none"></div>
 
       <section class="card" id="resultCard" style="display:none;">
         <h2><img class="mini-icon" src="../アイコン192.png" alt="">完成！</h2>
@@ -395,7 +390,7 @@
 const $ = (id) => document.getElementById(id);
 const els = {
   fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
-  markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), markStartBtn2: $("markStartBtn2"), markEndBtn2: $("markEndBtn2"), addRangeBtn2: $("addRangeBtn2"), previewMarkMsg: $("previewMarkMsg"), previewClock: $("previewClock"),
+  markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
   rangeStart: $("rangeStart"), rangeEnd: $("rangeEnd"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
   transcribeBtn: $("transcribeBtn"), asrProgress: $("asrProgress"), asrStatus: $("asrStatus"), modelSelect: $("modelSelect"),
@@ -536,7 +531,6 @@ async function loadVideoFile(blob, name) {
   try { els.exportVideo.load(); } catch (e) {}
   els.fileName.textContent = "選択中：" + state.fileName;
   els.addRangeBtn.disabled = false;
-  els.addRangeBtn2.disabled = false;
   els.segList.innerHTML = "";
   els.resultCard.style.display = "none";
   setStatus(els.rangeStatus, "プレビューを再生して、範囲を指定してください。");
@@ -602,12 +596,18 @@ els.addRangeBtn.addEventListener("click", () => {
   renderRanges();
   updateActionButtons();
 });
-/* プレビュー直下の範囲指定ボタン（動画を見ながら押せるように、ステップ2のボタンと同じ動作） */
-function mirrorRangeMsg() { if (els.previewMarkMsg) els.previewMarkMsg.textContent = els.rangeStatus.textContent; }
-els.markStartBtn2.addEventListener("click", () => { els.markStartBtn.click(); mirrorRangeMsg(); });
-els.markEndBtn2.addEventListener("click", () => { els.markEndBtn.click(); mirrorRangeMsg(); });
-els.addRangeBtn2.addEventListener("click", () => { els.addRangeBtn.click(); mirrorRangeMsg(); });
-els.srcVideo.addEventListener("timeupdate", () => { if (els.previewClock) els.previewClock.textContent = fmt(els.srcVideo.currentTime); });
+/* プレビュー画面の置き場所：ナレーションのときはBOX1のすぐ下、それ以外は元の位置（一番上） */
+function placePreview() {
+  const card = els.previewCard, home = $("previewHome");
+  if (!card || !home) return;
+  if (state.mode === "narr" && els.boxList) {
+    const first = els.boxList.querySelector(".seg");
+    if (first) { if (first.nextElementSibling !== card) first.after(card); }
+    else if (card.parentElement !== els.boxList) els.boxList.appendChild(card);
+  } else if (card.parentElement !== home.parentElement || card.nextElementSibling !== home) {
+    home.before(card);
+  }
+}
 function renderRanges() {
   els.rangeList.innerHTML = "";
   state.ranges.forEach((r, idx) => {
@@ -1069,6 +1069,7 @@ function setMode(m) {
     state.segments = [];
     renderSegList();
   }
+  placePreview();
   updateActionButtons();
   saveState();
 }
@@ -1141,6 +1142,7 @@ function playBoxAudio(b) {
 }
 function renderBoxes() {
   if (!els.boxList) return;
+  if (els.previewCard && els.boxList.contains(els.previewCard)) { const home = $("previewHome"); if (home) home.before(els.previewCard); }
   els.boxList.innerHTML = "";
   state.boxes.forEach((b, idx) => {
     if (!(b.subText || "").trim() && (b.text || "").trim()) b.subText = b.text;
@@ -1286,6 +1288,7 @@ function renderBoxes() {
     div.appendChild(foot);
     els.boxList.appendChild(div);
   });
+  placePreview();
   saveState();
 }
 els.addBoxBtn.addEventListener("click", () => {
