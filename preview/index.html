@@ -182,7 +182,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v82）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v83）</p>
     </div>
   </div>
 </header>
@@ -327,7 +327,7 @@
             <button type="button" id="bgmVolMidBtn" class="sel">ふつう</button>
             <button type="button" id="bgmVolHighBtn">大きめ</button>
           </div>
-          <p class="hint">「▶️ 視聴」で聞いてから選んでください。選んだ曲は動画の最初から最後まで流れます。「大きめ」が今までと同じ大きさで、「ふつう」はそれより少し小さめです。</p>
+          <p class="hint">「▶️ 視聴」で聞いてから選んでください。試聴の音も、選んだ音量で流れます（聞きながら音量ボタンを押すと、その場で大きさが変わります）。「大きめ」が今までと同じ大きさです。</p>
         </div>
         <div class="fld">
           <span class="fld-label">✏️ 上の文字（任意・入力）</span>
@@ -2309,13 +2309,14 @@ async function getBgmPcm(track) {
   await loadBgmBuffer(track);
   return bgmCache[track.id];
 }
-let bgmCtx = null, bgmSrc = null, bgmPlayingId = null;
+let bgmCtx = null, bgmSrc = null, bgmPlayingId = null, bgmGainNode = null;
 const BGM_GAIN = { low: 0.10, mid: 0.16, high: 0.24 };
 function updBgmVolBtns() {
   if (!els.bgmVolLowBtn) return;
   els.bgmVolLowBtn.classList.toggle("sel", state.bgmVol === "low");
   els.bgmVolMidBtn.classList.toggle("sel", state.bgmVol !== "low" && state.bgmVol !== "high");
   els.bgmVolHighBtn.classList.toggle("sel", state.bgmVol === "high");
+  if (bgmGainNode) bgmGainNode.gain.value = BGM_GAIN[state.bgmVol] || 0.16;
 }
 els.bgmVolLowBtn.addEventListener("click", () => { state.bgmVol = "low"; updBgmVolBtns(); saveState(); });
 els.bgmVolMidBtn.addEventListener("click", () => { state.bgmVol = "mid"; updBgmVolBtns(); saveState(); });
@@ -2344,9 +2345,11 @@ async function playBgmPreview(id) {
     const buf = await loadBgmBuffer(track);
     if (bgmPlayingId !== id) return;
     if (bgmCtx.state === "suspended") bgmCtx.resume();
+    if (!bgmGainNode) { bgmGainNode = bgmCtx.createGain(); bgmGainNode.connect(bgmCtx.destination); }
+    bgmGainNode.gain.value = BGM_GAIN[state.bgmVol] || 0.16;
     bgmSrc = bgmCtx.createBufferSource();
     bgmSrc.buffer = buf; bgmSrc.loop = true;
-    bgmSrc.connect(bgmCtx.destination);
+    bgmSrc.connect(bgmGainNode);
     bgmSrc.start();
   } catch (e) {
     if (bgmPlayingId === id) { bgmPlayingId = null; renderBgmList(); }
