@@ -182,7 +182,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v81）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v82）</p>
     </div>
   </div>
 </header>
@@ -321,7 +321,13 @@
             <summary>曲を選ぶ（今：<span id="bgmNow">なし（BGMなし）</span>）</summary>
             <div id="bgmList"></div>
           </details>
-          <p class="hint">「▶️ 視聴」で聞いてから選んでください。選んだ曲は動画の最初から最後まで、小さめに流れます。</p>
+          <span class="fld-label" style="margin-top:10px;">BGMの音量</span>
+          <div class="mode-row">
+            <button type="button" id="bgmVolLowBtn">小さめ</button>
+            <button type="button" id="bgmVolMidBtn" class="sel">ふつう</button>
+            <button type="button" id="bgmVolHighBtn">大きめ</button>
+          </div>
+          <p class="hint">「▶️ 視聴」で聞いてから選んでください。選んだ曲は動画の最初から最後まで流れます。「大きめ」が今までと同じ大きさで、「ふつう」はそれより少し小さめです。</p>
         </div>
         <div class="fld">
           <span class="fld-label">✏️ 上の文字（任意・入力）</span>
@@ -410,7 +416,7 @@ const els = {
   exportVideo: $("exportVideo"),
   modeAsrBtn: $("modeAsrBtn"), modeNarrBtn: $("modeNarrBtn"),
   asrPanel: $("asrPanel"), narrPanel: $("narrPanel"),
-  narrVoice: $("narrVoice"), subOnBtn: $("subOnBtn"), subOffBtn: $("subOffBtn"), mixOffBtn: $("mixOffBtn"), mixOnBtn: $("mixOnBtn"), bgmList: $("bgmList"), bgmNow: $("bgmNow"), bgmDetails: $("bgmDetails"), boxList: $("boxList"), addBoxBtn: $("addBoxBtn"),
+  narrVoice: $("narrVoice"), subOnBtn: $("subOnBtn"), subOffBtn: $("subOffBtn"), mixOffBtn: $("mixOffBtn"), mixOnBtn: $("mixOnBtn"), bgmList: $("bgmList"), bgmNow: $("bgmNow"), bgmDetails: $("bgmDetails"), bgmVolLowBtn: $("bgmVolLowBtn"), bgmVolMidBtn: $("bgmVolMidBtn"), bgmVolHighBtn: $("bgmVolHighBtn"), boxList: $("boxList"), addBoxBtn: $("addBoxBtn"),
   narrGenBtn: $("narrGenBtn"), narrProgress: $("narrProgress"), narrStatus: $("narrStatus"),
 };
 const state = {
@@ -418,7 +424,7 @@ const state = {
   bgMode: "blur", topText: "", topMarks: {}, topColor: "white",
   audioData: null, audioPromise: null, asrWorker: null, asrPhase: "",
   audioCtx: null, mediaSource: null, audioDest: null, resultUrl: null,
-  mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrMixOrig: false, bgmId: "none", ttsWorker: null,
+  mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
   narrPcm16: null, narrReady: false, tokenizer: null, tokenizerPromise: null,
 };
 const fmt = (s) => {
@@ -2304,6 +2310,16 @@ async function getBgmPcm(track) {
   return bgmCache[track.id];
 }
 let bgmCtx = null, bgmSrc = null, bgmPlayingId = null;
+const BGM_GAIN = { low: 0.10, mid: 0.16, high: 0.24 };
+function updBgmVolBtns() {
+  if (!els.bgmVolLowBtn) return;
+  els.bgmVolLowBtn.classList.toggle("sel", state.bgmVol === "low");
+  els.bgmVolMidBtn.classList.toggle("sel", state.bgmVol !== "low" && state.bgmVol !== "high");
+  els.bgmVolHighBtn.classList.toggle("sel", state.bgmVol === "high");
+}
+els.bgmVolLowBtn.addEventListener("click", () => { state.bgmVol = "low"; updBgmVolBtns(); saveState(); });
+els.bgmVolMidBtn.addEventListener("click", () => { state.bgmVol = "mid"; updBgmVolBtns(); saveState(); });
+els.bgmVolHighBtn.addEventListener("click", () => { state.bgmVol = "high"; updBgmVolBtns(); saveState(); });
 function renderBgmList() {
   if (!els.bgmList) return;
   if (state.bgmId !== "none" && !BGM_TRACKS.some((t) => t.id === state.bgmId)) state.bgmId = "none";
@@ -2531,7 +2547,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       const track = BGM_TRACKS.find((t) => t.id === state.bgmId);
       const loop = track ? await getBgmPcm(track).catch(() => null) : null;
       if (loop) {
-        const g = 0.24, fadeIn = Math.floor(48000 * 0.5), fadeOut = Math.floor(48000 * 1.0);
+        const g = BGM_GAIN[state.bgmVol] || 0.16, fadeIn = Math.floor(48000 * 0.5), fadeOut = Math.floor(48000 * 1.0);
         for (let i = 0; i < pcm.length; i++) {
           let f = 1;
           if (i < fadeIn) f = i / fadeIn;
@@ -2778,6 +2794,7 @@ function saveState() {
         narrNoSub: state.narrNoSub || false,
         narrMixOrig: state.narrMixOrig || false,
         bgmId: state.bgmId || "none",
+        bgmVol: state.bgmVol || "mid",
         boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false })),
         bgMode: state.bgMode || "blur",
         topText: state.topText || "",
@@ -2814,6 +2831,8 @@ async function restoreSave(withVideo) {
   state.narrMixOrig = !!d.narrMixOrig;
   updMixBtns();
   state.bgmId = d.bgmId || "none";
+  state.bgmVol = d.bgmVol || "mid";
+  updBgmVolBtns();
   renderBgmList();
   state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: "", playUrl: null }));
   state.narrReady = false;
