@@ -173,6 +173,14 @@
   .modal-box{ background:#fff; color:var(--ink); border-radius:16px; padding:20px; width:min(88vw,340px); box-shadow:0 12px 40px rgba(0,0,0,.25); text-align:center; }
   .modal-box p{ font-size:16px; font-weight:700; margin:0 0 14px; line-height:1.6; }
   .modal-note{ color:var(--sub); font-size:14px; font-weight:400; }
+  .fit-line{ margin-top:10px; font-size:14px; font-weight:700; border-radius:10px; padding:8px 10px; background:#f1eafc; color:var(--sub); line-height:1.5; }
+  .fit-line.fit-ok{ background:#e2f5e9; color:#1e7d46; }
+  .fit-line.fit-long{ background:#fff3c4; color:#8a6d00; }
+  .fit-line.fit-over{ background:#ffe0e0; color:#c62828; }
+  .fit-line.fit-short{ background:#e8f1fb; color:#33608f; }
+  #stickyBar{ position:fixed; top:0; left:0; right:0; z-index:70; background:rgba(46,26,71,.94); padding:6px 12px; display:none; align-items:center; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,.3); }
+  #stickyBar .preview-box{ width:auto; height:118px; aspect-ratio:9/16; margin:0; flex:none; }
+  #stickyBar .preview-clock{ color:#fff; margin:0; }
   .modal-box .mode-row{ margin-bottom:0; }
   .modal-box .mode-row button{ flex:1; }
   .hidden-video{ position:absolute; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; }
@@ -201,7 +209,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v95）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v96）</p>
     </div>
   </div>
 </header>
@@ -237,6 +245,7 @@
         </div>
       </div>
     </div>
+    <div id="stickyBar" style="display:none"></div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
         <p>動画を削除しますか？<br><span class="modal-note">※削除すると②の字幕なども一緒に削除されます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
@@ -338,6 +347,7 @@
         <p class="hint">「動画の音も使う」にすると、元の動画の音も少し小さめに重なります。</p>
         <div class="seg-list" id="boxList"></div>
         <button type="button" class="secondary" id="addBoxBtn" style="margin-top:10px;">＋ BOXを追加する</button>
+        <div class="fit-line" id="narrFitTotal" style="display:none"></div>
         <button id="narrGenBtn" style="margin-top:10px;">🗣 ナレーション音声を作る</button>
         <progress id="narrProgress" max="100" value="0"></progress>
         <p class="status" id="narrStatus">範囲を決めてから、BOXに文字を入れてください。初回は読み上げ用のモデル（約95MB）のダウンロードで数分かかることがあります。Wi-Fi推奨です。</p>
@@ -459,7 +469,7 @@ const els = {
   modeAsrBtn: $("modeAsrBtn"), modeNarrBtn: $("modeNarrBtn"),
   asrPanel: $("asrPanel"), narrPanel: $("narrPanel"),
   narrVoice: $("narrVoice"), subOnBtn: $("subOnBtn"), subOffBtn: $("subOffBtn"), mixOffBtn: $("mixOffBtn"), mixOnBtn: $("mixOnBtn"), bgmList: $("bgmList"), bgmNow: $("bgmNow"), bgmDetails: $("bgmDetails"), bgmVolLowBtn: $("bgmVolLowBtn"), bgmVolMidBtn: $("bgmVolMidBtn"), bgmVolHighBtn: $("bgmVolHighBtn"), boxList: $("boxList"), addBoxBtn: $("addBoxBtn"),
-  narrGenBtn: $("narrGenBtn"), narrProgress: $("narrProgress"), narrStatus: $("narrStatus"),
+  narrGenBtn: $("narrGenBtn"), narrProgress: $("narrProgress"), narrStatus: $("narrStatus"), narrFitTotal: $("narrFitTotal"),
 };
 const state = {
   file: null, fileName: "", url: null, ranges: [], segments: [], inserts: [],
@@ -470,6 +480,49 @@ const state = {
   mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
   narrPcm16: null, narrReady: false, tokenizer: null, tokenizerPromise: null,
 };
+/* ---------- プレビュー追従（小さいプレビュー） ---------- */
+let pvBoxEl = null, pvClockEl = null, pvPlace = null, pvClockPlace = null, stickOn = false, stickInitDone = false;
+function stickInitFn() {
+  if (stickInitDone) return;
+  stickInitDone = true;
+  if (!els.previewCard) return;
+  pvBoxEl = els.previewCard.querySelector(".preview-box");
+  pvClockEl = els.previewCard.querySelector(".preview-clock");
+  if (!pvBoxEl || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => {
+      if (!state.items.length) { setStick(false); return; }
+      setStick(!e.isIntersecting && e.boundingClientRect.bottom < 0);
+    });
+  }, { threshold: 0 });
+  io.observe(els.previewCard);
+}
+function setStick(on) {
+  stickInitFn();
+  if (!pvBoxEl) return;
+  if (on === stickOn) return;
+  stickOn = on;
+  const bar = $("stickyBar");
+  if (!bar) return;
+  if (on) {
+    pvPlace = document.createElement("div");
+    pvPlace.style.height = pvBoxEl.offsetHeight + "px";
+    pvBoxEl.parentNode.insertBefore(pvPlace, pvBoxEl);
+    if (pvClockEl) {
+      pvClockPlace = document.createElement("div");
+      pvClockPlace.style.height = pvClockEl.offsetHeight + "px";
+      pvClockEl.parentNode.insertBefore(pvClockPlace, pvClockEl);
+    }
+    bar.appendChild(pvBoxEl);
+    if (pvClockEl) bar.appendChild(pvClockEl);
+    bar.style.display = "flex";
+  } else {
+    bar.style.display = "none";
+    if (pvPlace && pvPlace.parentNode) { pvPlace.parentNode.insertBefore(pvBoxEl, pvPlace); pvPlace.remove(); }
+    if (pvClockEl && pvClockPlace && pvClockPlace.parentNode) { pvClockPlace.parentNode.insertBefore(pvClockEl, pvClockPlace); pvClockPlace.remove(); }
+    pvPlace = null; pvClockPlace = null;
+  }
+}
 const fmt = (s) => {
   s = Math.max(0, s || 0);
   const m = Math.floor(s / 60), ss = (s % 60).toFixed(1).padStart(4, "0");
@@ -494,6 +547,32 @@ function totalOutputSec() {
     t += ins.kind === "image" ? Math.max(1, ins.dur || 3) : ((ins.el && isFinite(ins.el.duration) && ins.el.duration > 0) ? ins.el.duration : 0);
   });
   return t;
+}
+function boxEstSec(b) {
+  // 読み上げの目安：1分で約300文字（実測 101文字→21.3秒 が根拠）
+  const chars = ((b && b.text) || "").replace(/\s/g, "").length;
+  return chars / 5;
+}
+function fitVerdict(useSec, boxDur) {
+  if (boxDur <= 0) return { cls: "", msg: "" };
+  if (useSec <= boxDur * 0.8) return { cls: "fit-short", msg: "短めです（終わりに間が空きます）" };
+  if (useSec <= boxDur) return { cls: "fit-ok", msg: "合っています" };
+  if (useSec <= boxDur * 1.25) return { cls: "fit-long", msg: "少し長いです（自動で少し速めて入れます）" };
+  return { cls: "fit-over", msg: "長すぎます（入りきりません）" };
+}
+function updFitTotal() {
+  if (!els.narrFitTotal) return;
+  const boxes = state.boxes || [];
+  if (state.mode !== "narr" || !boxes.length) { els.narrFitTotal.style.display = "none"; return; }
+  const totalVideo = totalOutputSec();
+  let est = 0, act = 0, allAct = true;
+  boxes.forEach((b) => { est += boxEstSec(b); if (b.audioDur > 0) act += b.audioDur; else allAct = false; });
+  const useAct = allAct && act > 0;
+  const use = useAct ? act : est;
+  const v = fitVerdict(use, totalVideo);
+  els.narrFitTotal.style.display = "";
+  els.narrFitTotal.className = "fit-line " + v.cls;
+  els.narrFitTotal.textContent = "全体：動画 合計" + totalVideo.toFixed(1) + "秒 ／ 読み上げ" + (useAct ? " 実際 " : "目安 約") + use.toFixed(1) + "秒 → " + v.msg;
 }
 function updateActionButtons() {
   const cur = state.currentItem;
@@ -580,6 +659,7 @@ async function persistItems() {
   }
 }
 async function doDeleteSavedVideo() {
+  setStick(false);
   try { await idbDel("mainVideo"); } catch (e) {}
   try { await idbDel("items"); } catch (e) {}
   try { await idbDel("resultVideo"); } catch (e) {}
@@ -1464,6 +1544,7 @@ function renderBoxes() {
     const trow = document.createElement("div");
     trow.className = "box-times";
     const timeRefs = {};
+    var updFitFn = null;
     const mkTime = (key) => {
       const wrap = document.createElement("span");
       wrap.className = "time-pair";
@@ -1505,6 +1586,8 @@ function renderBoxes() {
         r.secI.value = v % 60;
       }
       dur.textContent = Math.max(0, b.end - b.start).toFixed(0) + "秒間";
+      if (updFitFn) updFitFn();
+      updFitTotal();
     }
     refreshTimes();
     div.appendChild(trow);
@@ -1556,7 +1639,7 @@ function renderBoxes() {
       cnt.className = "char-count" + (n > 44 ? " over" : "");
       cnt.textContent = n + "文字（目安は33〜44文字）" + (n > 44 ? "　長いと読み上げが速くなります" : "");
     };
-    ta.addEventListener("input", () => { b.text = ta.value; b.linked = false; b.genKey = ""; state.narrReady = false; updCnt(); syncNarrationSegments(); saveState(); });
+    ta.addEventListener("input", () => { b.text = ta.value; b.linked = false; b.genKey = ""; b.audioDur = 0; state.narrReady = false; updCnt(); if (updFitFn) updFitFn(); updFitTotal(); syncNarrationSegments(); saveState(); });
     ta.addEventListener("change", () => renderBoxes());
     updCnt();
     editBox.appendChild(elab); editBox.appendChild(ta); editBox.appendChild(cnt);
@@ -1631,11 +1714,28 @@ function renderBoxes() {
       cbox.appendChild(row);
       div.appendChild(cbox);
     }
+    const fit = document.createElement("div");
+    updFitFn = () => {
+      const boxDur = Math.max(0, b.end - b.start);
+      const chars = (b.text || "").replace(/\s/g, "").length;
+      if (!chars) {
+        fit.className = "fit-line";
+        fit.textContent = "読み上げ目安：文字を入れると出ます";
+        return;
+      }
+      const hasAct = b.audioDur > 0;
+      const use = hasAct ? b.audioDur : boxEstSec(b);
+      const v = fitVerdict(use, boxDur);
+      fit.className = "fit-line " + v.cls;
+      fit.textContent = "読み上げ" + (hasAct ? " 実際 " : "目安 約") + use.toFixed(1) + "秒 ／ BOX " + boxDur.toFixed(0) + "秒間 → " + v.msg;
+    };
+    updFitFn();
+    div.appendChild(fit);
     const foot = document.createElement("div");
     foot.style.cssText = "display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap";
     const st = document.createElement("span");
     st.className = "char-count";
-    if (b.pcm) st.textContent = "音声 " + (b.audioDur || 0).toFixed(1) + "秒" + (b.audioDur > (b.end - b.start) * 1.02 ? "（BOXより長いので、少し速めて入れます）" : "");
+    if (b.pcm) { const ad = b.audioDur > 0 ? b.audioDur : b.pcm.length / 24000; st.textContent = "音声 " + ad.toFixed(1) + "秒" + (ad > (b.end - b.start) * 1.02 ? "（BOXより長いので、少し速めて入れます）" : ""); }
     foot.appendChild(st);
     if (b.pcm) {
       const play = document.createElement("button");
@@ -1656,6 +1756,7 @@ function renderBoxes() {
     div.appendChild(foot);
     els.boxList.appendChild(div);
   });
+  updFitTotal();
   saveState();
 }
 els.addBoxBtn.addEventListener("click", () => {
