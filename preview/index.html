@@ -156,6 +156,19 @@
     background:var(--mint); color:#173d27; border-radius:12px; font-size:17px; font-weight:700;
     text-decoration:none; padding:12px 16px; margin-top:10px;
   }
+  #srcImage{ width:100%; height:100%; object-fit:contain; }
+  #itemList{ margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .item-row{ display:flex; align-items:center; gap:6px; background:#fff; border:2px solid var(--line); border-radius:12px; padding:8px; cursor:pointer; }
+  .item-row.sel{ border-color:var(--accent); background:#f6f1fd; }
+  .item-row .nm{ flex:1; min-width:0; font-size:14px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item-row .meta{ font-size:12px; color:var(--sub); white-space:nowrap; }
+  .item-row input.photo-sec{ width:54px; min-height:40px; }
+  #tlBand{ display:flex; gap:3px; margin-top:6px; }
+  .tl-block{ min-width:36px; border-radius:8px; padding:6px 4px; font-size:11px; font-weight:700; color:#fff; text-align:center; cursor:pointer; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; border:2px solid transparent; box-sizing:border-box; }
+  .tl-block.video{ background:#5B2A86; }
+  .tl-block.photo{ background:#D96BA0; }
+  .tl-block.norange{ opacity:.45; }
+  .tl-block.sel{ border-color:#2E1A47; }
   .modal-bg{ position:fixed; inset:0; background:rgba(30,10,50,.45); z-index:80; display:none; align-items:center; justify-content:center; }
   .modal-box{ background:#fff; color:var(--ink); border-radius:16px; padding:20px; width:min(88vw,340px); box-shadow:0 12px 40px rgba(0,0,0,.25); text-align:center; }
   .modal-box p{ font-size:16px; font-weight:700; margin:0 0 14px; line-height:1.6; }
@@ -188,7 +201,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v92）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v93）</p>
     </div>
   </div>
 </header>
@@ -237,10 +250,11 @@
 
     <div class="col-main">
       <section class="card s1">
-        <h2><span class="step">1</span>動画を選ぶ</h2>
-        <label class="file-btn" for="fileInput">📁 動画ファイルを選ぶ</label>
-        <input type="file" id="fileInput" accept="video/*">
+        <h2><span class="step">1</span>動画・写真を選ぶ</h2>
+        <label class="file-btn" for="fileInput">📁 動画・写真を追加する</label>
+        <input type="file" id="fileInput" accept="video/*,image/*" multiple>
         <p class="hint" id="fileName">まだ選ばれていません</p>
+        <div id="itemList"></div>
         <p class="hint" id="savedVideoNote" style="display:none"></p>
         <button type="button" id="deleteSavedVideoBtn" class="mini danger" style="display:none">選択した動画を消す</button>
       </section>
@@ -249,9 +263,12 @@
         <h2>プレビュー</h2>
         <div class="preview-box">
           <video id="srcVideo" controls playsinline muted></video>
+          <img id="srcImage" alt="" style="display:none">
         </div>
         <p class="preview-cap">選んだ動画（音は書き出し時に元の音声を使います）</p>
         <p class="preview-clock">いま <span id="previewClock">0:00.0</span> ／ <span id="previewDur">0:00.0</span></p>
+        <p class="preview-cap" id="tlCap" style="display:none">全体の流れ（タップで切り替え）</p>
+        <div id="tlBand"></div>
         <div class="preview-box" id="canvasBox" style="display:none; margin-top:12px;">
           <canvas id="outCanvas" width="1080" height="1920"></canvas>
         </div>
@@ -424,7 +441,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const els = {
-  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), previewClock: $("previewClock"), previewDur: $("previewDur"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
+  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
   rangeStart: $("rangeStart"), rangeEnd: $("rangeEnd"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
@@ -446,6 +463,7 @@ const els = {
 };
 const state = {
   file: null, fileName: "", url: null, ranges: [], segments: [], inserts: [],
+  items: [], currentItem: null, itemSeq: 0,
   bgMode: "blur", topText: "", topMarks: {}, topColor: "white",
   audioData: null, audioPromise: null, asrWorker: null, asrPhase: "",
   audioCtx: null, mediaSource: null, audioDest: null, resultUrl: null, resultDownloaded: false,
@@ -464,10 +482,25 @@ function setStatus(el, msg, cls) {
 function totalRangeSec() {
   return state.ranges.reduce((a, r) => a + (r.end - r.start), 0);
 }
+function itemOutputSec(item) {
+  if (!item) return 0;
+  if (item.kind === "photo") return Math.max(1, item.photoSec || 3);
+  const rs = (item.ranges || []).reduce((a, r) => a + (r.end - r.start), 0);
+  return rs > 0 ? rs : (item.dur || 0);
+}
+function totalOutputSec() {
+  let t = (state.items || []).reduce((a, it) => a + itemOutputSec(it), 0);
+  (state.inserts || []).forEach((ins) => {
+    t += ins.kind === "image" ? Math.max(1, ins.dur || 3) : ((ins.el && isFinite(ins.el.duration) && ins.el.duration > 0) ? ins.el.duration : 0);
+  });
+  return t;
+}
 function updateActionButtons() {
-  const hasRanges = state.ranges.length > 0;
-  els.transcribeBtn.disabled = !(state.file && hasRanges);
-  els.exportBtn.disabled = !(state.file && hasRanges);
+  const cur = state.currentItem;
+  els.transcribeBtn.disabled = !(cur && cur.kind === "video" && cur.ranges.length > 0);
+  const anyRange = (state.items || []).some((it) => it.kind === "video" && it.ranges.length > 0);
+  const anyPhoto = (state.items || []).some((it) => it.kind === "photo");
+  els.exportBtn.disabled = !(state.items.length > 0 && (anyRange || anyPhoto));
 }
 
 /* ---------- 1. ファイル選択 ---------- */
@@ -522,11 +555,11 @@ async function idbDel(key) {
     tx.onerror = () => rej(tx.error);
   });
 }
-function showSavedVideoNote(stored) {
+function showSavedVideoNote() {
   if (!els.savedVideoNote) return;
-  if (stored && stored.blob) {
-    const mb = (stored.blob.size / 1024 / 1024).toFixed(1);
-    els.savedVideoNote.textContent = "動画はこの端末の中に保存されています（" + mb + " MB）。次回開いても、そのまま続きから使えます。";
+  if (state.items && state.items.length) {
+    const mb = (state.items.reduce((a, it) => a + (it.blob ? it.blob.size : 0), 0) / 1024 / 1024).toFixed(1);
+    els.savedVideoNote.textContent = "素材はこの端末の中に保存されています（合計 " + mb + " MB）。次回開いても、そのまま続きから使えます。";
     els.savedVideoNote.style.display = "block";
     els.deleteSavedVideoBtn.style.display = "inline-block";
   } else {
@@ -534,21 +567,41 @@ function showSavedVideoNote(stored) {
     els.deleteSavedVideoBtn.style.display = "none";
   }
 }
+async function persistItems() {
+  try {
+    if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
+    await idbPut("items", state.items.map((it) => ({ kind: it.kind, name: it.name, blob: it.blob, photoSec: it.photoSec })));
+    try { await idbDel("mainVideo"); } catch (e) {}
+  } catch (e) {
+    if (els.savedVideoNote) {
+      els.savedVideoNote.textContent = "素材の保存はできませんでした（端末の空き容量が足りない可能性があります）。作業の途中経過だけ保存されます。";
+      els.savedVideoNote.style.display = "block";
+    }
+  }
+}
 async function doDeleteSavedVideo() {
   try { await idbDel("mainVideo"); } catch (e) {}
+  try { await idbDel("items"); } catch (e) {}
   try { await idbDel("resultVideo"); } catch (e) {}
-  // 動画を消したら、プレビューも消えて最初の状態に戻る
+  // 素材を全部消したら、プレビューも消えて最初の状態に戻る
   state.inserts.forEach((ins) => {
     try { URL.revokeObjectURL(ins.url); } catch (e) {}
     if (ins.el && ins.el.parentNode) ins.el.parentNode.removeChild(ins.el);
   });
   state.inserts = [];
-  if (state.url) URL.revokeObjectURL(state.url);
+  (state.items || []).forEach((it) => {
+    try { URL.revokeObjectURL(it.url); } catch (e) {}
+    if (it.el && it.el.parentNode) it.el.parentNode.removeChild(it.el);
+  });
+  state.items = [];
+  state.currentItem = null;
   state.file = null; state.fileName = ""; state.url = null;
   state.ranges = []; state.segments = []; state.boxes = [];
   state.narrReady = false; state.narrPcm16 = null;
   state.audioData = null; state.audioPromise = null;
   els.srcVideo.removeAttribute("src"); try { els.srcVideo.load(); } catch (e) {}
+  els.srcVideo.style.display = "";
+  els.srcImage.style.display = "none";
   els.exportVideo.removeAttribute("src"); try { els.exportVideo.load(); } catch (e) {}
   els.fileInput.value = "";
   els.fileName.textContent = "まだ選ばれていません";
@@ -576,7 +629,7 @@ async function doDeleteSavedVideo() {
   setStatus(els.narrStatus, "範囲を決めてから、BOXに文字を入れてください。初回は読み上げ用のモデル（約95MB）のダウンロードで数分かかることがあります。Wi-Fi推奨です。");
   setStatus(els.exportStatus, "選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。");
   showSavedVideoNote(null);
-  renderRanges(); renderSegList(); renderBoxes(); renderInserts();
+  renderRanges(); renderSegList(); renderBoxes(); renderInserts(); renderItems(); renderBand();
   syncNarrationSegments(); updateActionButtons();
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
@@ -586,73 +639,212 @@ async function doDeleteSavedVideo() {
 els.deleteSavedVideoBtn.addEventListener("click", () => { els.delConfirm.style.display = "flex"; });
 els.delYesBtn.addEventListener("click", async () => { els.delConfirm.style.display = "none"; await doDeleteSavedVideo(); });
 els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "none"; });
-async function loadVideoFile(blob, name) {
-  if (state.url) URL.revokeObjectURL(state.url);
-  state.file = blob;
-  state.fileName = name || "動画";
-  state.inserts.forEach((ins) => {
-    try { URL.revokeObjectURL(ins.url); } catch (e) {}
-    if (ins.el && ins.el.parentNode) ins.el.parentNode.removeChild(ins.el);
-  });
-  state.inserts = [];
+/* ---------- 1. 素材（動画・写真を複数） ---------- */
+function makeItemId() { return "it" + (++state.itemSeq) + "_" + Date.now().toString(36); }
+async function pageOwnedUrl(blob) {
   // 読み込んだデータをアプリ側のデータとして保持する。
   // 端末から直接渡されたファイルは、Androidでは「外部データ」扱いで映像の取り込みを拒否されることがあるため
   try {
     const buf = await blob.arrayBuffer();
-    state.url = URL.createObjectURL(new Blob([buf], { type: blob.type || "video/mp4" }));
+    return URL.createObjectURL(new Blob([buf], { type: blob.type || "" }));
   } catch (e) {
-    state.url = URL.createObjectURL(blob);
+    return URL.createObjectURL(blob);
   }
-  state.ranges = [];
-  state.segments = [];
-  state.boxes = [];
-  state.narrReady = false;
-  state.narrPcm16 = null;
-  els.srcVideo.src = state.url;
-  els.exportVideo.src = state.url;
-  try { els.exportVideo.load(); } catch (e) {}
-  els.fileName.textContent = "選択中：" + state.fileName;
-  els.addRangeBtn.disabled = false;
-  els.previewCard.style.display = "";
-  els.segList.innerHTML = "";
-  els.resultCard.style.display = "none";
-  state.resultDownloaded = false;
-  updDownloadBtn();
-  setStatus(els.rangeStatus, "プレビューを再生して、範囲を指定してください。");
-  setStatus(els.asrStatus, "音声を準備しています…");
-  renderRanges();
-  renderSegList();
-  renderBoxes();
-  syncNarrationSegments();
-  updateActionButtons();
-  // ファイルの読み取り権限が切れる前に、その場で音声を読み込んでおく（Android対策）
-  state.audioData = null;
-  state.audioPromise = decodeAudioTo16kMono(blob).then((a) => {
-    state.audioData = a;
-    setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
-    return a;
-  });
-  state.audioPromise.catch(() => {
-    setStatus(els.asrStatus, "音声の読み込みに失敗しました。もう一度、動画を選び直してみてください。", "warn");
-  });
 }
-els.fileInput.addEventListener("change", async () => {
-  const f = els.fileInput.files && els.fileInput.files[0];
-  if (!f) return;
-  await loadVideoFile(f, f.name);
-  // 新しい動画を選んだら、前に作った完成動画の保存は消す
-  try { await idbDel("resultVideo"); } catch (e) {}
-  // 動画そのものも端末の中に保存する（次回開いたときに自動で戻すため）
-  try {
-    if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
-    await idbPut("mainVideo", { blob: f, name: f.name });
-    showSavedVideoNote({ blob: f });
-  } catch (e) {
-    if (els.savedVideoNote) {
-      els.savedVideoNote.textContent = "動画の保存はできませんでした（端末の空き容量が足りない可能性があります）。作業の途中経過だけ保存されます。";
-      els.savedVideoNote.style.display = "block";
+async function addItemFromBlob(blob, name) {
+  const kind = (blob.type || "").indexOf("image/") === 0 ? "photo" : "video";
+  const item = {
+    id: makeItemId(), kind, name: name || (kind === "photo" ? "写真" : "動画"), blob,
+    url: await pageOwnedUrl(blob), dur: 0, photoSec: 3,
+    ranges: [], segments: [], audioData: null, audioPromise: null, el: null, img: null,
+  };
+  if (kind === "photo") {
+    item.img = new Image();
+    item.img.src = item.url;
+  } else {
+    const el = document.createElement("video");
+    el.muted = true; el.playsInline = true; el.preload = "auto"; el.src = item.url;
+    el.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0.01;";
+    document.body.appendChild(el);
+    item.el = el;
+    item.dur = await new Promise((res) => {
+      let done = false;
+      const fin = () => { if (done) return; done = true; res(isFinite(el.duration) && el.duration > 0 ? el.duration : 0); };
+      el.addEventListener("loadedmetadata", fin, { once: true });
+      el.addEventListener("error", fin, { once: true });
+      setTimeout(fin, 4000);
+    });
+    // ファイルの読み取り権限が切れる前に、その場で音声を読み込んでおく（Android対策）
+    item.audioPromise = decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; });
+    item.audioPromise.catch(() => {});
+  }
+  state.items.push(item);
+  return item;
+}
+function selectItem(item) {
+  state.currentItem = item || null;
+  if (!item) {
+    state.file = null; state.fileName = ""; state.url = null;
+    state.ranges = []; state.segments = []; state.audioData = null; state.audioPromise = null;
+    els.srcVideo.removeAttribute("src"); try { els.srcVideo.load(); } catch (e) {}
+    els.srcVideo.style.display = "";
+    els.srcImage.style.display = "none";
+    els.fileName.textContent = "まだ選ばれていません";
+    els.addRangeBtn.disabled = true;
+  } else {
+    state.file = item.blob; state.fileName = item.name; state.url = item.url;
+    state.ranges = item.ranges;
+    if (state.mode !== "narr") state.segments = item.segments;
+    state.audioData = item.audioData; state.audioPromise = item.audioPromise;
+    els.fileName.textContent = "選択中：" + item.name;
+    if (item.kind === "video") {
+      els.srcImage.style.display = "none";
+      els.srcVideo.style.display = "";
+      if (els.srcVideo.getAttribute("src") !== item.url) els.srcVideo.src = item.url;
+      els.exportVideo.src = item.url; try { els.exportVideo.load(); } catch (e) {}
+      els.addRangeBtn.disabled = false;
+      setStatus(els.rangeStatus, "「" + item.name + "」を編集中。プレビューを再生して、範囲を指定してください。");
+      if (item.audioPromise) {
+        setStatus(els.asrStatus, "音声を準備しています…");
+        item.audioPromise.then(() => {
+          if (state.currentItem === item) setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
+        }).catch(() => {
+          if (state.currentItem === item) setStatus(els.asrStatus, "音声の読み込みに失敗しました。もう一度、動画を選び直してみてください。", "warn");
+        });
+      }
+    } else {
+      try { els.srcVideo.pause(); } catch (e) {}
+      els.srcVideo.style.display = "none";
+      els.srcImage.src = item.url;
+      els.srcImage.style.display = "";
+      els.addRangeBtn.disabled = true;
+      setStatus(els.rangeStatus, "「" + item.name + "」は写真です。表示秒数は①の一覧で変えられます。");
     }
   }
+  els.previewCard.style.display = state.items.length ? "" : "none";
+  renderItems();
+  renderRanges();
+  renderSegList();
+  renderBand();
+  updateActionButtons();
+  updPreviewClock();
+}
+function renderItems() {
+  if (!els.itemList) return;
+  els.itemList.innerHTML = "";
+  state.items.forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = "item-row" + (state.currentItem === item ? " sel" : "");
+    const nm = document.createElement("div");
+    nm.className = "nm";
+    nm.textContent = (idx + 1) + ". " + (item.kind === "photo" ? "🖼 " : "🎬 ") + item.name;
+    row.appendChild(nm);
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    if (item.kind === "photo") {
+      meta.textContent = "写真";
+      row.appendChild(meta);
+      const sec = document.createElement("input");
+      sec.type = "number"; sec.className = "photo-sec"; sec.min = "1"; sec.max = "30"; sec.step = "1"; sec.value = item.photoSec;
+      sec.setAttribute("inputmode", "numeric");
+      sec.addEventListener("click", (ev) => ev.stopPropagation());
+      sec.addEventListener("change", () => {
+        item.photoSec = Math.max(1, Math.min(30, parseFloat(sec.value) || 3));
+        sec.value = item.photoSec;
+        if (state.mode === "narr") { state.narrReady = false; syncNarrationSegments(); }
+        renderBand();
+        saveState();
+      });
+      row.appendChild(sec);
+      const unit = document.createElement("div"); unit.className = "meta"; unit.textContent = "秒";
+      row.appendChild(unit);
+    } else {
+      const rSec = (item.ranges || []).reduce((a, r) => a + (r.end - r.start), 0);
+      meta.textContent = (item.dur ? fmt(item.dur) : "動画") + (item.ranges.length ? "／範囲" + item.ranges.length + "・" + rSec.toFixed(1) + "秒" : "／範囲なし");
+      row.appendChild(meta);
+    }
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "mini"; up.textContent = "↑"; up.disabled = idx === 0;
+    up.addEventListener("click", (ev) => { ev.stopPropagation(); moveItem(idx, -1); });
+    const dn = document.createElement("button");
+    dn.type = "button"; dn.className = "mini"; dn.textContent = "↓"; dn.disabled = idx === state.items.length - 1;
+    dn.addEventListener("click", (ev) => { ev.stopPropagation(); moveItem(idx, 1); });
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "mini danger"; del.textContent = "削除";
+    del.addEventListener("click", (ev) => { ev.stopPropagation(); removeItem(item); });
+    row.appendChild(up); row.appendChild(dn); row.appendChild(del);
+    row.addEventListener("click", () => selectItem(item));
+    els.itemList.appendChild(row);
+  });
+}
+function moveItem(idx, dir) {
+  const j = idx + dir;
+  if (j < 0 || j >= state.items.length) return;
+  const tmp = state.items[idx]; state.items[idx] = state.items[j]; state.items[j] = tmp;
+  if (state.mode === "narr") state.narrReady = false;
+  renderItems(); renderBand(); syncNarrationSegments(); saveState();
+}
+function removeItem(item) {
+  const ix = state.items.indexOf(item);
+  if (ix < 0) return;
+  state.items.splice(ix, 1);
+  try { URL.revokeObjectURL(item.url); } catch (e) {}
+  if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+  if (state.mode === "narr") state.narrReady = false;
+  persistItems();
+  showSavedVideoNote();
+  if (state.currentItem === item) {
+    selectItem(state.items[Math.min(ix, state.items.length - 1)] || null);
+  } else {
+    renderItems(); renderBand(); updateActionButtons();
+  }
+  syncNarrationSegments();
+  saveState();
+}
+function renderBand() {
+  if (!els.tlBand) return;
+  els.tlBand.innerHTML = "";
+  if (els.tlCap) els.tlCap.style.display = state.items.length ? "" : "none";
+  state.items.forEach((item, idx) => {
+    const sec = itemOutputSec(item);
+    const b = document.createElement("div");
+    b.className = "tl-block " + item.kind + (state.currentItem === item ? " sel" : "") + (item.kind === "video" && !item.ranges.length ? " norange" : "");
+    b.style.flexGrow = String(Math.max(0.5, sec));
+    b.style.flexBasis = "0";
+    b.textContent = (idx + 1) + " " + (item.kind === "photo" ? "写真" : "動画") + " " + sec.toFixed(1) + "秒";
+    b.title = item.name;
+    b.addEventListener("click", () => selectItem(item));
+    els.tlBand.appendChild(b);
+  });
+}
+async function loadVideoFile(blob, name) {
+  // 旧形式（動画1本）からの読み込み用：素材として追加して選択する
+  const it = await addItemFromBlob(blob, name);
+  selectItem(it);
+  return it;
+}
+els.fileInput.addEventListener("change", async () => {
+  const files = Array.from(els.fileInput.files || []);
+  els.fileInput.value = "";
+  if (!files.length) return;
+  setStatus(els.rangeStatus, "読み込んでいます…");
+  let first = null;
+  for (const f of files) {
+    const it = await addItemFromBlob(f, f.name);
+    if (!first) first = it;
+  }
+  // 新しい素材を選んだら、前に作った完成動画の保存は消す
+  try { await idbDel("resultVideo"); } catch (e) {}
+  state.resultDownloaded = false;
+  updDownloadBtn();
+  els.resultCard.style.display = "none";
+  if (state.mode === "narr") state.narrReady = false;
+  await persistItems();
+  showSavedVideoNote();
+  if (!state.currentItem) selectItem(first);
+  else { renderItems(); renderBand(); updateActionButtons(); }
+  if (first) setStatus(els.rangeStatus, "素材を追加しました。①の一覧で順番を確認してください。", "ok");
+  saveState();
 });
 
 /* ---------- 2. 切り抜き範囲（複数） ---------- */
@@ -710,6 +902,8 @@ function renderRanges() {
     : "";
   if (state.mode === "narr") { state.narrReady = false; syncNarrationSegments(); }
   renderInserts();
+  renderItems();
+  renderBand();
   saveState();
 }
 function renderInserts() {
@@ -761,6 +955,12 @@ function renderInserts() {
 els.bgSelect.addEventListener("change", () => { state.bgMode = els.bgSelect.value; reflectBgPreview(); saveState(); });
 /* プレビュー下の秒数表示（操作バーが消えても常に見えるように） */
 function updPreviewClock() {
+  const cur = state.currentItem;
+  if (cur && cur.kind === "photo") {
+    if (els.previewClock) els.previewClock.textContent = fmt(0);
+    if (els.previewDur) els.previewDur.textContent = fmt(cur.photoSec || 3);
+    return;
+  }
   if (els.previewClock) els.previewClock.textContent = fmt(els.srcVideo.currentTime || 0);
   if (els.previewDur) els.previewDur.textContent = fmt(isFinite(els.srcVideo.duration) ? els.srcVideo.duration : 0);
 }
@@ -987,6 +1187,7 @@ els.transcribeBtn.addEventListener("click", async () => {
     }
     allSegments.sort((a, b) => a.start - b.start);
     state.segments = allSegments;
+    if (state.currentItem) state.currentItem.segments = allSegments;
     if (state.segments.length === 0) {
       setStatus(els.asrStatus, "セリフを検出できませんでした。音声のある範囲でお試しください。", "warn");
     } else {
@@ -1117,20 +1318,31 @@ function renderSegList() {
 
 /* ---------- 3b. ナレーションモード（BOX方式＋端末内TTS） ---------- */
 function importAsrToBoxes() {
-  const segs = (state.segments || []).filter((g) => (g.text || "").trim());
-  if (!segs.length || !state.ranges.length) return false;
+  const boxes = [];
+  let itemOff = 0;
+  (state.items || []).forEach((item) => {
+    if (item.kind === "video") {
+      const offs = []; let acc = 0;
+      (item.ranges || []).forEach((r) => { offs.push(acc); acc += (r.end - r.start); });
+      (item.segments || []).forEach((g) => {
+        if (!(g.text || "").trim()) return;
+        const ri = g.range || 0;
+        const r = (item.ranges || [])[ri] || (item.ranges || [])[0];
+        if (!r) return;
+        const off = itemOff + (offs[ri] || 0);
+        const st = Math.max(0, off + (g.start - r.start));
+        const en = Math.max(st + 0.1, off + (g.end - r.start));
+        boxes.push({ start: st, end: en, text: g.text, subText: g.text, marks: Object.assign({}, g.marks || {}), linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null });
+      });
+      itemOff += acc;
+    } else {
+      itemOff += Math.max(1, item.photoSec || 3);
+    }
+  });
+  if (!boxes.length) return false;
   const pristine = !state.boxes.length || state.boxes.every((b) => !(b.text || "").trim() && !(b.subText || "").trim());
   if (!pristine) return false;
-  const offs = []; let acc = 0;
-  state.ranges.forEach((r) => { offs.push(acc); acc += (r.end - r.start); });
-  state.boxes = segs.map((g) => {
-    const ri = g.range || 0;
-    const r = state.ranges[ri] || state.ranges[0];
-    const off = offs[ri] || 0;
-    const st = Math.max(0, off + (g.start - r.start));
-    const en = Math.max(st + 0.1, off + (g.end - r.start));
-    return { start: st, end: en, text: g.text, subText: g.text, marks: Object.assign({}, g.marks || {}), linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null };
-  });
+  state.boxes = boxes;
   state.narrReady = false;
   return true;
 }
@@ -1142,14 +1354,14 @@ function setMode(m) {
   els.narrPanel.style.display = m === "narr" ? "block" : "none";
   if (m === "narr") {
     const imported = importAsrToBoxes();
-    if (!state.boxes.length && state.ranges.length) {
-      state.boxes = [{ start: 0, end: Math.max(1, totalRangeSec()), text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null }];
+    if (!state.boxes.length && state.items.length) {
+      state.boxes = [{ start: 0, end: Math.max(1, totalOutputSec()), text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null }];
     }
     renderBoxes();
     syncNarrationSegments();
     if (imported) setStatus(els.narrStatus, "文字起こしの結果をBOXに入れました。字幕を直すと、読み方も一緒に変わります。読み方だけ変えたいときは、読み方の欄を直接直してください。");
   } else {
-    state.segments = [];
+    state.segments = state.currentItem ? state.currentItem.segments : [];
     renderSegList();
   }
   updateActionButtons();
@@ -1387,7 +1599,7 @@ function renderBoxes() {
 }
 els.addBoxBtn.addEventListener("click", () => {
   const last = state.boxes[state.boxes.length - 1];
-  const total = Math.max(1, totalRangeSec());
+  const total = Math.max(1, totalOutputSec());
   const start = last ? last.end : 0;
   let end = Math.min(total, start + 10);
   if (end <= start) end = start + 5;
@@ -1720,7 +1932,7 @@ async function genTextToPcm(text, baseVoice) {
   return ttsGen(text, baseVoice);
 }
 function assembleNarration() {
-  const total = totalRangeSec();
+  const total = totalOutputSec();
   const out = new Float32Array(Math.max(1, Math.ceil(total * 16000)));
   const sorted = state.boxes.slice().sort((a, b) => a.start - b.start);
   sorted.forEach((b, bi) => {
@@ -2127,6 +2339,7 @@ const BG_FILL = { dark: "#3B2163", light: "#D9C8F5", white: "#FFFFFF", black: "#
 function reflectBgPreview() {
   const c = BG_FILL[state.bgMode || "blur"] || "#000";
   if (els.srcVideo) els.srcVideo.style.background = c;
+  if (els.srcImage) els.srcImage.style.background = c;
   if (els.resultVideo) els.resultVideo.style.background = c;
 }
 function drawTopText(ctx, W, H, overMedia) {
@@ -2250,26 +2463,38 @@ function composeSrc(fctx, W2, H2, bgCtx, bgCanvas, src, seg) {
   if (seg && seg.text.trim()) drawSubtitle(fctx, seg.text.trim(), W2, H2, seg.marks || {}, mediaBottom);
   drawTopText(fctx, W2, H2, mediaTop < H2 * 0.06);
 }
-function buildTimeline(ranges) {
+function buildTimeline() {
   const items = [];
   const byPos = {};
   (state.inserts || []).forEach((ins) => {
-    const p = Math.max(0, Math.min(ins.pos == null ? ranges.length : ins.pos, ranges.length));
+    const p = Math.max(0, ins.pos == null ? 9999 : ins.pos);
     (byPos[p] = byPos[p] || []).push(ins);
   });
-  for (let i = 0; i <= ranges.length; i++) {
-    (byPos[i] || []).forEach((ins) => {
-      if (ins.kind === "image") items.push({ kind: "image", ins, dur: Math.max(1, ins.dur || 3) });
+  const pushIns = (p) => {
+    (byPos[p] || []).forEach((ins) => {
+      if (ins.kind === "image") items.push({ kind: "image", ins, imgEl: ins.img, dur: Math.max(1, ins.dur || 3) });
       else {
         const d = (ins.el && isFinite(ins.el.duration) && ins.el.duration > 0) ? ins.el.duration : (ins.dur || 0);
         if (d > 0) items.push({ kind: "video", ins, dur: d });
       }
     });
-    if (i < ranges.length) {
-      const r = ranges[i];
-      items.push({ kind: "range", start: r.start, end: r.end, dur: r.end - r.start });
+  };
+  pushIns(0);
+  let rangeIdx = 0;
+  (state.items || []).forEach((item) => {
+    if (item.kind === "photo") {
+      items.push({ kind: "image", item, imgEl: item.img, dur: Math.max(1, item.photoSec || 3) });
+    } else {
+      (item.ranges || []).forEach((r) => {
+        items.push({ kind: "range", item, start: r.start, end: r.end, dur: r.end - r.start });
+        rangeIdx++;
+        pushIns(rangeIdx);
+      });
     }
-  }
+  });
+  Object.keys(byPos).map(Number).filter((p) => p > rangeIdx).sort((a, b) => a - b).forEach(pushIns);
+  let acc = 0;
+  items.forEach((it) => { it.offset = acc; acc += it.dur; });
   return items;
 }
 function playMediaItem(el, from, to, onFrame) {
@@ -2465,10 +2690,18 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     els.exportProgress.value = pct;
     setStatus(els.exportStatus, "書き出し中… " + pct + "%");
   };
-  const itemEl = (it) => (it.kind === "range" ? v : it.ins.el);
+  const itemEl = (it) => (it.kind === "range" ? it.item.el : it.ins.el);
   const itemFrom = (it) => (it.kind === "range" ? it.start : 0);
   const itemTo = (it) => (it.kind === "range" ? it.end : it.dur);
-  const segAt = (it, mt) => (it.kind === "range" ? (state.segments.find((s) => mt >= s.start && mt < s.end) || null) : null);
+  const segAt = (it, mt) => {
+    if (it.kind !== "range") return null;
+    if (state.mode === "narr") {
+      const jt = (it.offset || 0) + (mt - it.start);
+      return state.segments.find((s) => jt >= s.start && jt < s.end) || null;
+    }
+    const segs = it.item ? (it.item.segments || []) : state.segments;
+    return segs.find((s) => mt >= s.start && mt < s.end) || null;
+  };
   const waitImg = async (img) => {
     if (img && !img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 2000); });
   };
@@ -2483,8 +2716,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     for (const it of items) {
       if (encErr) throw encErr;
       if (it.kind === "image") {
-        await waitImg(it.ins.img);
-        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.ins.img, null);
+        await waitImg(it.imgEl);
+        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, null);
         const t0 = performance.now();
         while (true) {
           const el2 = (performance.now() - t0) / 1000;
@@ -2515,8 +2748,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     for (const it of items) {
       const n = Math.max(1, Math.round(it.dur * SFPS));
       if (it.kind === "image") {
-        await waitImg(it.ins.img);
-        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.ins.img, null);
+        await waitImg(it.imgEl);
+        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, null);
         for (let k = 0; k < n; k++) {
           if (encErr) throw encErr;
           const vf = new VideoFrame(fresh, { timestamp: Math.round(frameIdx * 1000000 / SFPS), duration: Math.round(1000000 / SFPS) });
@@ -2549,27 +2782,27 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   if (encErr) throw encErr;
   if (audioEncoder) {
     const pieces = [];
-    let joinedAcc = 0;
     const narrPcm = (state.mode === "narr" && state.narrPcm16) ? state.narrPcm16 : null;
     items.forEach((it) => {
       if (it.kind === "range") {
+        const itemAudio = it.item ? it.item.audioData : state.audioData;
         if (narrPcm) {
-          const a = Math.max(0, Math.floor(joinedAcc * 16000)), b = Math.min(narrPcm.length, Math.ceil((joinedAcc + it.dur) * 16000));
+          const off = it.offset || 0;
+          const a = Math.max(0, Math.floor(off * 16000)), b = Math.min(narrPcm.length, Math.ceil((off + it.dur) * 16000));
           const narrSlice = narrPcm.subarray(a, b);
-          if (state.narrMixOrig && state.audioData) {
-            const oa = Math.max(0, Math.floor(it.start * 16000)), ob = Math.min(state.audioData.length, Math.ceil(it.end * 16000));
-            pieces.push({ data: mixPcm16(narrSlice, state.audioData.subarray(oa, ob)), dur: it.dur });
+          if (state.narrMixOrig && itemAudio) {
+            const oa = Math.max(0, Math.floor(it.start * 16000)), ob = Math.min(itemAudio.length, Math.ceil(it.end * 16000));
+            pieces.push({ data: mixPcm16(narrSlice, itemAudio.subarray(oa, ob)), dur: it.dur });
           } else {
             pieces.push({ data: narrSlice, dur: it.dur });
           }
         } else {
-          const src = state.audioData;
+          const src = itemAudio;
           if (src) {
             const a = Math.max(0, Math.floor(it.start * 16000)), b = Math.min(src.length, Math.ceil(it.end * 16000));
             pieces.push({ data: src.subarray(a, b), dur: it.dur });
           } else pieces.push({ data: null, dur: it.dur });
         }
-        joinedAcc += it.dur;
       } else if (it.kind === "video") {
         const src = it.ins.audioData;
         if (src) {
@@ -2635,7 +2868,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
 
 els.exportBtn.addEventListener("click", async () => {
   stopBgmPreview();
-  if (!state.url || !state.ranges.length) { setStatus(els.exportStatus, "先に動画と切り抜き範囲を指定してください。", "warn"); return; }
+  if (!state.items.length || totalOutputSec() <= 0) { setStatus(els.exportStatus, "先に動画・写真と切り抜き範囲を指定してください。", "warn"); return; }
   if (state.mode === "narr" && !state.narrReady) {
     els.exportBtn.disabled = true;
     try {
@@ -2648,8 +2881,9 @@ els.exportBtn.addEventListener("click", async () => {
     } finally { els.exportBtn.disabled = false; }
   }
   const ranges = state.ranges.map((r) => ({ start: r.start, end: r.end })).sort((a, b) => a.start - b.start);
-  const rangeDur = ranges.reduce((a, r) => a + (r.end - r.start), 0);
-  const items = buildTimeline(ranges);
+  const rangeDur = state.items.reduce((a, it) => a + (it.ranges || []).reduce((x, r) => x + (r.end - r.start), 0), 0);
+  const items = buildTimeline();
+  const firstRangeItem = items.find((it) => it.kind === "range");
   const totalDur = items.reduce((a, it) => a + it.dur, 0);
   let v = els.srcVideo;
   let restoreMute = false;
@@ -2665,7 +2899,9 @@ els.exportBtn.addEventListener("click", async () => {
   try {
     // 書き出しは必ずプレビューの動画を使う。隠し動画は端末によって再生が止まってしまうため、もう使わない
     // 新方式では音声は読み込み済みの音声データから作るので、動画は消音のまま再生する（消音再生は端末に止められにくい）
-    const previewReady = await probeReady(v, 4000);
+    let previewReady = true;
+    if (firstRangeItem && firstRangeItem.item && firstRangeItem.item.el) previewReady = await probeReady(firstRangeItem.item.el, 4000);
+    else if (state.items.some((it) => it.kind === "video")) previewReady = await probeReady(v, 4000);
     if (!previewReady) throw new Error("動画を読み込めませんでした");
     const mime = pickMimeType();
     let rec = null, stopped = null, usedFallback = false;
@@ -2687,8 +2923,8 @@ els.exportBtn.addEventListener("click", async () => {
       setStatus(els.exportStatus, "書き出し中… " + pct + "%");
     };
 
-    await seekTo(v, ranges[0].start);
-    const clean = await testCanvasClean(v);
+    if (ranges[0]) await seekTo(v, ranges[0].start);
+    const clean = firstRangeItem ? await testCanvasClean(firstRangeItem.item.el) : true;
     // まず、再生に頼らない方式（WebCodecs）で試す。対応していない・失敗した場合は従来の録画方式に切り替える
     let wcBlob = null;
     if (clean && typeof VideoEncoder !== "undefined" && typeof VideoFrame !== "undefined") {
@@ -2711,6 +2947,13 @@ els.exportBtn.addEventListener("click", async () => {
     if (!wcBlob && state.mode === "narr") {
       // ナレーションモードは予備方式（元の音声を録る方式）では作れないので、ここで止める
       throw new Error("ナレーションの書き出しに失敗しました。画面を開いたまま、もう一度お試しください");
+    }
+    const fallbackOk = state.items.filter((it) => it.kind === "video").length <= 1
+      && !state.items.some((it) => it.kind === "photo")
+      && state.currentItem && state.currentItem.kind === "video";
+    if (!wcBlob && !fallbackOk) {
+      // 予備方式は動画1本のときだけ使える。それ以外の組み合わせではここで止める
+      throw new Error("書き出しに失敗しました。画面を開いたまま、もう一度お試しください");
     }
     if (!wcBlob) {
     // 従来の録画方式では、動画の音声をそのまま録るため消音を解除する
@@ -2840,10 +3083,13 @@ function saveState() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      if (!state.ranges.length && !state.segments.length && !(state.topText || "").trim() && !(state.boxes || []).some((b) => (b.text || "").trim())) return;
+      const itemsHaveWork = (state.items || []).some((it) => (it.ranges || []).length || (it.segments || []).length);
+      if (!itemsHaveWork && !state.ranges.length && !state.segments.length && !(state.topText || "").trim() && !(state.boxes || []).some((b) => (b.text || "").trim())) return;
       const data = {
         savedAt: new Date().toISOString(),
         fileName: state.fileName || "",
+        items: (state.items || []).map((it) => ({ kind: it.kind, name: it.name, photoSec: it.photoSec || 3, ranges: it.ranges || [], segments: (it.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })) })),
+        currentItem: Math.max(0, (state.items || []).indexOf(state.currentItem)),
         ranges: state.ranges,
         segments: state.segments.map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })),
         mode: state.mode || "asr",
@@ -2869,7 +3115,7 @@ function loadSave() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const d = JSON.parse(raw);
-    if (!d || (!d.ranges && !d.segments)) return null;
+    if (!d || (!d.ranges && !d.segments && !d.items)) return null;
     return d;
   } catch (e) { return null; }
 }
@@ -2895,8 +3141,30 @@ async function restoreSave(withVideo) {
   state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: "", playUrl: null }));
   state.narrReady = false;
   state.narrPcm16 = null;
-  state.ranges = (d.ranges || []).filter((r) => r && r.end > r.start);
-  state.segments = (d.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
+  if (d.items && d.items.length && state.items.length) {
+    d.items.forEach((di, ix) => {
+      const it = state.items[ix];
+      if (!it) return;
+      if (di.photoSec) it.photoSec = di.photoSec;
+      if (it.kind === "video") {
+        it.ranges = (di.ranges || []).filter((r) => r && r.end > r.start).map((r) => ({ start: r.start, end: r.end }));
+        it.segments = (di.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
+      }
+    });
+    const curIx = Math.min(Math.max(0, d.currentItem || 0), state.items.length - 1);
+    selectItem(state.items[curIx]);
+  } else if (state.items.length) {
+    // 旧形式の保存（動画1本分）を最初の素材に当てる
+    const it0 = state.items[0];
+    if (it0.kind === "video") {
+      it0.ranges = (d.ranges || []).filter((r) => r && r.end > r.start);
+      it0.segments = (d.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
+    }
+    selectItem(it0);
+  } else {
+    state.ranges = (d.ranges || []).filter((r) => r && r.end > r.start);
+    state.segments = (d.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
+  }
   state.bgMode = d.bgMode || "blur";
   els.bgSelect.value = state.bgMode;
   reflectBgPreview();
@@ -2965,18 +3233,35 @@ async function restoreResultVideo() {
   els.resultCard.style.display = "block";
 }
 (async function initRestore() {
-  let stored = null;
-  try { stored = await idbGet("mainVideo"); } catch (e) {}
+  let storedItems = null;
+  try { storedItems = await idbGet("items"); } catch (e) {}
   const d = loadSave();
-  const hasWork = d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.boxes || []).some((b) => (b.text || "").trim()));
-  if (stored && stored.blob) {
-    await loadVideoFile(stored.blob, stored.name || "保存した動画");
-    showSavedVideoNote(stored);
-    if (hasWork) await restoreSave(true);
-  } else if (d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length))) {
-    const when = d.savedAt ? new Date(d.savedAt) : null;
-    els.restoreInfo.textContent = "動画：" + (d.fileName || "不明") + "／範囲 " + (d.ranges ? d.ranges.length : 0) + " か所・字幕 " + (d.segments ? d.segments.length : 0) + " 件" + (when ? "／" + when.toLocaleString("ja-JP") + " 保存" : "");
-    els.restoreBar.style.display = "block";
+  const hasWork = d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.items && d.items.length) || (d.boxes || []).some((b) => (b.text || "").trim()));
+  if (storedItems && storedItems.length) {
+    for (const rec of storedItems) {
+      if (!rec || !rec.blob) continue;
+      const it = await addItemFromBlob(rec.blob, rec.name || "保存した素材");
+      if (rec.photoSec) it.photoSec = rec.photoSec;
+    }
+    showSavedVideoNote();
+    if (state.items.length) {
+      if (hasWork) await restoreSave(true);
+      else selectItem(state.items[0]);
+    }
+  } else {
+    let stored = null;
+    try { stored = await idbGet("mainVideo"); } catch (e) {}
+    if (stored && stored.blob) {
+      const it = await addItemFromBlob(stored.blob, stored.name || "保存した動画");
+      showSavedVideoNote();
+      if (hasWork) await restoreSave(true);
+      else selectItem(it);
+      persistItems();
+    } else if (d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length))) {
+      const when = d.savedAt ? new Date(d.savedAt) : null;
+      els.restoreInfo.textContent = "動画：" + (d.fileName || "不明") + "／範囲 " + (d.ranges ? d.ranges.length : 0) + " か所・字幕 " + (d.segments ? d.segments.length : 0) + " 件" + (when ? "／" + when.toLocaleString("ja-JP") + " 保存" : "");
+      els.restoreBar.style.display = "block";
+    }
   }
   await restoreResultVideo();
 })();
