@@ -156,6 +156,11 @@
     background:var(--mint); color:#173d27; border-radius:12px; font-size:17px; font-weight:700;
     text-decoration:none; padding:12px 16px; margin-top:10px;
   }
+  .modal-bg{ position:fixed; inset:0; background:rgba(30,10,50,.45); z-index:80; display:none; align-items:center; justify-content:center; }
+  .modal-box{ background:#fff; color:var(--ink); border-radius:16px; padding:20px; width:min(88vw,340px); box-shadow:0 12px 40px rgba(0,0,0,.25); text-align:center; }
+  .modal-box p{ font-size:16px; font-weight:700; margin:0 0 14px; line-height:1.6; }
+  .modal-box .mode-row{ margin-bottom:0; }
+  .modal-box .mode-row button{ flex:1; }
   .hidden-video{ position:absolute; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; }
   .mode-row{ display:flex; gap:8px; margin-bottom:12px; }
   .mode-row button{ flex:1; background:#efe8fa; color:var(--ink); font-size:16px; }
@@ -182,7 +187,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v84）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v85）</p>
     </div>
   </div>
 </header>
@@ -209,6 +214,15 @@
         <a class="download" id="srtLink" href="#" download="subtitles.srt" style="display:none; background:#2f2f38;">⬇ 字幕ファイル（.srt）をダウンロード</a>
         <p class="hint">完成した動画はこの端末の中に保存されます。画面を閉じても、次に開いたときにプレビューとダウンロードボタンが残るので、何度でもダウンロードできます。</p>
       </section>
+    <div class="modal-bg" id="dlConfirm">
+      <div class="modal-box">
+        <p>1度ダウンロード済です。<br>もう1度ダウンロードしますか？</p>
+        <div class="mode-row">
+          <button type="button" id="dlYesBtn">はい</button>
+          <button type="button" class="secondary" id="dlNoBtn">いいえ</button>
+        </div>
+      </div>
+    </div>
     </div>
 
     <div class="col-main">
@@ -411,7 +425,7 @@ const els = {
   bgSelect: $("bgSelect"), topText: $("topText"), topChips: $("topChips"), topColorPicker: $("topColorPicker"),
   canvasBox: $("canvasBox"), canvasCap: $("canvasCap"), outCanvas: $("outCanvas"),
   resultCard: $("resultCard"), resultVideo: $("resultVideo"),
-  mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"),
+  mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"), dlConfirm: $("dlConfirm"), dlYesBtn: $("dlYesBtn"), dlNoBtn: $("dlNoBtn"),
   restoreBar: $("restoreBar"), restoreInfo: $("restoreInfo"), restoreBtn: $("restoreBtn"), discardSaveBtn: $("discardSaveBtn"),
   installCard: $("installCard"), installBtn: $("installBtn"), installHint: $("installHint"),
   exportVideo: $("exportVideo"),
@@ -424,7 +438,7 @@ const state = {
   file: null, fileName: "", url: null, ranges: [], segments: [], inserts: [],
   bgMode: "blur", topText: "", topMarks: {}, topColor: "white",
   audioData: null, audioPromise: null, asrWorker: null, asrPhase: "",
-  audioCtx: null, mediaSource: null, audioDest: null, resultUrl: null,
+  audioCtx: null, mediaSource: null, audioDest: null, resultUrl: null, resultDownloaded: false,
   mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
   narrPcm16: null, narrReady: false, tokenizer: null, tokenizerPromise: null,
 };
@@ -533,6 +547,8 @@ els.deleteSavedVideoBtn.addEventListener("click", async () => {
   els.rangeEnd.value = "0";
   els.previewCard.style.display = "none";
   els.resultCard.style.display = "none";
+  state.resultDownloaded = false;
+  updDownloadBtn();
   showSavedVideoNote(null);
   renderRanges(); renderSegList(); renderBoxes(); renderInserts();
   syncNarrationSegments(); updateActionButtons();
@@ -571,6 +587,8 @@ async function loadVideoFile(blob, name) {
   els.previewCard.style.display = "";
   els.segList.innerHTML = "";
   els.resultCard.style.display = "none";
+  state.resultDownloaded = false;
+  updDownloadBtn();
   setStatus(els.rangeStatus, "プレビューを再生して、範囲を指定してください。");
   setStatus(els.asrStatus, "音声を準備しています…");
   renderRanges();
@@ -2761,6 +2779,8 @@ els.exportBtn.addEventListener("click", async () => {
     els.resultCard.style.display = "block";
     // 完成した動画を端末の中に保存する（閉じてもプレビューとダウンロードボタンが残るように）
     try { await idbPut("resultVideo", { blob: blob, type: type }); } catch (e) {}
+    state.resultDownloaded = false;
+    updDownloadBtn();
     if (state.usedFallback && state.srtText) {
       const srtBlob = new Blob([state.srtText], { type: "text/plain" });
       if (state.srtUrl) URL.revokeObjectURL(state.srtUrl);
@@ -2877,6 +2897,28 @@ els.discardSaveBtn.addEventListener("click", () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
 });
+let dlBypass = false;
+function updDownloadBtn() {
+  els.downloadLink.textContent = state.resultDownloaded ? "⬇ もう一度ダウンロード" : "⬇ ダウンロードする";
+}
+els.downloadLink.addEventListener("click", async (ev) => {
+  if (!state.resultUrl) return;
+  if (dlBypass) { dlBypass = false; return; }
+  if (!state.resultDownloaded) {
+    state.resultDownloaded = true;
+    updDownloadBtn();
+    try { const rec = await idbGet("resultVideo"); if (rec) { rec.downloaded = true; await idbPut("resultVideo", rec); } } catch (e) {}
+    return;
+  }
+  ev.preventDefault();
+  els.dlConfirm.style.display = "flex";
+});
+els.dlYesBtn.addEventListener("click", () => {
+  els.dlConfirm.style.display = "none";
+  dlBypass = true;
+  els.downloadLink.click();
+});
+els.dlNoBtn.addEventListener("click", () => { els.dlConfirm.style.display = "none"; });
 async function restoreResultVideo() {
   let rec = null;
   try { rec = await idbGet("resultVideo"); } catch (e) {}
@@ -2889,6 +2931,8 @@ async function restoreResultVideo() {
   els.downloadLink.href = state.resultUrl;
   els.downloadLink.setAttribute("download", type.indexOf("mp4") >= 0 ? "short-video.mp4" : "short-video.webm");
   els.mimeInfo.textContent = "形式：" + type + " ／ サイズ：" + (rec.blob.size / 1024 / 1024).toFixed(1) + " MB（前回作った動画です）";
+  state.resultDownloaded = !!rec.downloaded;
+  updDownloadBtn();
   els.resultCard.style.display = "block";
 }
 (async function initRestore() {
