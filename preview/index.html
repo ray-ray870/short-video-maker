@@ -179,15 +179,19 @@
   .fit-line.fit-long{ background:#fff3c4; color:#8a6d00; }
   .fit-line.fit-over{ background:#ffe0e0; color:#c62828; }
   .fit-line.fit-short{ background:#e8f1fb; color:#33608f; }
-  #stickyBar{ position:fixed; top:0; left:0; right:0; z-index:70; background:rgba(46,26,71,.94); padding:6px 12px; display:none; align-items:center; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,.3); }
+  #stickyBar{ position:fixed; top:0; left:0; right:0; z-index:70; background:rgba(46,26,71,.94); padding:6px 12px; display:none; align-items:center; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,.3); flex-wrap:wrap; }
   #stickyBar .preview-box{ width:auto; height:118px; aspect-ratio:9/16; margin:0; flex:none; }
-  #stickyBar .preview-clock{ color:#fff; margin:0; }
+  #stickyBar .preview-clock{ color:#fff; margin:0; order:1; }
   .item-thumb{ width:46px; height:46px; object-fit:cover; border-radius:9px; flex:none; background:#e5dcf5; }
   #pvCanvas{ position:absolute; inset:0; width:100%; height:100%; display:none; z-index:2; }
   .mark-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
   .mark-row button{ flex:1 1 40%; width:auto; white-space:nowrap; }
   .mark-row .char-count{ flex:1 1 100%; }
-  #stickPlayBtn{ order:3; flex:none; width:auto; min-height:44px; padding:8px 18px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:15px; }
+  .sb-ctrls{ order:2; margin-left:auto; display:flex; align-items:center; gap:6px; flex:none; }
+  .sb-label{ color:#fff; font-weight:700; font-size:14px; margin-right:2px; }
+  .sb-ctrls button{ width:auto; min-height:44px; padding:8px 12px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:14px; white-space:nowrap; }
+  #stickSeekWrap{ order:3; flex:1 1 100%; }
+  #stickSeek{ width:100%; height:30px; accent-color:#FFD54F; margin:0; }
   .range-summary{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; margin-top:10px; line-height:1.7; }
   .range-summary .rs-title{ font-weight:700; }
 
@@ -222,7 +226,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v117）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v118）</p>
     </div>
   </div>
 </header>
@@ -258,7 +262,15 @@
         </div>
       </div>
     </div>
-    <div id="stickyBar" style="display:none"><button type="button" id="stickPlayBtn">▶️ 編集プレビュー</button></div>
+    <div id="stickyBar" style="display:none">
+      <div class="sb-ctrls" id="sbCtrls">
+        <span class="sb-label">元動画</span>
+        <button type="button" id="stickBackBtn">⏪ 5秒</button>
+        <button type="button" id="stickPlayBtn">▶️ 再生</button>
+        <button type="button" id="stickFwdBtn">5秒 ⏩</button>
+      </div>
+      <div id="stickSeekWrap"><input type="range" id="stickSeek" min="0" max="1000" step="1" value="0" aria-label="元動画の再生位置"></div>
+    </div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
         <p>動画を削除しますか？<br><span class="modal-note">※削除すると②の字幕なども一緒に削除されます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
@@ -514,15 +526,42 @@ function checkStick() {
   setStick(homeEl.getBoundingClientRect().bottom < 0);
 }
 function updStickPlayBtn() {
-  const btn = $("stickPlayBtn");
-  if (!btn) return;
-  btn.style.display = (state.items && state.items.length) ? "" : "none";
-  btn.textContent = playAll ? "⏹ 止める" : "▶️ 編集プレビュー";
+  const ctrls = $("sbCtrls"), seekWrap = $("stickSeekWrap"), btn = $("stickPlayBtn");
+  const it = state.currentItem;
+  const isVideo = !!(it && it.kind === "video");
+  if (ctrls) ctrls.style.display = isVideo ? "" : "none";
+  if (seekWrap) seekWrap.style.display = isVideo ? "" : "none";
+  if (btn) btn.textContent = (els.srcVideo && !els.srcVideo.paused) ? "⏸ 止める" : "▶️ 再生";
+  updStickSeek();
+}
+let stickSeeking = false;
+function updStickSeek() {
+  const sk = $("stickSeek");
+  if (!sk || stickSeeking || !els.srcVideo) return;
+  const d = els.srcVideo.duration || 0;
+  sk.value = d > 0 ? String(Math.round((els.srcVideo.currentTime || 0) / d * 1000)) : "0";
 }
 (function () {
-  const btn = $("stickPlayBtn");
-  if (!btn) return;
-  btn.addEventListener("click", () => { startPlayAll(); setTimeout(updStickPlayBtn, 60); });
+  const back = $("stickBackBtn"), play = $("stickPlayBtn"), fwd = $("stickFwdBtn"), sk = $("stickSeek");
+  if (back) back.addEventListener("click", () => { if (els.srcVideo) { els.srcVideo.currentTime = Math.max(0, (els.srcVideo.currentTime || 0) - 5); updStickSeek(); } });
+  if (fwd) fwd.addEventListener("click", () => { if (els.srcVideo) { const d = els.srcVideo.duration || 0; els.srcVideo.currentTime = Math.min(d, (els.srcVideo.currentTime || 0) + 5); updStickSeek(); } });
+  if (play) play.addEventListener("click", () => {
+    if (!els.srcVideo) return;
+    if (els.srcVideo.paused) els.srcVideo.play().catch(() => {}); else els.srcVideo.pause();
+    setTimeout(updStickPlayBtn, 60);
+  });
+  if (sk) {
+    sk.addEventListener("input", () => {
+      if (!els.srcVideo) return;
+      const d = els.srcVideo.duration || 0;
+      if (d > 0) { stickSeeking = true; try { els.srcVideo.currentTime = (parseFloat(sk.value) / 1000) * d; } catch (e) {} }
+    });
+    sk.addEventListener("change", () => { stickSeeking = false; updStickSeek(); });
+  }
+  if (els.srcVideo) {
+    els.srcVideo.addEventListener("play", updStickPlayBtn);
+    els.srcVideo.addEventListener("pause", updStickPlayBtn);
+  }
 })();
 function setStick(on) {
   stickInitFn();
@@ -1179,6 +1218,7 @@ function updPreviewClock() {
   }
   if (els.previewClock) els.previewClock.textContent = fmt(els.srcVideo.currentTime || 0);
   if (els.previewDur) els.previewDur.textContent = fmt(isFinite(els.srcVideo.duration) ? els.srcVideo.duration : 0);
+  updStickSeek();
 }
 els.srcVideo.addEventListener("timeupdate", updPreviewClock);
 els.srcVideo.addEventListener("seeked", updPreviewClock);
