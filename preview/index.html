@@ -201,7 +201,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v94）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v95）</p>
     </div>
   </div>
 </header>
@@ -1429,6 +1429,27 @@ function playBoxAudio(b) {
   const a = new Audio(b.playUrl);
   a.play().catch(() => {});
 }
+function joinedTimeNow() {
+  // プレビューで見ている場面が「つないだ動画」の何秒目にあたるかを返す（範囲の外なら null）
+  const cur = state.currentItem;
+  if (!cur) return null;
+  let off = 0;
+  for (const it of state.items) {
+    const adv = it.kind === "photo" ? Math.max(1, it.photoSec || 3) : (it.ranges || []).reduce((a, r) => a + (r.end - r.start), 0);
+    if (it === cur) {
+      if (it.kind === "photo") return off;
+      const t = els.srcVideo.currentTime || 0;
+      let roff = off;
+      for (const r of it.ranges || []) {
+        if (t >= r.start && t <= r.end) return roff + (t - r.start);
+        roff += (r.end - r.start);
+      }
+      return null;
+    }
+    off += adv;
+  }
+  return null;
+}
 function renderBoxes() {
   if (!els.boxList) return;
   els.boxList.innerHTML = "";
@@ -1487,6 +1508,40 @@ function renderBoxes() {
     }
     refreshTimes();
     div.appendChild(trow);
+    const mrow = document.createElement("div");
+    mrow.className = "row";
+    mrow.style.marginTop = "6px";
+    const mkStartBtn = document.createElement("button");
+    mkStartBtn.type = "button"; mkStartBtn.className = "secondary"; mkStartBtn.textContent = "⏱ ここから";
+    const mkEndBtn = document.createElement("button");
+    mkEndBtn.type = "button"; mkEndBtn.className = "secondary"; mkEndBtn.textContent = "ここまで ⏱";
+    const mkMsg = document.createElement("span");
+    mkMsg.className = "char-count";
+    mkMsg.textContent = "プレビューを再生して押すと、その場面がこのBOXの開始・終了になります";
+    const applyMark = (which) => {
+      const jt = joinedTimeNow();
+      if (jt == null) {
+        mkMsg.textContent = "いまの再生位置は切り抜き範囲の外です。範囲の中の場面で押してください。";
+        return;
+      }
+      const v = Math.round(jt);
+      if (which === "start") {
+        b.start = v;
+        if (b.end <= b.start) b.end = b.start + 1;
+      } else {
+        b.end = v;
+        if (b.end <= b.start) b.start = Math.max(0, b.end - 1);
+      }
+      mkMsg.textContent = (which === "start" ? "開始" : "終了") + "を " + fmt(v) + " にしました";
+      refreshTimes();
+      state.narrReady = false;
+      syncNarrationSegments();
+      saveState();
+    };
+    mkStartBtn.addEventListener("click", () => applyMark("start"));
+    mkEndBtn.addEventListener("click", () => applyMark("end"));
+    mrow.appendChild(mkStartBtn); mrow.appendChild(mkEndBtn); mrow.appendChild(mkMsg);
+    div.appendChild(mrow);
     const editBox = document.createElement("div");
     editBox.className = "edit-box";
     const elab = document.createElement("div");
