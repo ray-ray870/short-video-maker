@@ -190,9 +190,7 @@
   #stickPlayBtn{ order:3; flex:none; width:auto; min-height:44px; padding:8px 18px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:15px; }
   .range-summary{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; margin-top:10px; line-height:1.7; }
   .range-summary .rs-title{ font-weight:700; }
-  .rm-track{ position:relative; height:26px; background:#e9e2f5; border-radius:8px; overflow:hidden; margin-top:8px; }
-  .rm-seg{ position:absolute; top:0; bottom:0; background:var(--accent); opacity:.85; }
-  .rm-head{ position:absolute; top:0; bottom:0; width:3px; background:#ff5252; margin-left:-1px; }
+
   .time-pair{ display:inline-flex; align-items:center; gap:2px; }
   .time-pair input{ width:56px; }
   .time-unit{ font-size:13px; color:var(--sub); }
@@ -224,7 +222,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v116）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v117）</p>
     </div>
   </div>
 </header>
@@ -291,10 +289,6 @@
         </div>
         <p class="preview-cap">選んだ動画（音は書き出し時に元の音声を使います）</p>
         <p class="preview-clock">いま <span id="previewClock">0:00.0</span> ／ <span id="previewDur">0:00.0</span></p>
-        <div id="rangeMap" style="display:none">
-          <div class="rm-track" id="rmTrack"></div>
-          <p class="preview-cap">色がついているところが、切り抜いた部分です（タップでその場所へ移動）</p>
-        </div>
         <p class="preview-cap" id="tlCap" style="display:none">全体の流れ（タップで切り替え）</p>
         <div id="tlBand"></div>
         <button type="button" class="secondary" id="playAllBtn" style="display:none;margin-top:10px;">▶️ 編集プレビュー</button>
@@ -473,7 +467,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const els = {
-  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), pvCanvas: $("pvCanvas"), rangeMap: $("rangeMap"), rmTrack: $("rmTrack"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"),
+  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), pvCanvas: $("pvCanvas"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"),
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
   rangeStartM: $("rangeStartM"), rangeStartS: $("rangeStartS"), rangeEndM: $("rangeEndM"), rangeEndS: $("rangeEndS"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
@@ -1073,37 +1067,6 @@ els.addRangeBtn.addEventListener("click", () => {
   renderRanges();
   updateActionButtons();
 });
-function renderRangeMap() {
-  if (!els.rangeMap || !els.rmTrack) return;
-  const it = state.currentItem;
-  if (!it || it.kind !== "video" || !(it.dur > 0)) { els.rangeMap.style.display = "none"; return; }
-  els.rangeMap.style.display = "";
-  els.rmTrack.innerHTML = "";
-  (it.ranges || []).forEach((r) => {
-    const d = document.createElement("div");
-    d.className = "rm-seg";
-    d.style.left = (r.start / it.dur * 100) + "%";
-    d.style.width = Math.max(0.6, (r.end - r.start) / it.dur * 100) + "%";
-    els.rmTrack.appendChild(d);
-  });
-  const h = document.createElement("div");
-  h.className = "rm-head"; h.id = "rmHead";
-  els.rmTrack.appendChild(h);
-  updRmHead();
-}
-function updRmHead() {
-  const h = document.getElementById("rmHead");
-  const it = state.currentItem;
-  if (!h || !it || it.kind !== "video" || !(it.dur > 0)) return;
-  h.style.left = Math.min(100, Math.max(0, (els.srcVideo.currentTime || 0) / it.dur * 100)) + "%";
-}
-if (els.rmTrack) els.rmTrack.addEventListener("click", (ev) => {
-  const it = state.currentItem;
-  if (!it || it.kind !== "video" || !(it.dur > 0)) return;
-  const rect = els.rmTrack.getBoundingClientRect();
-  const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
-  try { els.srcVideo.currentTime = ratio * it.dur; } catch (e) {}
-});
 function renderRangeSummary() {
   const el = $("rangeSummary");
   if (!el) return;
@@ -1155,7 +1118,6 @@ function renderRanges() {
   renderInserts();
   renderItems();
   renderBand();
-  renderRangeMap();
   renderRangeSummary();
   saveState();
 }
@@ -1217,7 +1179,6 @@ function updPreviewClock() {
   }
   if (els.previewClock) els.previewClock.textContent = fmt(els.srcVideo.currentTime || 0);
   if (els.previewDur) els.previewDur.textContent = fmt(isFinite(els.srcVideo.duration) ? els.srcVideo.duration : 0);
-  updRmHead();
 }
 els.srcVideo.addEventListener("timeupdate", updPreviewClock);
 els.srcVideo.addEventListener("seeked", updPreviewClock);
