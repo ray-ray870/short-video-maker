@@ -228,7 +228,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v123）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v124）</p>
     </div>
   </div>
 </header>
@@ -1419,7 +1419,7 @@ function startPlayAll() {
         playAll.narrGain.connect(playAll.narrCtx.destination);
         const buf = playAll.narrCtx.createBuffer(1, state.narrPcm16.length, 16000);
         const ch = buf.getChannelData(0);
-        for (let i = 0; i < state.narrPcm16.length; i++) ch[i] = state.narrPcm16[i] / 32768;
+        for (let i = 0; i < state.narrPcm16.length; i++) ch[i] = state.narrPcm16[i];
         playAll.narrBuf = buf;
       }
     } catch (e) {}
