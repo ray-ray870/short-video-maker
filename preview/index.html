@@ -209,7 +209,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v96）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v97）</p>
     </div>
   </div>
 </header>
@@ -523,6 +523,7 @@ function setStick(on) {
     pvPlace = null; pvClockPlace = null;
   }
 }
+stickInitFn();
 const fmt = (s) => {
   s = Math.max(0, s || 0);
   const m = Math.floor(s / 60), ss = (s % 60).toFixed(1).padStart(4, "0");
