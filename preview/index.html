@@ -188,6 +188,8 @@
   .mark-row button{ flex:1 1 40%; width:auto; white-space:nowrap; }
   .mark-row .char-count{ flex:1 1 100%; }
   #stickPlayBtn{ order:3; flex:none; width:auto; min-height:44px; padding:8px 18px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:15px; }
+  .range-summary{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; margin-top:10px; line-height:1.7; }
+  .range-summary .rs-title{ font-weight:700; }
   .rm-track{ position:relative; height:26px; background:#e9e2f5; border-radius:8px; overflow:hidden; margin-top:8px; }
   .rm-seg{ position:absolute; top:0; bottom:0; background:var(--accent); opacity:.85; }
   .rm-head{ position:absolute; top:0; bottom:0; width:3px; background:#ff5252; margin-left:-1px; }
@@ -222,7 +224,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v114）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v115）</p>
     </div>
   </div>
 </header>
@@ -306,6 +308,7 @@
       <section class="card s2">
         <h2><span class="step">2</span>切り抜き範囲を決める（何か所でもOK）</h2>
         <p class="hint">プレビューを再生して、使いたい場面の「ここから」「ここまで」を押してください。数字で直接直すこともできます。1か所だけでも大丈夫です。</p>
+        <div id="rangeSummary" class="range-summary" style="display:none"></div>
         <div class="row" style="margin-top:10px;">
           <button type="button" class="secondary" id="markStartBtn">⏱ ここから</button>
           <button type="button" class="secondary" id="markEndBtn">ここまで ⏱</button>
@@ -932,6 +935,7 @@ function renderItems() {
         if (commit) sec.value = item.photoSec;
         if (state.mode === "narr") { state.narrReady = false; syncNarrationSegments(); }
         renderBand();
+        renderRangeSummary();
         updPreviewClock();
         saveState();
       };
@@ -1100,6 +1104,28 @@ if (els.rmTrack) els.rmTrack.addEventListener("click", (ev) => {
   const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
   try { els.srcVideo.currentTime = ratio * it.dur; } catch (e) {}
 });
+function renderRangeSummary() {
+  const el = $("rangeSummary");
+  if (!el) return;
+  if (!state.items || !state.items.length) { el.style.display = "none"; return; }
+  el.style.display = "";
+  el.innerHTML = "";
+  const title = document.createElement("div");
+  title.className = "rs-title";
+  title.textContent = "全部の素材の切り抜き状況";
+  el.appendChild(title);
+  state.items.forEach((it) => {
+    const line = document.createElement("div");
+    if (it.kind === "video") {
+      const rs = it.ranges || [];
+      const sec = rs.reduce((a, r) => a + (r.end - r.start), 0);
+      line.textContent = "🎬 " + it.name + "：" + (rs.length ? "切り抜き " + rs.length + "か所・" + sec.toFixed(1) + "秒" : "切り抜き なし");
+    } else {
+      line.textContent = "🖼 " + it.name + "：写真 " + (it.photoSec || 3) + "秒";
+    }
+    el.appendChild(line);
+  });
+}
 function renderRanges() {
   els.rangeList.innerHTML = "";
   state.ranges.forEach((r, idx) => {
@@ -1130,6 +1156,7 @@ function renderRanges() {
   renderItems();
   renderBand();
   renderRangeMap();
+  renderRangeSummary();
   saveState();
 }
 function renderInserts() {
