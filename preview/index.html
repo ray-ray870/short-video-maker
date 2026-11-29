@@ -187,7 +187,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v87）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v88）</p>
     </div>
   </div>
 </header>
@@ -570,7 +570,7 @@ els.deleteSavedVideoBtn.addEventListener("click", async () => {
   syncNarrationSegments(); updateActionButtons();
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
-  setStatus(els.rangeStatus, "動画を消しました。新しい動画を選んでください。", "ok");
+  setStatus(els.rangeStatus, "動画を消しました。字幕・上の文字・BGMなどの内容も全部消えました。新しい動画を選んでください。", "ok");
   setStatus(els.asrStatus, "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。");
 });
 async function loadVideoFile(blob, name) {
