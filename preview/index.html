@@ -187,7 +187,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v86）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v87）</p>
     </div>
   </div>
 </header>
@@ -549,6 +549,22 @@ els.deleteSavedVideoBtn.addEventListener("click", async () => {
   els.resultCard.style.display = "none";
   state.resultDownloaded = false;
   updDownloadBtn();
+  // 字幕以外の「内容」（上の文字・BGMの曲・背景）も全部消して、最初の状態に戻す
+  state.topText = ""; state.topMarks = {};
+  els.topText.value = "";
+  renderTopChips();
+  state.bgmId = "none";
+  stopBgmPreview();
+  renderBgmList();
+  state.bgMode = "blur";
+  els.bgSelect.value = "blur";
+  reflectBgPreview();
+  if (state.resultUrl) { URL.revokeObjectURL(state.resultUrl); state.resultUrl = null; }
+  if (state.srtUrl) { URL.revokeObjectURL(state.srtUrl); state.srtUrl = null; }
+  els.resultVideo.removeAttribute("src"); try { els.resultVideo.load(); } catch (e) {}
+  els.srtLink.style.display = "none";
+  setStatus(els.narrStatus, "範囲を決めてから、BOXに文字を入れてください。初回は読み上げ用のモデル（約95MB）のダウンロードで数分かかることがあります。Wi-Fi推奨です。");
+  setStatus(els.exportStatus, "選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。");
   showSavedVideoNote(null);
   renderRanges(); renderSegList(); renderBoxes(); renderInserts();
   syncNarrationSegments(); updateActionButtons();
