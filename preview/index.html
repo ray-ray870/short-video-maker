@@ -209,7 +209,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v98）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v99）</p>
     </div>
   </div>
 </header>
@@ -1763,9 +1763,9 @@ function renderBoxes() {
 els.addBoxBtn.addEventListener("click", () => {
   const last = state.boxes[state.boxes.length - 1];
   const total = Math.max(1, totalOutputSec());
-  const start = last ? last.end : 0;
+  let start = last ? last.end : 0;
   let end = Math.min(total, start + 10);
-  if (end <= start) end = start + 5;
+  if (end <= start) { end = total; start = Math.max(0, total - 5); if (end <= start) start = Math.max(0, end - 1); }
   state.boxes.push({ start, end, text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null });
   state.narrReady = false;
   renderBoxes();
