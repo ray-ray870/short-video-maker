@@ -228,7 +228,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v126）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v127）</p>
     </div>
   </div>
 </header>
@@ -1392,6 +1392,7 @@ function stopPlayAll(restore) {
   if (pa.timer) clearTimeout(pa.timer);
   if (pa.tick) clearInterval(pa.tick);
   if (pa.narrSrc) { try { pa.narrSrc.stop(); } catch (e) {} }
+  if (pa.bgmSrc) { try { pa.bgmSrc.stop(); } catch (e) {} }
   if (pa.narrCtx) { try { pa.narrCtx.close(); } catch (e) {} }
   els.srcVideo.muted = state.previewMuted;
   { const sw = $("sbWarn"); if (sw) sw.style.display = "none"; }
@@ -1444,7 +1445,10 @@ function startPlayAll() {
   if (!queue.length) return;
   const last = queue[queue.length - 1];
   playAll = { queue, idx: 0, total: last.offset + last.dur, timer: null, tick: null, pieceStartedAt: Date.now(), advancing: false, runId: Date.now() };
-  if (state.mode === "narr" && state.narrReady && state.narrPcm16 && state.narrPcm16.length) {
+  stopBgmPreview();
+  const wantNarrBuf = state.mode === "narr" && state.narrReady && state.narrPcm16 && state.narrPcm16.length;
+  const wantBgm = state.bgmId && state.bgmId !== "none";
+  if (wantNarrBuf || wantBgm) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
@@ -1452,10 +1456,32 @@ function startPlayAll() {
         playAll.narrGain = playAll.narrCtx.createGain();
         playAll.narrGain.gain.value = state.previewMuted ? 0 : 1;
         playAll.narrGain.connect(playAll.narrCtx.destination);
-        const buf = playAll.narrCtx.createBuffer(1, state.narrPcm16.length, 16000);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < state.narrPcm16.length; i++) ch[i] = state.narrPcm16[i];
-        playAll.narrBuf = buf;
+        if (wantNarrBuf) {
+          const buf = playAll.narrCtx.createBuffer(1, state.narrPcm16.length, 16000);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < state.narrPcm16.length; i++) ch[i] = state.narrPcm16[i];
+          playAll.narrBuf = buf;
+        }
+        if (wantBgm) {
+          const track = BGM_TRACKS.find((t) => t.id === state.bgmId);
+          if (track) {
+            const runId = playAll.runId;
+            getBgmPcm(track).then((pcm) => {
+              if (!playAll || playAll.runId !== runId || !pcm || !playAll.narrCtx) return;
+              try {
+                const buf = playAll.narrCtx.createBuffer(1, pcm.length, 48000);
+                buf.getChannelData(0).set(pcm);
+                const src = playAll.narrCtx.createBufferSource();
+                src.buffer = buf; src.loop = true;
+                const g = playAll.narrCtx.createGain();
+                g.gain.value = BGM_GAIN[state.bgmVol] || 0.16;
+                src.connect(g); g.connect(playAll.narrGain);
+                src.start();
+                playAll.bgmSrc = src;
+              } catch (e) {}
+            }).catch(() => {});
+          }
+        }
       }
     } catch (e) {}
   }
