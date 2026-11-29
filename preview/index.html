@@ -209,7 +209,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v101）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v102）</p>
     </div>
   </div>
 </header>
@@ -278,6 +278,8 @@
         <p class="preview-clock">いま <span id="previewClock">0:00.0</span> ／ <span id="previewDur">0:00.0</span></p>
         <p class="preview-cap" id="tlCap" style="display:none">全体の流れ（タップで切り替え）</p>
         <div id="tlBand"></div>
+        <button type="button" class="secondary" id="playAllBtn" style="display:none;margin-top:10px;">▶️ 全体を通して見る</button>
+        <p class="status" id="playAllMsg"></p>
         <div class="preview-box" id="canvasBox" style="display:none; margin-top:12px;">
           <canvas id="outCanvas" width="1080" height="1920"></canvas>
         </div>
@@ -451,7 +453,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const els = {
-  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
+  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
   rangeStart: $("rangeStart"), rangeEnd: $("rangeEnd"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
@@ -698,6 +700,7 @@ async function persistItems() {
 }
 async function doDeleteSavedVideo() {
   setStick(false);
+  stopPlayAll(false);
   try { await idbDel("narrAudio"); } catch (e) {}
   try { await idbDel("mainVideo"); } catch (e) {}
   try { await idbDel("items"); } catch (e) {}
@@ -801,6 +804,7 @@ async function addItemFromBlob(blob, name) {
   return item;
 }
 function selectItem(item) {
+  if (playAll) stopPlayAll(false);
   state.currentItem = item || null;
   if (!item) {
     state.file = null; state.fileName = ""; state.url = null;
@@ -930,6 +934,7 @@ function renderBand() {
   if (!els.tlBand) return;
   els.tlBand.innerHTML = "";
   if (els.tlCap) els.tlCap.style.display = state.items.length ? "" : "none";
+  if (els.playAllBtn) els.playAllBtn.style.display = state.items.length ? "" : "none";
   state.items.forEach((item, idx) => {
     const sec = itemOutputSec(item);
     const b = document.createElement("div");
@@ -1080,6 +1085,7 @@ function renderInserts() {
 els.bgSelect.addEventListener("change", () => { state.bgMode = els.bgSelect.value; reflectBgPreview(); saveState(); });
 /* プレビュー下の秒数表示（操作バーが消えても常に見えるように） */
 function updPreviewClock() {
+  if (playAll) return;
   const cur = state.currentItem;
   if (cur && cur.kind === "photo") {
     if (els.previewClock) els.previewClock.textContent = fmt(0);
@@ -1092,6 +1098,87 @@ function updPreviewClock() {
 els.srcVideo.addEventListener("timeupdate", updPreviewClock);
 els.srcVideo.addEventListener("seeked", updPreviewClock);
 els.srcVideo.addEventListener("loadedmetadata", updPreviewClock);
+/* ---------- 全体プレビュー（選んだ動画・写真を順番に通して再生） ---------- */
+let playAll = null;
+function updPlayAllClock() {
+  if (!playAll) return;
+  const p = playAll.queue[playAll.idx];
+  if (!p) return;
+  let cur = p.offset;
+  if (p.kind === "range") cur += Math.max(0, Math.min(p.dur, (els.srcVideo.currentTime || 0) - p.start));
+  else if (p.kind === "video") cur += Math.max(0, Math.min(p.dur, els.srcVideo.currentTime || 0));
+  else if (p.kind === "image") cur += Math.min(p.dur, (Date.now() - playAll.pieceStartedAt) / 1000);
+  if (els.previewClock) els.previewClock.textContent = fmt(cur);
+  if (els.previewDur) els.previewDur.textContent = fmt(playAll.total);
+}
+function stopPlayAll(restore) {
+  if (!playAll) return;
+  const pa = playAll; playAll = null;
+  if (pa.timer) clearTimeout(pa.timer);
+  if (pa.tick) clearInterval(pa.tick);
+  try { els.srcVideo.pause(); } catch (e) {}
+  if (els.playAllBtn) els.playAllBtn.textContent = "▶️ 全体を通して見る";
+  if (els.playAllMsg) els.playAllMsg.textContent = "";
+  if (restore !== false) selectItem(state.currentItem);
+  else updPreviewClock();
+}
+function playAllAdvance() {
+  if (!playAll || playAll.advancing) return;
+  playAll.advancing = true;
+  playAll.idx++;
+  playAllPiece();
+}
+async function playAllPiece() {
+  if (!playAll) return;
+  playAll.advancing = false;
+  const p = playAll.queue[playAll.idx];
+  if (!p) { stopPlayAll(true); return; }
+  playAll.pieceStartedAt = Date.now();
+  if (els.playAllMsg) els.playAllMsg.textContent = "全体プレビュー中（" + (playAll.idx + 1) + "／" + playAll.queue.length + "）";
+  if (p.kind === "image") {
+    try { els.srcVideo.pause(); } catch (e) {}
+    els.srcVideo.style.display = "none";
+    els.srcImage.style.display = "";
+    els.srcImage.src = p.imgEl ? p.imgEl.src : "";
+    playAll.timer = setTimeout(playAllAdvance, p.dur * 1000);
+  } else {
+    els.srcImage.style.display = "none";
+    els.srcVideo.style.display = "";
+    const url = p.kind === "range" ? p.item.url : (p.ins && p.ins.el ? p.ins.el.src : "");
+    const from = p.kind === "range" ? p.start : 0;
+    if (url && els.srcVideo.getAttribute("src") !== url) {
+      els.srcVideo.src = url;
+      await new Promise((r) => { const h = () => { els.srcVideo.removeEventListener("loadedmetadata", h); r(); }; els.srcVideo.addEventListener("loadedmetadata", h); setTimeout(r, 3000); });
+      if (!playAll) return;
+    }
+    try { els.srcVideo.currentTime = from; } catch (e) {}
+    els.srcVideo.play().catch(() => {});
+  }
+  updPlayAllClock();
+}
+function startPlayAll() {
+  if (playAll) { stopPlayAll(true); return; }
+  const queue = buildTimeline();
+  if (!queue.length) return;
+  const last = queue[queue.length - 1];
+  playAll = { queue, idx: 0, total: last.offset + last.dur, timer: null, tick: null, pieceStartedAt: Date.now(), advancing: false };
+  if (els.playAllBtn) els.playAllBtn.textContent = "⏹ 止める";
+  playAll.tick = setInterval(updPlayAllClock, 250);
+  playAllPiece();
+}
+if (els.playAllBtn) els.playAllBtn.addEventListener("click", startPlayAll);
+els.srcVideo.addEventListener("timeupdate", () => {
+  if (!playAll) return;
+  const p = playAll.queue[playAll.idx];
+  if (!p || (p.kind !== "range" && p.kind !== "video")) return;
+  const to = p.kind === "range" ? p.end : p.dur;
+  if (els.srcVideo.ended || els.srcVideo.currentTime >= to - 0.05) playAllAdvance();
+});
+els.srcVideo.addEventListener("ended", () => {
+  if (!playAll) return;
+  const p = playAll.queue[playAll.idx];
+  if (p && (p.kind === "range" || p.kind === "video")) playAllAdvance();
+});
 els.topText.addEventListener("input", () => { state.topText = els.topText.value; renderTopChips(); saveState(); });
 function reflectTopColor() {
   if (!els.topColorPicker) return;
