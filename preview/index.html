@@ -227,7 +227,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v120）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v121）</p>
     </div>
   </div>
 </header>
@@ -1142,6 +1142,7 @@ els.addRangeBtn.addEventListener("click", () => {
   }
   state.ranges.push({ start, end });
   state.ranges.sort((x, y) => x.start - y.start);
+  if (state.mode === "narr") state.narrReady = false;
   setStatus(els.rangeStatus, "範囲を追加しました：" + fmt(start) + " 〜 " + fmt(end), "ok");
   renderRanges();
   updateActionButtons();
@@ -1170,13 +1171,16 @@ function renderRangeSummary() {
 }
 function renderRanges() {
   els.rangeList.innerHTML = "";
+  // 範囲の番号は全部の素材を通した通し番号にする
+  let rangeBase = 0;
+  if (state.currentItem) { for (const it of state.items) { if (it === state.currentItem) break; rangeBase += (it.ranges ? it.ranges.length : 0); } }
   state.ranges.forEach((r, idx) => {
     const div = document.createElement("div");
     div.className = "range-item";
     const info = document.createElement("div");
     info.className = "info";
     const main = document.createElement("div");
-    main.textContent = "範囲" + (idx + 1) + "：" + fmt(r.start) + " 〜 " + fmt(r.end);
+    main.textContent = "範囲" + (rangeBase + idx + 1) + "：" + fmt(r.start) + " 〜 " + fmt(r.end);
     const dur = document.createElement("div");
     dur.className = "dur"; dur.textContent = (r.end - r.start).toFixed(1) + " 秒";
     info.appendChild(main); info.appendChild(dur);
@@ -1184,16 +1188,19 @@ function renderRanges() {
     del.type = "button"; del.className = "mini danger"; del.textContent = "削除";
     del.addEventListener("click", () => {
       state.ranges.splice(idx, 1);
+      if (state.mode === "narr") state.narrReady = false;
       renderRanges();
       updateActionButtons();
     });
     div.appendChild(info); div.appendChild(del);
     els.rangeList.appendChild(div);
   });
-  els.rangeTotal.textContent = state.ranges.length
-    ? "合計 " + state.ranges.length + " か所・" + totalRangeSec().toFixed(1) + " 秒のショートになります。"
+  let allCount = 0, allSec = 0;
+  state.items.forEach((it) => { if (it.kind === "photo") allSec += it.photoSec || 3; else (it.ranges || []).forEach((r) => { allCount++; allSec += r.end - r.start; }); });
+  els.rangeTotal.textContent = (allCount > 0 || allSec > 0)
+    ? "合計 " + allCount + " か所・" + allSec.toFixed(1) + " 秒のショートになります。"
     : "";
-  if (state.mode === "narr") { state.narrReady = false; syncNarrationSegments(); }
+  if (state.mode === "narr") syncNarrationSegments();
   renderInserts();
   renderItems();
   renderBand();
@@ -1357,7 +1364,7 @@ async function playAllPiece() {
   const p = playAll.queue[playAll.idx];
   if (!p) { stopPlayAll(true); return; }
   playAll.pieceStartedAt = Date.now();
-  if (els.playAllMsg) els.playAllMsg.textContent = "編集プレビュー中（" + (playAll.idx + 1) + "／" + playAll.queue.length + "）";
+  if (els.playAllMsg) els.playAllMsg.textContent = "編集プレビュー中（" + (playAll.idx + 1) + "／" + playAll.queue.length + "）" + (playAll.narrWarn ? " ※音声なし" : "");
   if (p.kind === "image") {
     try { els.srcVideo.pause(); } catch (e) {}
     els.srcVideo.style.display = "none";
@@ -1398,6 +1405,10 @@ function startPlayAll() {
         els.srcVideo.muted = !state.narrMixOrig;
       }
     } catch (e) {}
+  }
+  if (state.mode === "narr" && !playAll.narrBuf && state.boxes && state.boxes.some((b) => (b.text || "").trim())) {
+    playAll.narrWarn = true;
+    if (els.narrStatus) els.narrStatus.textContent = "プレビューではナレーション音声が流れていません。「ナレーション音声を作る」を押してから、もう一度プレビューしてください。";
   }
   if (els.playAllBtn) els.playAllBtn.textContent = "⏹ 止める";
   updStickPlayBtn();
@@ -1832,6 +1843,7 @@ els.mixOnBtn.addEventListener("click", () => { state.narrMixOrig = true; updMixB
 function syncNarrationSegments() {
   if (state.mode !== "narr") return;
   if (state.narrNoSub) { state.segments = []; return; }
+  // 字幕は「つないだ全体の時間」で持つ（プレビュー・書き出し共通）
   const segs = [];
   state.boxes.forEach((b) => {
     const text = ((b.subText && b.subText.trim()) ? b.subText : (b.text || "")).trim();
@@ -1845,13 +1857,7 @@ function syncNarrationSegments() {
       const jA = b.start + boxDur * (chAcc / totalCh);
       chAcc += p.length;
       const jB = b.start + boxDur * (chAcc / totalCh);
-      let acc = 0;
-      state.ranges.forEach((r, i) => {
-        const d = r.end - r.start;
-        const a = Math.max(jA, acc), e = Math.min(jB, acc + d);
-        if (e > a) segs.push({ start: r.start + (a - acc), end: r.start + (e - acc), text: p, range: i, marks: b.marks || {} });
-        acc += d;
-      });
+      segs.push({ start: jA, end: jB, text: p, marks: b.marks || {} });
     });
   });
   segs.sort((x, y) => x.start - y.start);
@@ -3245,7 +3251,9 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       if (encErr) throw encErr;
       if (it.kind === "image") {
         await waitImg(it.imgEl);
-        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, null);
+        let iseg = null;
+        if (state.mode === "narr") iseg = state.segments.find((s) => outOffset >= s.start && outOffset < s.end) || null;
+        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg);
         const t0 = performance.now();
         while (true) {
           const el2 = (performance.now() - t0) / 1000;
@@ -3280,7 +3288,9 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       const n = Math.max(1, Math.round(it.dur * SFPS));
       if (it.kind === "image") {
         await waitImg(it.imgEl);
-        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, null);
+        let iseg2 = null;
+        if (state.mode === "narr") iseg2 = state.segments.find((s) => doneBase >= s.start && doneBase < s.end) || null;
+        composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg2);
         for (let k = 0; k < n; k++) {
           if (encErr) throw encErr;
           const vf = new VideoFrame(fresh, { timestamp: Math.round(frameIdx * 1000000 / SFPS), duration: Math.round(1000000 / SFPS) });
