@@ -224,7 +224,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v115）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v116）</p>
     </div>
   </div>
 </header>
@@ -984,7 +984,7 @@ function removeItem(item) {
   if (state.currentItem === item) {
     selectItem(state.items[Math.min(ix, state.items.length - 1)] || null);
   } else {
-    renderItems(); renderBand(); updateActionButtons();
+    renderItems(); renderBand(); renderRangeSummary(); updateActionButtons();
   }
   syncNarrationSegments();
   saveState();
