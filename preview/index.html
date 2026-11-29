@@ -219,7 +219,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v108）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v109）</p>
     </div>
   </div>
 </header>
@@ -275,7 +275,6 @@
         <p class="hint" id="fileName">まだ選ばれていません</p>
         <div id="itemList"></div>
         <p class="hint" id="savedVideoNote" style="display:none"></p>
-        <button type="button" id="deleteSavedVideoBtn" class="mini danger" style="display:none">選択した動画を消す</button>
       </section>
 
       <section class="card" id="previewCard" style="display:none">
@@ -464,7 +463,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const els = {
-  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), pvCanvas: $("pvCanvas"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
+  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), pvCanvas: $("pvCanvas"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"),
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
   rangeStartM: $("rangeStartM"), rangeStartS: $("rangeStartS"), rangeEndM: $("rangeEndM"), rangeEndS: $("rangeEndS"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
@@ -674,10 +673,8 @@ function showSavedVideoNote() {
     const mb = (state.items.reduce((a, it) => a + (it.blob ? it.blob.size : 0), 0) / 1024 / 1024).toFixed(1);
     els.savedVideoNote.textContent = "素材はこの端末の中に保存されています（合計 " + mb + " MB）。次回開いても、そのまま続きから使えます。";
     els.savedVideoNote.style.display = "block";
-    els.deleteSavedVideoBtn.style.display = "inline-block";
   } else {
     els.savedVideoNote.style.display = "none";
-    els.deleteSavedVideoBtn.style.display = "none";
   }
 }
 function pcmToI16(pcm) {
@@ -789,7 +786,6 @@ async function doDeleteSavedVideo() {
   setStatus(els.rangeStatus, "動画を消しました。新しい動画を選んでください。", "ok");
   setStatus(els.asrStatus, "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。");
 }
-els.deleteSavedVideoBtn.addEventListener("click", () => { els.delConfirm.style.display = "flex"; });
 els.delYesBtn.addEventListener("click", async () => { els.delConfirm.style.display = "none"; await doDeleteSavedVideo(); });
 els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "none"; });
 /* ---------- 1. 素材（動画・写真を複数） ---------- */
@@ -974,6 +970,7 @@ function moveItem(idx, dir) {
   renderItems(); renderBand(); syncNarrationSegments(); saveState();
 }
 function removeItem(item) {
+  if (state.items.length <= 1) { els.delConfirm.style.display = "flex"; return; }
   const ix = state.items.indexOf(item);
   if (ix < 0) return;
   state.items.splice(ix, 1);
