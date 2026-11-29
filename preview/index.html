@@ -219,7 +219,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v110）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v111）</p>
     </div>
   </div>
 </header>
@@ -255,7 +255,7 @@
         </div>
       </div>
     </div>
-    <div id="stickyBar" style="display:none"><button type="button" id="stickPlayBtn">▶️ 再生</button></div>
+    <div id="stickyBar" style="display:none"><button type="button" id="stickPlayBtn">▶️ 全体再生</button></div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
         <p>動画を削除しますか？<br><span class="modal-note">※削除すると②の字幕なども一緒に削除されます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
@@ -512,22 +512,13 @@ function checkStick() {
 function updStickPlayBtn() {
   const btn = $("stickPlayBtn");
   if (!btn) return;
-  const it = state.currentItem;
-  btn.style.display = (it && it.kind === "video") ? "" : "none";
-  btn.textContent = (els.srcVideo && !els.srcVideo.paused) ? "⏸ 止める" : "▶️ 再生";
+  btn.style.display = (state.items && state.items.length) ? "" : "none";
+  btn.textContent = playAll ? "⏹ 止める" : "▶️ 全体再生";
 }
 (function () {
   const btn = $("stickPlayBtn");
   if (!btn) return;
-  btn.addEventListener("click", () => {
-    if (!els.srcVideo) return;
-    if (els.srcVideo.paused) els.srcVideo.play().catch(() => {}); else els.srcVideo.pause();
-    setTimeout(updStickPlayBtn, 60);
-  });
-  if (els.srcVideo) {
-    els.srcVideo.addEventListener("play", updStickPlayBtn);
-    els.srcVideo.addEventListener("pause", updStickPlayBtn);
-  }
+  btn.addEventListener("click", () => { startPlayAll(); setTimeout(updStickPlayBtn, 60); });
 })();
 function setStick(on) {
   stickInitFn();
@@ -1241,6 +1232,7 @@ function stopPlayAll(restore) {
   if (els.pvCanvas) els.pvCanvas.style.display = "none";
   try { els.srcVideo.pause(); } catch (e) {}
   if (els.playAllBtn) els.playAllBtn.textContent = "▶️ 全体を通して見る";
+  updStickPlayBtn();
   if (els.playAllMsg) els.playAllMsg.textContent = "";
   if (restore !== false) selectItem(state.currentItem);
   else updPreviewClock();
@@ -1300,6 +1292,7 @@ function startPlayAll() {
     } catch (e) {}
   }
   if (els.playAllBtn) els.playAllBtn.textContent = "⏹ 止める";
+  updStickPlayBtn();
   if (els.pvCanvas) els.pvCanvas.style.display = "block";
   playAll.tick = setInterval(updPlayAllClock, 250);
   playAllPiece();
