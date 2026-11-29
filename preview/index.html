@@ -212,7 +212,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v106）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v107）</p>
     </div>
   </div>
 </header>
@@ -1178,11 +1178,32 @@ function pvLoop(runId) {
   drawPvFrame();
   requestAnimationFrame(() => pvLoop(runId));
 }
+function stopNarrSrc() {
+  if (playAll && playAll.narrSrc) { try { playAll.narrSrc.stop(); } catch (e) {} playAll.narrSrc = null; }
+}
+function startNarrPiece() {
+  if (!playAll || !playAll.narrBuf || !playAll.narrCtx) return;
+  stopNarrSrc();
+  const p = playAll.queue[playAll.idx];
+  if (!p) return;
+  try {
+    if (playAll.narrCtx.state === "suspended") playAll.narrCtx.resume();
+    const src = playAll.narrCtx.createBufferSource();
+    src.buffer = playAll.narrBuf;
+    src.connect(playAll.narrCtx.destination);
+    const off = Math.min(p.offset, Math.max(0, playAll.narrBuf.duration - 0.05));
+    src.start(0, off);
+    playAll.narrSrc = src;
+  } catch (e) {}
+}
 function stopPlayAll(restore) {
   if (!playAll) return;
   const pa = playAll; playAll = null;
   if (pa.timer) clearTimeout(pa.timer);
   if (pa.tick) clearInterval(pa.tick);
+  if (pa.narrSrc) { try { pa.narrSrc.stop(); } catch (e) {} }
+  if (pa.narrCtx) { try { pa.narrCtx.close(); } catch (e) {} }
+  els.srcVideo.muted = true;
   if (els.pvCanvas) els.pvCanvas.style.display = "none";
   try { els.srcVideo.pause(); } catch (e) {}
   if (els.playAllBtn) els.playAllBtn.textContent = "▶️ 全体を通して見る";
@@ -1222,6 +1243,7 @@ async function playAllPiece() {
     try { els.srcVideo.currentTime = from; } catch (e) {}
     els.srcVideo.play().catch(() => {});
   }
+  startNarrPiece();
   updPlayAllClock();
 }
 function startPlayAll() {
@@ -1230,6 +1252,19 @@ function startPlayAll() {
   if (!queue.length) return;
   const last = queue[queue.length - 1];
   playAll = { queue, idx: 0, total: last.offset + last.dur, timer: null, tick: null, pieceStartedAt: Date.now(), advancing: false, runId: Date.now() };
+  if (state.mode === "narr" && state.narrReady && state.narrPcm16 && state.narrPcm16.length) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        playAll.narrCtx = new AC();
+        const buf = playAll.narrCtx.createBuffer(1, state.narrPcm16.length, 16000);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < state.narrPcm16.length; i++) ch[i] = state.narrPcm16[i] / 32768;
+        playAll.narrBuf = buf;
+        els.srcVideo.muted = !state.narrMixOrig;
+      }
+    } catch (e) {}
+  }
   if (els.playAllBtn) els.playAllBtn.textContent = "⏹ 止める";
   if (els.pvCanvas) els.pvCanvas.style.display = "block";
   playAll.tick = setInterval(updPlayAllClock, 250);
