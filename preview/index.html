@@ -181,6 +181,7 @@
   #stickyBar{ position:fixed; top:0; left:0; right:0; z-index:70; background:rgba(46,26,71,.94); padding:6px 12px; display:none; align-items:center; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,.3); }
   #stickyBar .preview-box{ width:auto; height:118px; aspect-ratio:9/16; margin:0; flex:none; }
   #stickyBar .preview-clock{ color:#fff; margin:0; }
+  .item-thumb{ width:46px; height:46px; object-fit:cover; border-radius:9px; flex:none; background:#e5dcf5; }
   .modal-box .mode-row{ margin-bottom:0; }
   .modal-box .mode-row button{ flex:1; }
   .hidden-video{ position:absolute; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; }
@@ -209,7 +210,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v102）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v103）</p>
     </div>
   </div>
 </header>
@@ -773,6 +774,26 @@ async function pageOwnedUrl(blob) {
     return URL.createObjectURL(blob);
   }
 }
+function captureThumb(item) {
+  if (item.kind !== "video" || item.thumb || !item.el) return;
+  const el = item.el;
+  const doCap = () => {
+    try {
+      const vw = el.videoWidth || 0, vh = el.videoHeight || 0;
+      if (!vw || !vh) return;
+      const cw = 96, ch = Math.max(40, Math.round(96 * vh / vw));
+      const cv = document.createElement("canvas");
+      cv.width = cw; cv.height = ch;
+      cv.getContext("2d").drawImage(el, 0, 0, cw, ch);
+      item.thumb = cv.toDataURL("image/jpeg", 0.72);
+      renderItems();
+    } catch (e) {}
+  };
+  const onSeeked = () => { el.removeEventListener("seeked", onSeeked); doCap(); };
+  el.addEventListener("seeked", onSeeked);
+  try { el.currentTime = Math.min(1, (item.dur || 2) / 2); } catch (e) { doCap(); }
+  setTimeout(() => { el.removeEventListener("seeked", onSeeked); }, 4000);
+}
 async function addItemFromBlob(blob, name) {
   const kind = (blob.type || "").indexOf("image/") === 0 ? "photo" : "video";
   const item = {
@@ -800,6 +821,7 @@ async function addItemFromBlob(blob, name) {
     item.audioPromise = decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; });
     item.audioPromise.catch(() => {});
   }
+  if (kind === "video") captureThumb(item);
   state.items.push(item);
   return item;
 }
@@ -858,6 +880,13 @@ function renderItems() {
   state.items.forEach((item, idx) => {
     const row = document.createElement("div");
     row.className = "item-row" + (state.currentItem === item ? " sel" : "");
+    const th = document.createElement("img");
+    th.className = "item-thumb";
+    th.alt = "";
+    if (item.kind === "photo") th.src = item.url;
+    else if (item.thumb) th.src = item.thumb;
+    else th.style.display = "none";
+    row.appendChild(th);
     const nm = document.createElement("div");
     nm.className = "nm";
     nm.textContent = (idx + 1) + ". " + (item.kind === "photo" ? "🖼 " : "🎬 ") + item.name;
