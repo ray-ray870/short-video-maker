@@ -209,7 +209,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v99）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v100）</p>
     </div>
   </div>
 </header>
@@ -647,6 +647,43 @@ function showSavedVideoNote() {
     els.deleteSavedVideoBtn.style.display = "none";
   }
 }
+function pcmToI16(pcm) {
+  const out = new Int16Array(pcm.length);
+  for (let i = 0; i < pcm.length; i++) { const s = Math.max(-1, Math.min(1, pcm[i])); out[i] = Math.round(s * 32767); }
+  return out;
+}
+function i16ToPcm(i16) {
+  const out = new Float32Array(i16.length);
+  for (let i = 0; i < i16.length; i++) out[i] = i16[i] / 32767;
+  return out;
+}
+async function persistNarrAudio() {
+  try {
+    const map = {};
+    (state.boxes || []).forEach((b) => {
+      if (b.pcm && b.genKey) map[b.genKey] = { pcm: pcmToI16(b.pcm), audioDur: b.audioDur || b.pcm.length / 24000 };
+    });
+    if (Object.keys(map).length) await idbPut("narrAudio", { map });
+  } catch (e) {}
+}
+async function restoreNarrAudio() {
+  try {
+    const rec = await idbGet("narrAudio");
+    if (!rec || !rec.map) return;
+    let all = true, any = false;
+    (state.boxes || []).forEach((b) => {
+      if (!(b.text || "").trim()) return;
+      const e = b.genKey ? rec.map[b.genKey] : null;
+      if (e && e.pcm) { b.pcm = i16ToPcm(e.pcm); b.audioDur = e.audioDur || b.pcm.length / 24000; any = true; }
+      else all = false;
+    });
+    if (any && all && state.mode === "narr") {
+      state.narrPcm16 = assembleNarration();
+      state.narrReady = true;
+    }
+    if (any) renderBoxes();
+  } catch (e) {}
+}
 async function persistItems() {
   try {
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
@@ -661,6 +698,7 @@ async function persistItems() {
 }
 async function doDeleteSavedVideo() {
   setStick(false);
+  try { await idbDel("narrAudio"); } catch (e) {}
   try { await idbDel("mainVideo"); } catch (e) {}
   try { await idbDel("items"); } catch (e) {}
   try { await idbDel("resultVideo"); } catch (e) {}
@@ -2181,6 +2219,7 @@ async function generateNarration() {
     }
     state.narrPcm16 = assembleNarration();
     state.narrReady = true;
+    persistNarrAudio();
     renderBoxes();
     setStatus(els.narrStatus, "ナレーション音声ができました。「▶️ 試しに聞く」で確認できます。そのままステップ4で書き出してください。", "ok");
   } finally {
@@ -3265,7 +3304,7 @@ function saveState() {
         narrMixOrig: state.narrMixOrig || false,
         bgmId: state.bgmId || "none",
         bgmVol: state.bgmVol || "mid",
-        boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false })),
+        boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, genKey: b.genKey || "" })),
         bgMode: state.bgMode || "blur",
         topText: state.topText || "",
         topColor: state.topColor || "white",
@@ -3304,7 +3343,7 @@ async function restoreSave(withVideo) {
   state.bgmVol = d.bgmVol || "mid";
   updBgmVolBtns();
   renderBgmList();
-  state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: "", playUrl: null }));
+  state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: b.genKey || "", playUrl: null }));
   state.narrReady = false;
   state.narrPcm16 = null;
   if (d.items && d.items.length && state.items.length) {
@@ -3358,6 +3397,7 @@ async function restoreSave(withVideo) {
   updateActionButtons();
   els.restoreBar.style.display = "none";
   setStatus(els.rangeStatus, withVideo ? "前回の動画と作業を復元しました。" : "保存していた作業を復元しました。同じ動画（" + (d.fileName || "") + "）を選んでください。", "ok");
+  await restoreNarrAudio();
 }
 els.restoreBtn.addEventListener("click", () => { restoreSave(); });
 els.discardSaveBtn.addEventListener("click", () => {
