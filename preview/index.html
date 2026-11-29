@@ -100,6 +100,7 @@
   }
   input[type="file"]{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
   .preview-box{
+    position:relative;
     width:min(100%, 380px, calc(62dvh * 9 / 16)); margin:4px auto 0; aspect-ratio:9/16;
     background:#000; border-radius:12px; overflow:hidden;
     display:flex; align-items:center; justify-content:center;
@@ -182,6 +183,7 @@
   #stickyBar .preview-box{ width:auto; height:118px; aspect-ratio:9/16; margin:0; flex:none; }
   #stickyBar .preview-clock{ color:#fff; margin:0; }
   .item-thumb{ width:46px; height:46px; object-fit:cover; border-radius:9px; flex:none; background:#e5dcf5; }
+  #pvCanvas{ position:absolute; inset:0; width:100%; height:100%; display:none; z-index:2; }
   .modal-box .mode-row{ margin-bottom:0; }
   .modal-box .mode-row button{ flex:1; }
   .hidden-video{ position:absolute; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; }
@@ -210,7 +212,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v103）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v104）</p>
     </div>
   </div>
 </header>
@@ -274,6 +276,7 @@
         <div class="preview-box">
           <video id="srcVideo" controls playsinline muted></video>
           <img id="srcImage" alt="" style="display:none">
+          <canvas id="pvCanvas" width="720" height="1280"></canvas>
         </div>
         <p class="preview-cap">選んだ動画（音は書き出し時に元の音声を使います）</p>
         <p class="preview-clock">いま <span id="previewClock">0:00.0</span> ／ <span id="previewDur">0:00.0</span></p>
@@ -454,7 +457,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const els = {
-  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
+  fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), pvCanvas: $("pvCanvas"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
   rangeStart: $("rangeStart"), rangeEnd: $("rangeEnd"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
@@ -1140,11 +1143,44 @@ function updPlayAllClock() {
   if (els.previewClock) els.previewClock.textContent = fmt(cur);
   if (els.previewDur) els.previewDur.textContent = fmt(playAll.total);
 }
+let pvBgCanvas = null, pvBgCtx = null;
+function drawPvFrame() {
+  if (!playAll || !els.pvCanvas) return;
+  const p = playAll.queue[playAll.idx];
+  if (!p) return;
+  if (!pvBgCanvas) { pvBgCanvas = document.createElement("canvas"); pvBgCanvas.width = 144; pvBgCanvas.height = 256; pvBgCtx = pvBgCanvas.getContext("2d"); }
+  const ctx = els.pvCanvas.getContext("2d");
+  let src = null, seg = null;
+  if (p.kind === "image") {
+    src = p.imgEl || els.srcImage;
+    if (state.mode === "narr") {
+      const jt = p.offset + Math.min(p.dur, (Date.now() - playAll.pieceStartedAt) / 1000);
+      seg = state.segments.find((s) => jt >= s.start && jt < s.end) || null;
+    }
+  } else {
+    src = els.srcVideo;
+    const mt = els.srcVideo.currentTime || 0;
+    if (state.mode === "narr") {
+      const jt = p.offset + (mt - (p.kind === "range" ? p.start : 0));
+      seg = state.segments.find((s) => jt >= s.start && jt < s.end) || null;
+    } else if (p.kind === "range") {
+      const segs = p.item.segments || [];
+      seg = segs.find((s) => mt >= s.start && mt < s.end) || null;
+    }
+  }
+  if (src) composeSrc(ctx, 720, 1280, pvBgCtx, pvBgCanvas, src, seg);
+}
+function pvLoop(runId) {
+  if (!playAll || playAll.runId !== runId) return;
+  drawPvFrame();
+  requestAnimationFrame(() => pvLoop(runId));
+}
 function stopPlayAll(restore) {
   if (!playAll) return;
   const pa = playAll; playAll = null;
   if (pa.timer) clearTimeout(pa.timer);
   if (pa.tick) clearInterval(pa.tick);
+  if (els.pvCanvas) els.pvCanvas.style.display = "none";
   try { els.srcVideo.pause(); } catch (e) {}
   if (els.playAllBtn) els.playAllBtn.textContent = "▶️ 全体を通して見る";
   if (els.playAllMsg) els.playAllMsg.textContent = "";
@@ -1190,10 +1226,12 @@ function startPlayAll() {
   const queue = buildTimeline();
   if (!queue.length) return;
   const last = queue[queue.length - 1];
-  playAll = { queue, idx: 0, total: last.offset + last.dur, timer: null, tick: null, pieceStartedAt: Date.now(), advancing: false };
+  playAll = { queue, idx: 0, total: last.offset + last.dur, timer: null, tick: null, pieceStartedAt: Date.now(), advancing: false, runId: Date.now() };
   if (els.playAllBtn) els.playAllBtn.textContent = "⏹ 止める";
+  if (els.pvCanvas) els.pvCanvas.style.display = "";
   playAll.tick = setInterval(updPlayAllClock, 250);
   playAllPiece();
+  pvLoop(playAll.runId);
 }
 if (els.playAllBtn) els.playAllBtn.addEventListener("click", startPlayAll);
 els.srcVideo.addEventListener("timeupdate", () => {
