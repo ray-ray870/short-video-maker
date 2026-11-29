@@ -184,6 +184,13 @@
   #stickyBar .preview-clock{ color:#fff; margin:0; }
   .item-thumb{ width:46px; height:46px; object-fit:cover; border-radius:9px; flex:none; background:#e5dcf5; }
   #pvCanvas{ position:absolute; inset:0; width:100%; height:100%; display:none; z-index:2; }
+  .mark-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .mark-row button{ flex:1 1 40%; width:auto; white-space:nowrap; }
+  .mark-row .char-count{ flex:1 1 100%; }
+  #stickPlayBtn{ order:3; flex:none; width:auto; min-height:44px; padding:8px 18px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:15px; }
+  .time-pair{ display:inline-flex; align-items:center; gap:2px; }
+  .time-pair input{ width:56px; }
+  .time-unit{ font-size:13px; color:var(--sub); }
   .modal-box .mode-row{ margin-bottom:0; }
   .modal-box .mode-row button{ flex:1; }
   .hidden-video{ position:absolute; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; }
@@ -212,7 +219,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v107）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v108）</p>
     </div>
   </div>
 </header>
@@ -248,7 +255,7 @@
         </div>
       </div>
     </div>
-    <div id="stickyBar" style="display:none"></div>
+    <div id="stickyBar" style="display:none"><button type="button" id="stickPlayBtn">▶️ 再生</button></div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
         <p>動画を削除しますか？<br><span class="modal-note">※削除すると②の字幕なども一緒に削除されます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
@@ -299,12 +306,12 @@
         </div>
         <div class="row">
           <div>
-            <label for="rangeStart">開始（秒）</label>
-            <input type="number" id="rangeStart" value="0" min="0" step="0.1" inputmode="decimal">
+            <label>開始</label>
+            <span class="time-pair"><input type="number" id="rangeStartM" value="0" min="0" inputmode="numeric"> <span class="time-unit">分</span> <input type="number" id="rangeStartS" value="0" min="0" step="0.1" inputmode="decimal"> <span class="time-unit">秒</span></span>
           </div>
           <div>
-            <label for="rangeEnd">終了（秒）</label>
-            <input type="number" id="rangeEnd" value="0" min="0" step="0.1" inputmode="decimal">
+            <label>終了</label>
+            <span class="time-pair"><input type="number" id="rangeEndM" value="0" min="0" inputmode="numeric"> <span class="time-unit">分</span> <input type="number" id="rangeEndS" value="0" min="0" step="0.1" inputmode="decimal"> <span class="time-unit">秒</span></span>
           </div>
         </div>
         <button id="addRangeBtn" style="margin-top:14px;" disabled>＋ この範囲を追加する</button>
@@ -459,7 +466,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   fileInput: $("fileInput"), fileName: $("fileName"), srcVideo: $("srcVideo"), srcImage: $("srcImage"), pvCanvas: $("pvCanvas"), itemList: $("itemList"), tlBand: $("tlBand"), tlCap: $("tlCap"), previewClock: $("previewClock"), previewDur: $("previewDur"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"), savedVideoNote: $("savedVideoNote"), deleteSavedVideoBtn: $("deleteSavedVideoBtn"),
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"), previewCard: $("previewCard"),
-  rangeStart: $("rangeStart"), rangeEnd: $("rangeEnd"), addRangeBtn: $("addRangeBtn"),
+  rangeStartM: $("rangeStartM"), rangeStartS: $("rangeStartS"), rangeEndM: $("rangeEndM"), rangeEndS: $("rangeEndS"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
   transcribeBtn: $("transcribeBtn"), asrProgress: $("asrProgress"), asrStatus: $("asrStatus"), modelSelect: $("modelSelect"),
   segList: $("segList"),
@@ -503,6 +510,26 @@ function checkStick() {
   if (!homeEl) return;
   setStick(homeEl.getBoundingClientRect().bottom < 0);
 }
+function updStickPlayBtn() {
+  const btn = $("stickPlayBtn");
+  if (!btn) return;
+  const it = state.currentItem;
+  btn.style.display = (it && it.kind === "video") ? "" : "none";
+  btn.textContent = (els.srcVideo && !els.srcVideo.paused) ? "⏸ 止める" : "▶️ 再生";
+}
+(function () {
+  const btn = $("stickPlayBtn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    if (!els.srcVideo) return;
+    if (els.srcVideo.paused) els.srcVideo.play().catch(() => {}); else els.srcVideo.pause();
+    setTimeout(updStickPlayBtn, 60);
+  });
+  if (els.srcVideo) {
+    els.srcVideo.addEventListener("play", updStickPlayBtn);
+    els.srcVideo.addEventListener("pause", updStickPlayBtn);
+  }
+})();
 function setStick(on) {
   stickInitFn();
   if (!pvBoxEl) return;
@@ -732,8 +759,8 @@ async function doDeleteSavedVideo() {
   els.fileInput.value = "";
   els.fileName.textContent = "まだ選ばれていません";
   els.addRangeBtn.disabled = true;
-  els.rangeStart.value = "0";
-  els.rangeEnd.value = "0";
+  els.rangeStartM.value = "0"; els.rangeStartS.value = "0";
+  els.rangeEndM.value = "0"; els.rangeEndS.value = "0";
   els.previewCard.style.display = "none";
   els.resultCard.style.display = "none";
   state.resultDownloaded = false;
@@ -830,6 +857,7 @@ async function addItemFromBlob(blob, name) {
 }
 function selectItem(item) {
   if (playAll) stopPlayAll(false);
+  setTimeout(updStickPlayBtn, 0);
   state.currentItem = item || null;
   if (!item) {
     state.file = null; state.fileName = ""; state.url = null;
@@ -1010,17 +1038,26 @@ els.fileInput.addEventListener("change", async () => {
 });
 
 /* ---------- 2. 切り抜き範囲（複数） ---------- */
+function setPair(mEl, sEl, t) {
+  const mm = Math.floor(t / 60);
+  const ss = Math.round((t - mm * 60) * 10) / 10;
+  mEl.value = mm;
+  sEl.value = ss;
+}
+function getPair(mEl, sEl) {
+  return (parseFloat(mEl.value) || 0) * 60 + (parseFloat(sEl.value) || 0);
+}
 els.markStartBtn.addEventListener("click", () => {
-  els.rangeStart.value = els.srcVideo.currentTime.toFixed(1);
+  setPair(els.rangeStartM, els.rangeStartS, els.srcVideo.currentTime);
   setStatus(els.rangeStatus, "開始を " + fmt(els.srcVideo.currentTime) + " にしました。終わりの場面で「ここまで」を押してください。");
 });
 els.markEndBtn.addEventListener("click", () => {
-  els.rangeEnd.value = els.srcVideo.currentTime.toFixed(1);
+  setPair(els.rangeEndM, els.rangeEndS, els.srcVideo.currentTime);
   setStatus(els.rangeStatus, "終了を " + fmt(els.srcVideo.currentTime) + " にしました。「この範囲を追加する」を押してください。");
 });
 els.addRangeBtn.addEventListener("click", () => {
-  const a = parseFloat(els.rangeStart.value);
-  const b = parseFloat(els.rangeEnd.value);
+  const a = getPair(els.rangeStartM, els.rangeStartS);
+  const b = getPair(els.rangeEndM, els.rangeEndS);
   if (isNaN(a) || isNaN(b) || b - a < 0.5) {
     setStatus(els.rangeStatus, "開始と終了を正しく指定してください（0.5秒以上の長さが必要です）。", "warn");
     return;
@@ -1823,8 +1860,7 @@ function renderBoxes() {
     refreshTimes();
     div.appendChild(trow);
     const mrow = document.createElement("div");
-    mrow.className = "row";
-    mrow.style.marginTop = "6px";
+    mrow.className = "mark-row";
     const mkStartBtn = document.createElement("button");
     mkStartBtn.type = "button"; mkStartBtn.className = "secondary"; mkStartBtn.textContent = "⏱ ここから";
     const mkEndBtn = document.createElement("button");
