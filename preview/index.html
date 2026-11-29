@@ -212,7 +212,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v104）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v105）</p>
     </div>
   </div>
 </header>
@@ -1142,9 +1142,11 @@ function updPlayAllClock() {
   else if (p.kind === "image") cur += Math.min(p.dur, (Date.now() - playAll.pieceStartedAt) / 1000);
   if (els.previewClock) els.previewClock.textContent = fmt(cur);
   if (els.previewDur) els.previewDur.textContent = fmt(playAll.total);
+  drawPvFrame();
 }
 let pvBgCanvas = null, pvBgCtx = null;
 function drawPvFrame() {
+  try {
   if (!playAll || !els.pvCanvas) return;
   const p = playAll.queue[playAll.idx];
   if (!p) return;
@@ -1169,6 +1171,7 @@ function drawPvFrame() {
     }
   }
   if (src) composeSrc(ctx, 720, 1280, pvBgCtx, pvBgCanvas, src, seg);
+  } catch (e) {}
 }
 function pvLoop(runId) {
   if (!playAll || playAll.runId !== runId) return;
