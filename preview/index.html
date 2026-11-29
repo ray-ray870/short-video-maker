@@ -209,7 +209,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v97）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v98）</p>
     </div>
   </div>
 </header>
@@ -488,14 +488,14 @@ function stickInitFn() {
   if (!els.previewCard) return;
   pvBoxEl = els.previewCard.querySelector(".preview-box");
   pvClockEl = els.previewCard.querySelector(".preview-clock");
-  if (!pvBoxEl || !("IntersectionObserver" in window)) return;
-  const io = new IntersectionObserver((es) => {
-    es.forEach((e) => {
-      if (!state.items.length) { setStick(false); return; }
-      setStick(!e.isIntersecting && e.boundingClientRect.bottom < 0);
-    });
-  }, { threshold: 0 });
-  io.observe(els.previewCard);
+  if (!pvBoxEl) return;
+  window.addEventListener("scroll", checkStick, { passive: true });
+}
+function checkStick() {
+  if (!state.items.length) { setStick(false); return; }
+  const homeEl = stickOn ? pvPlace : pvBoxEl;
+  if (!homeEl) return;
+  setStick(homeEl.getBoundingClientRect().bottom < 0);
 }
 function setStick(on) {
   stickInitFn();
