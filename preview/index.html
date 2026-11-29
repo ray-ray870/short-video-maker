@@ -182,7 +182,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v83）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v84）</p>
     </div>
   </div>
 </header>
@@ -207,6 +207,7 @@
         <p class="status" id="mimeInfo"></p>
         <a class="download" id="downloadLink" href="#" download="short-video.mp4">⬇ ダウンロードする</a>
         <a class="download" id="srtLink" href="#" download="subtitles.srt" style="display:none; background:#2f2f38;">⬇ 字幕ファイル（.srt）をダウンロード</a>
+        <p class="hint">完成した動画はこの端末の中に保存されます。画面を閉じても、次に開いたときにプレビューとダウンロードボタンが残るので、何度でもダウンロードできます。</p>
       </section>
     </div>
 
@@ -511,6 +512,7 @@ function showSavedVideoNote(stored) {
 }
 els.deleteSavedVideoBtn.addEventListener("click", async () => {
   try { await idbDel("mainVideo"); } catch (e) {}
+  try { await idbDel("resultVideo"); } catch (e) {}
   // 動画を消したら、プレビューも消えて最初の状態に戻る
   state.inserts.forEach((ins) => {
     try { URL.revokeObjectURL(ins.url); } catch (e) {}
@@ -591,6 +593,8 @@ els.fileInput.addEventListener("change", async () => {
   const f = els.fileInput.files && els.fileInput.files[0];
   if (!f) return;
   await loadVideoFile(f, f.name);
+  // 新しい動画を選んだら、前に作った完成動画の保存は消す
+  try { await idbDel("resultVideo"); } catch (e) {}
   // 動画そのものも端末の中に保存する（次回開いたときに自動で戻すため）
   try {
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
@@ -2755,6 +2759,8 @@ els.exportBtn.addEventListener("click", async () => {
     els.downloadLink.setAttribute("download", isMp4 ? "short-video.mp4" : "short-video.webm");
     els.mimeInfo.textContent = "形式：" + type + " ／ サイズ：" + (blob.size / 1024 / 1024).toFixed(1) + " MB";
     els.resultCard.style.display = "block";
+    // 完成した動画を端末の中に保存する（閉じてもプレビューとダウンロードボタンが残るように）
+    try { await idbPut("resultVideo", { blob: blob, type: type }); } catch (e) {}
     if (state.usedFallback && state.srtText) {
       const srtBlob = new Blob([state.srtText], { type: "text/plain" });
       if (state.srtUrl) URL.revokeObjectURL(state.srtUrl);
@@ -2871,6 +2877,20 @@ els.discardSaveBtn.addEventListener("click", () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
 });
+async function restoreResultVideo() {
+  let rec = null;
+  try { rec = await idbGet("resultVideo"); } catch (e) {}
+  if (!rec || !rec.blob) return;
+  const type = rec.type || rec.blob.type || "video/mp4";
+  if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+  state.resultUrl = URL.createObjectURL(rec.blob);
+  els.resultVideo.src = state.resultUrl;
+  try { els.resultVideo.load(); } catch (e) {}
+  els.downloadLink.href = state.resultUrl;
+  els.downloadLink.setAttribute("download", type.indexOf("mp4") >= 0 ? "short-video.mp4" : "short-video.webm");
+  els.mimeInfo.textContent = "形式：" + type + " ／ サイズ：" + (rec.blob.size / 1024 / 1024).toFixed(1) + " MB（前回作った動画です）";
+  els.resultCard.style.display = "block";
+}
 (async function initRestore() {
   let stored = null;
   try { stored = await idbGet("mainVideo"); } catch (e) {}
@@ -2885,6 +2905,7 @@ els.discardSaveBtn.addEventListener("click", () => {
     els.restoreInfo.textContent = "動画：" + (d.fileName || "不明") + "／範囲 " + (d.ranges ? d.ranges.length : 0) + " か所・字幕 " + (d.segments ? d.segments.length : 0) + " 件" + (when ? "／" + when.toLocaleString("ja-JP") + " 保存" : "");
     els.restoreBar.style.display = "block";
   }
+  await restoreResultVideo();
 })();
 
 /* ---------- アプリとして使う（PWA） ---------- */
