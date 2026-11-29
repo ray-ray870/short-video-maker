@@ -190,6 +190,7 @@
   .sb-ctrls{ order:2; margin-left:auto; display:flex; align-items:center; gap:6px; flex:none; }
   .sb-label{ color:#fff; font-weight:700; font-size:14px; margin-right:2px; }
   .sb-ctrls button{ width:auto; min-height:44px; padding:8px 12px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:14px; white-space:nowrap; }
+  #stickMuteBtn{ order:2; flex:none; width:auto; min-height:44px; padding:8px 12px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:14px; white-space:nowrap; }
   #stickSeekWrap{ order:3; flex:1 1 100%; }
   #stickSeek{ width:100%; height:30px; accent-color:#FFD54F; margin:0; }
   .range-summary{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; margin-top:10px; line-height:1.7; }
@@ -226,7 +227,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v119）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v120）</p>
     </div>
   </div>
 </header>
@@ -273,6 +274,7 @@
         <span class="sb-label">編集プレビュー</span>
         <button type="button" id="stickEditBtn">▶️ 再生</button>
       </div>
+      <button type="button" id="stickMuteBtn">🔇 オフ</button>
       <div id="stickSeekWrap"><input type="range" id="stickSeek" min="0" max="1000" step="1" value="0" aria-label="元動画の再生位置"></div>
     </div>
     <div class="modal-bg" id="delConfirm">
@@ -556,7 +558,16 @@ function updStickPlayBtn() {
   if (seekWrap) seekWrap.style.display = showRaw ? "" : "none";
   if (btn) btn.textContent = (els.srcVideo && !els.srcVideo.paused) ? "⏸ 止める" : "▶️ 再生";
   if (ebtn) ebtn.textContent = playAll ? "⏹ 止める" : "▶️ 再生";
+  updStickMuteBtn();
   updStickSeek();
+}
+function updStickMuteBtn() {
+  const b = $("stickMuteBtn");
+  if (!b) return;
+  const it = state.currentItem;
+  const show = !!(state.items && state.items.length) && (((it && it.kind === "video")) || barEditMode());
+  b.style.display = show ? "" : "none";
+  b.textContent = (els.srcVideo && !els.srcVideo.muted) ? "🔊 オン" : "🔇 オフ";
 }
 let stickSeeking = false;
 function updStickSeek() {
@@ -566,8 +577,10 @@ function updStickSeek() {
   sk.value = d > 0 ? String(Math.round((els.srcVideo.currentTime || 0) / d * 1000)) : "0";
 }
 (function () {
-  const back = $("stickBackBtn"), play = $("stickPlayBtn"), fwd = $("stickFwdBtn"), sk = $("stickSeek"), ebtn = $("stickEditBtn");
+  const back = $("stickBackBtn"), play = $("stickPlayBtn"), fwd = $("stickFwdBtn"), sk = $("stickSeek"), ebtn = $("stickEditBtn"), mbtn = $("stickMuteBtn");
   if (ebtn) ebtn.addEventListener("click", () => { startPlayAll(); setTimeout(updStickPlayBtn, 60); });
+  if (mbtn) mbtn.addEventListener("click", () => { if (els.srcVideo) { els.srcVideo.muted = !els.srcVideo.muted; updStickMuteBtn(); } });
+  if (els.srcVideo) els.srcVideo.addEventListener("volumechange", updStickMuteBtn);
   if (back) back.addEventListener("click", () => { if (els.srcVideo) { els.srcVideo.currentTime = Math.max(0, (els.srcVideo.currentTime || 0) - 5); updStickSeek(); } });
   if (fwd) fwd.addEventListener("click", () => { if (els.srcVideo) { const d = els.srcVideo.duration || 0; els.srcVideo.currentTime = Math.min(d, (els.srcVideo.currentTime || 0) + 5); updStickSeek(); } });
   if (play) play.addEventListener("click", () => {
