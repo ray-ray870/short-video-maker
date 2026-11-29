@@ -159,6 +159,7 @@
   .modal-bg{ position:fixed; inset:0; background:rgba(30,10,50,.45); z-index:80; display:none; align-items:center; justify-content:center; }
   .modal-box{ background:#fff; color:var(--ink); border-radius:16px; padding:20px; width:min(88vw,340px); box-shadow:0 12px 40px rgba(0,0,0,.25); text-align:center; }
   .modal-box p{ font-size:16px; font-weight:700; margin:0 0 14px; line-height:1.6; }
+  .modal-note{ color:var(--sub); font-size:14px; font-weight:400; }
   .modal-box .mode-row{ margin-bottom:0; }
   .modal-box .mode-row button{ flex:1; }
   .hidden-video{ position:absolute; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; }
@@ -187,7 +188,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v91）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v92）</p>
     </div>
   </div>
 </header>
@@ -225,7 +226,7 @@
     </div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
-        <p>動画を削除しますか？<br>削除すると②の字幕なども一緒に削除されます。<br>ダウンロードしたデータはここでは削除されません。</p>
+        <p>動画を削除しますか？<br><span class="modal-note">※削除すると②の字幕なども一緒に削除されます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
         <div class="mode-row">
           <button type="button" id="delYesBtn">はい</button>
           <button type="button" class="secondary" id="delNoBtn">いいえ</button>
