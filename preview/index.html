@@ -201,7 +201,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v93）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v94）</p>
     </div>
   </div>
 </header>
@@ -748,13 +748,18 @@ function renderItems() {
       sec.type = "number"; sec.className = "photo-sec"; sec.min = "1"; sec.max = "30"; sec.step = "1"; sec.value = item.photoSec;
       sec.setAttribute("inputmode", "numeric");
       sec.addEventListener("click", (ev) => ev.stopPropagation());
-      sec.addEventListener("change", () => {
-        item.photoSec = Math.max(1, Math.min(30, parseFloat(sec.value) || 3));
-        sec.value = item.photoSec;
+      const applySec = (commit) => {
+        const vSec = parseFloat(sec.value);
+        if (!isFinite(vSec)) return;
+        item.photoSec = Math.max(1, Math.min(30, vSec));
+        if (commit) sec.value = item.photoSec;
         if (state.mode === "narr") { state.narrReady = false; syncNarrationSegments(); }
         renderBand();
+        updPreviewClock();
         saveState();
-      });
+      };
+      sec.addEventListener("input", () => applySec(false));
+      sec.addEventListener("change", () => { applySec(true); persistItems(); });
       row.appendChild(sec);
       const unit = document.createElement("div"); unit.className = "meta"; unit.textContent = "秒";
       row.appendChild(unit);
@@ -782,6 +787,7 @@ function moveItem(idx, dir) {
   if (j < 0 || j >= state.items.length) return;
   const tmp = state.items[idx]; state.items[idx] = state.items[j]; state.items[j] = tmp;
   if (state.mode === "narr") state.narrReady = false;
+  persistItems();
   renderItems(); renderBand(); syncNarrationSegments(); saveState();
 }
 function removeItem(item) {
@@ -2738,6 +2744,9 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           }
           setPct(outOffset + Math.max(0, Math.min(mt, to) - from));
         });
+        // 再生の終わりが少し早いと最後のフレームが欠けるので、項目の終わりまで最後の画面で埋める
+        const targetSlot = Math.floor((outOffset + it.dur) * FPS);
+        while (lastSlot < targetSlot) { lastSlot++; encodeCurrent(lastSlot); }
       }
       outOffset += it.dur;
     }
@@ -3142,17 +3151,21 @@ async function restoreSave(withVideo) {
   state.narrReady = false;
   state.narrPcm16 = null;
   if (d.items && d.items.length && state.items.length) {
+    const used = new Set();
     d.items.forEach((di, ix) => {
-      const it = state.items[ix];
+      let it = state.items.find((c) => !used.has(c) && c.name === di.name && c.kind === di.kind);
+      if (!it && state.items[ix] && !used.has(state.items[ix])) it = state.items[ix];
       if (!it) return;
+      used.add(it);
       if (di.photoSec) it.photoSec = di.photoSec;
       if (it.kind === "video") {
         it.ranges = (di.ranges || []).filter((r) => r && r.end > r.start).map((r) => ({ start: r.start, end: r.end }));
         it.segments = (di.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
       }
     });
-    const curIx = Math.min(Math.max(0, d.currentItem || 0), state.items.length - 1);
-    selectItem(state.items[curIx]);
+    const diCur = d.items[Math.max(0, d.currentItem || 0)];
+    const curItem = diCur ? (state.items.find((c) => c.name === diCur.name && c.kind === diCur.kind) || state.items[0]) : state.items[0];
+    selectItem(curItem);
   } else if (state.items.length) {
     // 旧形式の保存（動画1本分）を最初の素材に当てる
     const it0 = state.items[0];
