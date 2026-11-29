@@ -227,7 +227,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v121）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v122）</p>
     </div>
   </div>
 </header>
@@ -1171,29 +1171,32 @@ function renderRangeSummary() {
 }
 function renderRanges() {
   els.rangeList.innerHTML = "";
-  // 範囲の番号は全部の素材を通した通し番号にする
-  let rangeBase = 0;
-  if (state.currentItem) { for (const it of state.items) { if (it === state.currentItem) break; rangeBase += (it.ranges ? it.ranges.length : 0); } }
-  state.ranges.forEach((r, idx) => {
-    const div = document.createElement("div");
-    div.className = "range-item";
-    const info = document.createElement("div");
-    info.className = "info";
-    const main = document.createElement("div");
-    main.textContent = "範囲" + (rangeBase + idx + 1) + "：" + fmt(r.start) + " 〜 " + fmt(r.end);
-    const dur = document.createElement("div");
-    dur.className = "dur"; dur.textContent = (r.end - r.start).toFixed(1) + " 秒";
-    info.appendChild(main); info.appendChild(dur);
-    const del = document.createElement("button");
-    del.type = "button"; del.className = "mini danger"; del.textContent = "削除";
-    del.addEventListener("click", () => {
-      state.ranges.splice(idx, 1);
-      if (state.mode === "narr") state.narrReady = false;
-      renderRanges();
-      updateActionButtons();
+  // 全部の動画の切り抜きを、つながる順番に通し番号で並べる（どの範囲もその場で消せる）
+  let gnum = 0;
+  state.items.forEach((item) => {
+    if (item.kind !== "video") return;
+    (item.ranges || []).forEach((r, idx) => {
+      gnum++;
+      const div = document.createElement("div");
+      div.className = "range-item";
+      const info = document.createElement("div");
+      info.className = "info";
+      const main = document.createElement("div");
+      main.textContent = "範囲" + gnum + "（" + item.name + "）：" + fmt(r.start) + " 〜 " + fmt(r.end);
+      const dur = document.createElement("div");
+      dur.className = "dur"; dur.textContent = (r.end - r.start).toFixed(1) + " 秒";
+      info.appendChild(main); info.appendChild(dur);
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "mini danger"; del.textContent = "削除";
+      del.addEventListener("click", () => {
+        item.ranges.splice(idx, 1);
+        if (state.mode === "narr") state.narrReady = false;
+        renderRanges();
+        updateActionButtons();
+      });
+      div.appendChild(info); div.appendChild(del);
+      els.rangeList.appendChild(div);
     });
-    div.appendChild(info); div.appendChild(del);
-    els.rangeList.appendChild(div);
   });
   let allCount = 0, allSec = 0;
   state.items.forEach((it) => { if (it.kind === "photo") allSec += it.photoSec || 3; else (it.ranges || []).forEach((r) => { allCount++; allSec += r.end - r.start; }); });
