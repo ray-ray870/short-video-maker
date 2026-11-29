@@ -226,7 +226,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v118）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v119）</p>
     </div>
   </div>
 </header>
@@ -268,6 +268,10 @@
         <button type="button" id="stickBackBtn">⏪ 5秒</button>
         <button type="button" id="stickPlayBtn">▶️ 再生</button>
         <button type="button" id="stickFwdBtn">5秒 ⏩</button>
+      </div>
+      <div class="sb-ctrls" id="sbEditCtrls" style="display:none">
+        <span class="sb-label">編集プレビュー</span>
+        <button type="button" id="stickEditBtn">▶️ 再生</button>
       </div>
       <div id="stickSeekWrap"><input type="range" id="stickSeek" min="0" max="1000" step="1" value="0" aria-label="元動画の再生位置"></div>
     </div>
@@ -519,19 +523,39 @@ function stickInitFn() {
   if (!pvBoxEl) return;
   window.addEventListener("scroll", checkStick, { passive: true });
 }
+let barStep = 1;
+function barEditMode() { return barStep >= 3; }
+function currentStepFromScroll() {
+  let s = 1;
+  [".s1", ".s2", ".s3", ".s4"].forEach((sel, i) => {
+    const el = document.querySelector(sel);
+    if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) s = i + 1;
+  });
+  return s;
+}
+function updBarMode() {
+  const ec = $("sbEditCtrls");
+  if (ec) ec.style.display = (barEditMode() && state.items && state.items.length) ? "" : "none";
+  if (!barEditMode() && playAll) stopPlayAll(true);
+  updStickPlayBtn();
+}
 function checkStick() {
   if (!state.items.length) { setStick(false); return; }
   const homeEl = stickOn ? pvPlace : pvBoxEl;
   if (!homeEl) return;
   setStick(homeEl.getBoundingClientRect().bottom < 0);
+  const ns = currentStepFromScroll();
+  if (ns !== barStep) { barStep = ns; if (stickOn) updBarMode(); }
 }
 function updStickPlayBtn() {
-  const ctrls = $("sbCtrls"), seekWrap = $("stickSeekWrap"), btn = $("stickPlayBtn");
+  const ctrls = $("sbCtrls"), seekWrap = $("stickSeekWrap"), btn = $("stickPlayBtn"), ebtn = $("stickEditBtn");
   const it = state.currentItem;
   const isVideo = !!(it && it.kind === "video");
-  if (ctrls) ctrls.style.display = isVideo ? "" : "none";
-  if (seekWrap) seekWrap.style.display = isVideo ? "" : "none";
+  const showRaw = isVideo && !barEditMode();
+  if (ctrls) ctrls.style.display = showRaw ? "" : "none";
+  if (seekWrap) seekWrap.style.display = showRaw ? "" : "none";
   if (btn) btn.textContent = (els.srcVideo && !els.srcVideo.paused) ? "⏸ 止める" : "▶️ 再生";
+  if (ebtn) ebtn.textContent = playAll ? "⏹ 止める" : "▶️ 再生";
   updStickSeek();
 }
 let stickSeeking = false;
@@ -542,7 +566,8 @@ function updStickSeek() {
   sk.value = d > 0 ? String(Math.round((els.srcVideo.currentTime || 0) / d * 1000)) : "0";
 }
 (function () {
-  const back = $("stickBackBtn"), play = $("stickPlayBtn"), fwd = $("stickFwdBtn"), sk = $("stickSeek");
+  const back = $("stickBackBtn"), play = $("stickPlayBtn"), fwd = $("stickFwdBtn"), sk = $("stickSeek"), ebtn = $("stickEditBtn");
+  if (ebtn) ebtn.addEventListener("click", () => { startPlayAll(); setTimeout(updStickPlayBtn, 60); });
   if (back) back.addEventListener("click", () => { if (els.srcVideo) { els.srcVideo.currentTime = Math.max(0, (els.srcVideo.currentTime || 0) - 5); updStickSeek(); } });
   if (fwd) fwd.addEventListener("click", () => { if (els.srcVideo) { const d = els.srcVideo.duration || 0; els.srcVideo.currentTime = Math.min(d, (els.srcVideo.currentTime || 0) + 5); updStickSeek(); } });
   if (play) play.addEventListener("click", () => {
@@ -582,6 +607,8 @@ function setStick(on) {
     bar.appendChild(pvBoxEl);
     if (pvClockEl) bar.appendChild(pvClockEl);
     bar.style.display = "flex";
+    barStep = currentStepFromScroll();
+    updBarMode();
   } else {
     bar.style.display = "none";
     if (pvPlace && pvPlace.parentNode) { pvPlace.parentNode.insertBefore(pvBoxEl, pvPlace); pvPlace.remove(); }
