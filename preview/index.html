@@ -209,7 +209,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v100）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v101）</p>
     </div>
   </div>
 </header>
@@ -3289,7 +3289,8 @@ function saveState() {
   saveTimer = setTimeout(() => {
     try {
       const itemsHaveWork = (state.items || []).some((it) => (it.ranges || []).length || (it.segments || []).length);
-      if (!itemsHaveWork && !state.ranges.length && !state.segments.length && !(state.topText || "").trim() && !(state.boxes || []).some((b) => (b.text || "").trim())) return;
+      const hasPrefs = (state.bgmId && state.bgmId !== "none") || state.bgmVol !== "mid";
+      if (!itemsHaveWork && !state.ranges.length && !state.segments.length && !(state.topText || "").trim() && !(state.boxes || []).some((b) => (b.text || "").trim()) && !hasPrefs) return;
       const data = {
         savedAt: new Date().toISOString(),
         fileName: state.fileName || "",
@@ -3446,7 +3447,7 @@ async function restoreResultVideo() {
   let storedItems = null;
   try { storedItems = await idbGet("items"); } catch (e) {}
   const d = loadSave();
-  const hasWork = d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.items && d.items.length) || (d.boxes || []).some((b) => (b.text || "").trim()));
+  const hasWork = d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.items && d.items.length) || (d.boxes || []).some((b) => (b.text || "").trim()) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid"));
   if (storedItems && storedItems.length) {
     for (const rec of storedItems) {
       if (!rec || !rec.blob) continue;
@@ -3467,7 +3468,7 @@ async function restoreResultVideo() {
       if (hasWork) await restoreSave(true);
       else selectItem(it);
       persistItems();
-    } else if (d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length))) {
+    } else if (d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid"))) {
       const when = d.savedAt ? new Date(d.savedAt) : null;
       els.restoreInfo.textContent = "動画：" + (d.fileName || "不明") + "／範囲 " + (d.ranges ? d.ranges.length : 0) + " か所・字幕 " + (d.segments ? d.segments.length : 0) + " 件" + (when ? "／" + when.toLocaleString("ja-JP") + " 保存" : "");
       els.restoreBar.style.display = "block";
