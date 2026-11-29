@@ -219,7 +219,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v112）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v113）</p>
     </div>
   </div>
 </header>
@@ -255,7 +255,7 @@
         </div>
       </div>
     </div>
-    <div id="stickyBar" style="display:none"><button type="button" id="stickPlayBtn">▶️ プレビュー</button></div>
+    <div id="stickyBar" style="display:none"><button type="button" id="stickPlayBtn">▶️ 編集プレビュー</button></div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
         <p>動画を削除しますか？<br><span class="modal-note">※削除すると②の字幕なども一緒に削除されます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
@@ -288,7 +288,7 @@
         <p class="preview-clock">いま <span id="previewClock">0:00.0</span> ／ <span id="previewDur">0:00.0</span></p>
         <p class="preview-cap" id="tlCap" style="display:none">全体の流れ（タップで切り替え）</p>
         <div id="tlBand"></div>
-        <button type="button" class="secondary" id="playAllBtn" style="display:none;margin-top:10px;">▶️ プレビュー</button>
+        <button type="button" class="secondary" id="playAllBtn" style="display:none;margin-top:10px;">▶️ 編集プレビュー</button>
         <p class="status" id="playAllMsg"></p>
         <div class="preview-box" id="canvasBox" style="display:none; margin-top:12px;">
           <canvas id="outCanvas" width="1080" height="1920"></canvas>
@@ -513,7 +513,7 @@ function updStickPlayBtn() {
   const btn = $("stickPlayBtn");
   if (!btn) return;
   btn.style.display = (state.items && state.items.length) ? "" : "none";
-  btn.textContent = playAll ? "⏹ 止める" : "▶️ プレビュー";
+  btn.textContent = playAll ? "⏹ 止める" : "▶️ 編集プレビュー";
 }
 (function () {
   const btn = $("stickPlayBtn");
