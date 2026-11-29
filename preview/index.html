@@ -187,7 +187,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v88）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v89）</p>
     </div>
   </div>
 </header>
@@ -220,6 +220,15 @@
         <div class="mode-row">
           <button type="button" id="dlYesBtn">はい</button>
           <button type="button" class="secondary" id="dlNoBtn">いいえ</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-bg" id="delConfirm">
+      <div class="modal-box">
+        <p>動画を削除しますか？<br>削除すると②の字幕なども一緒に削除されます。</p>
+        <div class="mode-row">
+          <button type="button" id="delYesBtn">はい</button>
+          <button type="button" class="secondary" id="delNoBtn">いいえ</button>
         </div>
       </div>
     </div>
@@ -425,7 +434,7 @@ const els = {
   bgSelect: $("bgSelect"), topText: $("topText"), topChips: $("topChips"), topColorPicker: $("topColorPicker"),
   canvasBox: $("canvasBox"), canvasCap: $("canvasCap"), outCanvas: $("outCanvas"),
   resultCard: $("resultCard"), resultVideo: $("resultVideo"),
-  mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"), dlConfirm: $("dlConfirm"), dlYesBtn: $("dlYesBtn"), dlNoBtn: $("dlNoBtn"),
+  mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"), dlConfirm: $("dlConfirm"), dlYesBtn: $("dlYesBtn"), dlNoBtn: $("dlNoBtn"), delConfirm: $("delConfirm"), delYesBtn: $("delYesBtn"), delNoBtn: $("delNoBtn"),
   restoreBar: $("restoreBar"), restoreInfo: $("restoreInfo"), restoreBtn: $("restoreBtn"), discardSaveBtn: $("discardSaveBtn"),
   installCard: $("installCard"), installBtn: $("installBtn"), installHint: $("installHint"),
   exportVideo: $("exportVideo"),
@@ -524,7 +533,7 @@ function showSavedVideoNote(stored) {
     els.deleteSavedVideoBtn.style.display = "none";
   }
 }
-els.deleteSavedVideoBtn.addEventListener("click", async () => {
+async function doDeleteSavedVideo() {
   try { await idbDel("mainVideo"); } catch (e) {}
   try { await idbDel("resultVideo"); } catch (e) {}
   // 動画を消したら、プレビューも消えて最初の状態に戻る
@@ -570,9 +579,12 @@ els.deleteSavedVideoBtn.addEventListener("click", async () => {
   syncNarrationSegments(); updateActionButtons();
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
-  setStatus(els.rangeStatus, "動画を消しました。字幕・上の文字・BGMなどの内容も全部消えました。新しい動画を選んでください。", "ok");
+  setStatus(els.rangeStatus, "動画を消しました。新しい動画を選んでください。", "ok");
   setStatus(els.asrStatus, "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。");
-});
+}
+els.deleteSavedVideoBtn.addEventListener("click", () => { els.delConfirm.style.display = "flex"; });
+els.delYesBtn.addEventListener("click", async () => { els.delConfirm.style.display = "none"; await doDeleteSavedVideo(); });
+els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "none"; });
 async function loadVideoFile(blob, name) {
   if (state.url) URL.revokeObjectURL(state.url);
   state.file = blob;
