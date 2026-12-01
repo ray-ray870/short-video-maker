@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>iPhoneシミュレーター検証</title>
+<style>body{font:12px sans-serif;margin:4px}iframe{width:100%;height:520px;border:1px solid #888}pre{white-space:pre-wrap;max-height:300px;overflow:auto}</style>
+</head><body>
+<pre id="log">開始…</pre>
+<iframe id="f"></iframe>
+<script>
+// テスト専用ページ（ios-sim-testブランチのみ）。アプリ本体のファイルは変更しない。
+// 同じオリジンのiframeでアプリを開き、アプリ自身の関数・画面操作で検証して、結果をローカルサーバーへ送る。
+(async () => {
+  const P = new URLSearchParams(location.search);
+  const target = P.get("target") || "prod";
+  const appUrl = target === "easy" ? "/easy/index.html" : "/index.html";
+  const out = { target, ua: navigator.userAgent, started: new Date().toISOString(), decode: {}, flows: [], console: [], errors: [] };
+  const logEl = document.getElementById("log");
+  const log = (s) => { logEl.textContent += "\n" + s; };
+  const send = async (done) => {
+    out.done = !!done;
+    try { await fetch("/result?target=" + target + (done ? "&done=1" : ""), { method: "POST", body: JSON.stringify(out, null, 2) }); } catch (e) {}
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout " + label + " " + ms + "ms")), ms))]);
+  const files = ["iphone_h264.mov", "iphone_hevc.mov", "plain.mp4", "frag.mp4", "web.webm"];
+  const getBlob = async (name) => (await fetch("/ios-test/v/" + name, { cache: "no-store" })).blob();
+
+  const f = document.getElementById("f");
+  async function loadApp() {
+    await new Promise((res) => { f.onload = res; f.src = appUrl + "?t=" + Date.now(); });
+    await sleep(2500);
+    const W = f.contentWindow;
+    for (const k of ["error", "warn", "log"]) {
+      const orig = W.console[k].bind(W.console);
+      W.console[k] = (...a) => { try { out.console.push(k + ": " + a.map(String).join(" ").slice(0, 300)); } catch (e) {} orig(...a); };
+    }
+    W.addEventListener("error", (e) => out.errors.push("onerror: " + e.message));
+    W.addEventListener("unhandledrejection", (e) => out.errors.push("rejection: " + (e.reason && e.reason.message || e.reason)));
+    return W;
+  }
+
+  try {
+    let W = await loadApp();
+    out.appTitle = W.document.title;
+    try { out.isIOS = W.eval("typeof isIOSDevice === 'function' ? isIOSDevice() : 'n/a'"); } catch (e) { out.isIOS = "err " + e.message; }
+    log("app: " + out.appTitle + " isIOS=" + out.isIOS);
+
+    // ---- 1) 音の読み込みだけのテスト（全形式） ----
+    for (const name of files) {
+      const rec = {};
+      const blob = await getBlob(name);
+      rec.sizeMB = +(blob.size / 1048576).toFixed(2);
+      // 本番と同じ方式：動画ファイル全体を decodeAudioData
+      let t0 = performance.now();
+      try {
+        const mono = await withTimeout(W.decodeAudioTo16kMono(blob), 60000, "decodeWhole");
+        rec.wholeFile = "OK " + (mono.length / 16000).toFixed(2) + "s / " + ((performance.now() - t0) / 1000).toFixed(2) + "s";
+      } catch (e) { rec.wholeFile = "FAIL " + (e && e.name) + ": " + (e && e.message); }
+      // イージーv5の速い方法
+      if (typeof W.extractAudio16kFromBytes === "function") {
+        t0 = performance.now();
+        try {
+          const r = await withTimeout(W.extractAudio16kFromBytes(await blob.arrayBuffer(), 0), 60000, "fast");
+          rec.fastExtract = "OK " + r.codec + " " + r.durationSec.toFixed(2) + "s / " + ((performance.now() - t0) / 1000).toFixed(2) + "s";
+        } catch (e) { rec.fastExtract = "FAIL " + (e && e.message); }
+      }
+      out.decode[name] = rec;
+      log(name + " " + JSON.stringify(rec));
+      await send(false);
+    }
+
+    // ---- 2) 画面操作で通しテスト（動画を選ぶ→範囲→速さ優先で文字起こし） ----
+    const flowFiles = target === "easy" ? ["iphone_h264.mov", "web.webm"] : ["iphone_h264.mov"];
+    for (const name of flowFiles) {
+      W = await loadApp();
+      const D = W.document, $ = (id) => D.getElementById(id);
+      const fl = { file: name, timeline: [] };
+      out.flows.push(fl);
+      const t0 = performance.now();
+      let lastStatus = "";
+      const note = (s) => { fl.timeline.push(((performance.now() - t0) / 1000).toFixed(1) + "s " + s); log(name + ": " + s); };
+      const status = () => ($("asrStatus") ? $("asrStatus").textContent.trim() : "");
+      const watch = () => { const s = status(); if (s && s !== lastStatus) { lastStatus = s; note("状態: " + s); } };
+
+      const blob = await getBlob(name);
+      const file = new W.File([blob], name, { type: name.endsWith(".webm") ? "video/webm" : (name.endsWith(".mov") ? "video/quicktime" : "video/mp4") });
+      const dt = new W.DataTransfer(); dt.items.add(file);
+      $("fileInput").files = dt.files;
+      $("fileInput").dispatchEvent(new W.Event("change", { bubbles: true }));
+      note("動画を選択");
+      for (let i = 0; i < 20; i++) { await sleep(500); watch(); }
+      note("動画の長さ=" + ($("srcVideo") && $("srcVideo").duration));
+
+      $("rangeStart").value = "0"; $("rangeStart").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeStart").dispatchEvent(new W.Event("change", { bubbles: true }));
+      $("rangeEnd").value = "10"; $("rangeEnd").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeEnd").dispatchEvent(new W.Event("change", { bubbles: true }));
+      $("addRangeBtn").click();
+      await sleep(500);
+      try { note("範囲数=" + W.eval("state.ranges.length")); } catch (e) { note("範囲数取得失敗 " + e.message); }
+
+      const ms = $("modelSelect"); ms.value = "Xenova/whisper-base"; ms.dispatchEvent(new W.Event("change", { bubbles: true }));
+      note("transcribeBtn.disabled=" + $("transcribeBtn").disabled);
+      $("transcribeBtn").click();
+      note("文字起こし開始");
+      const limit = performance.now() + 9 * 60 * 1000;
+      let ended = false;
+      while (performance.now() < limit) {
+        await sleep(1000); watch();
+        if (/完了|エラー|失敗|見つかりませんでした/.test(lastStatus) && !/切り替えます/.test(lastStatus)) { ended = true; break; }
+        if (Math.round(performance.now() / 1000) % 15 === 0) await send(false);
+      }
+      if (!ended) note("制限時間内に終わらず");
+      try { fl.segments = JSON.parse(W.eval("JSON.stringify((state.segments||[]).slice(0,5))")); } catch (e) { fl.segments = "err " + e.message; }
+      fl.result = lastStatus;
+      await send(false);
+    }
+  } catch (e) {
+    out.errors.push("harness: " + (e && e.stack || e));
+  }
+  out.finished = new Date().toISOString();
+  log("おわり");
+  await send(true);
+})();
+</script>
+</body></html>

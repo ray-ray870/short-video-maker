@@ -1,0 +1,47 @@
+# iPhoneシミュレーター（Apple公式）のSafariで、本番v47とイージー試し版を検証する。
+# ios-sim-test ブランチ専用。公開ページ（mainブランチ）には影響しない。
+name: iPhone simulator test
+on:
+  push:
+    branches: [ios-sim-test]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          command -v ffmpeg || brew install ffmpeg
+      - name: Make test videos
+        run: bash ios-test/make_videos.sh
+      - name: Boot iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 ios-test/pick_device.py)
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl list devices | grep Booted
+      - name: Start local server
+        run: |
+          nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
+          sleep 2
+          curl -sI http://localhost:8000/ios-test/harness.html | head -1
+      - name: Test production (v47)
+        run: bash ios-test/run_target.sh prod 900
+      - name: Test easy (v5)
+        if: always()
+        run: bash ios-test/run_target.sh easy 1500
+      - name: Server log
+        if: always()
+        run: tail -80 server.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-sim-results
+          path: |
+            results/
+            shots/
