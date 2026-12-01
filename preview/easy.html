@@ -189,7 +189,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v129・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v130・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -742,6 +742,15 @@ function parseMp4AudioIndex(bytes, moov, deadline) {
     const co64 = findBox(bytes, stbl.start, stbl.end, "co64", deadline);
     const stsc = findBox(bytes, stbl.start, stbl.end, "stsc", deadline);
     const stts = findBox(bytes, stbl.start, stbl.end, "stts", deadline);
+    const sampleCount0 = stsz ? dv.getUint32(stsz.start + 8, false) : 0;
+    if (!sampleCount0) {
+      // 分割型MP4（YouTubeの保存などに多い）：サンプルの表は moof（分割ごとの目次）にある。トラック番号を返して後で読む
+      const tkhd = findBox(bytes, trak.start, trak.end, "tkhd", deadline);
+      if (!tkhd || !timescale) continue;
+      const tv = bytes[tkhd.start];
+      const trackId = dv.getUint32(tkhd.start + (tv === 1 ? 20 : 12), false);
+      return { codec, asc, timescale, fragmented: true, trackId, sampleRate };
+    }
     if (!stsz || (!stco && !co64) || !stsc) continue;
     const sampleSize = dv.getUint32(stsz.start + 4, false);
     const sampleCount = dv.getUint32(stsz.start + 8, false);
@@ -792,7 +801,10 @@ function parseMp4AudioIndex(bytes, moov, deadline) {
       for (let i = 0; i < sampleCount; i++) times[i] = i * step;
       durationSec = sampleCount * step;
     }
-    return { codec, asc, offsets, sizes, times, durationSec, sampleCount };
+    let trackId = 0;
+    const tkhd2 = findBox(bytes, trak.start, trak.end, "tkhd", deadline);
+    if (tkhd2) trackId = dv.getUint32(tkhd2.start + (bytes[tkhd2.start] === 1 ? 20 : 12), false);
+    return { codec, asc, offsets, sizes, times, durationSec, sampleCount, timescale, trackId };
   }
   throw new Error("対応できる音声トラックがありません");
 }
@@ -802,6 +814,7 @@ function parseMp4AudioTrack(bytes, deadline) {
   const moov = findBox(bytes, 0, bytes.length, "moov", deadline);
   if (!moov) throw new Error("moovが見つかりません");
   const idx = parseMp4AudioIndex(bytes, moov, deadline);
+  if (idx.fragmented) throw new Error("分割型MP4はこの方法では読めません");
   const samples = [];
   for (let i = 0; i < idx.sampleCount; i++) {
     const off = idx.offsets[i], sz = idx.sizes[i];
@@ -829,7 +842,10 @@ async function readMp4AudioIndexFromFile(file, deadline) {
       if (bs > 80 * 1024 * 1024) throw new Error("目次が大きすぎます");
       const buf = new Uint8Array(await file.slice(o, o + bs).arrayBuffer());
       if (buf.length < bs) throw new Error("目次を読み切れませんでした");
-      const idx = parseMp4AudioIndex(buf, { start: hdr, end: bs }, deadline);
+      let idx = parseMp4AudioIndex(buf, { start: hdr, end: bs }, deadline);
+      // 分割型（moov の後ろに moof が続く）なら、その分も読んでつなげる。最初の数秒だけ moov にある形にも対応
+      const hasMvex = !!findBox(buf, hdr, bs, "mvex", deadline);
+      if (idx.fragmented || (hasMvex && idx.trackId)) idx = await readFragmentedAudioIndex(file, buf, { start: hdr, end: bs }, o + bs, idx, deadline);
       idx.movieDurationSec = 0;
       try {
         const mvhd = findBox(buf, hdr, bs, "mvhd", deadline);
@@ -841,11 +857,98 @@ async function readMp4AudioIndexFromFile(file, deadline) {
           if (ts) idx.movieDurationSec = du / ts;
         }
       } catch (e) {}
+      // 分割型は mvhd に全体の長さが入っていないことがあるので、音の長さで補う
+      if (idx.durationSec && idx.movieDurationSec < idx.durationSec - 1) idx.movieDurationSec = idx.durationSec;
       return idx;
     }
     o += bs;
   }
   throw new Error("moovが見つかりません");
+}
+/* 分割型MP4：moov の後ろに並ぶ moof（分割ごとの小さな目次）を順に読み、音声トラックのサンプル表を作る。
+   動画データ（mdat）は読み飛ばすので、大きなファイルでも軽い */
+async function readFragmentedAudioIndex(file, moovBuf, moov, startOff, info, deadline) {
+  const mdv = new DataView(moovBuf.buffer, moovBuf.byteOffset, moovBuf.byteLength);
+  // trex：分割ごとの既定値（長さ・大きさ）
+  let defDur = 0, defSize = 0;
+  const mvex = findBox(moovBuf, moov.start, moov.end, "mvex", deadline);
+  if (mvex) {
+    for (const b of readBoxes(moovBuf, mvex.start, mvex.end, deadline)) {
+      if (b.type !== "trex") continue;
+      if (mdv.getUint32(b.start + 4, false) !== info.trackId) continue;
+      defDur = mdv.getUint32(b.start + 12, false);
+      defSize = mdv.getUint32(b.start + 16, false);
+    }
+  }
+  const offs = [], sizes = [], times = [];
+  let nextTime = 0;
+  if (!info.fragmented && info.offsets) {
+    // moov に入っていた最初の分を先に入れておく
+    for (let i = 0; i < info.sampleCount; i++) { offs.push(info.offsets[i]); sizes.push(info.sizes[i]); times.push(info.times[i]); }
+    nextTime = Math.round(info.durationSec * info.timescale);
+  }
+  const size = file.size;
+  let o = startOff;
+  for (let n = 0; n < 500000 && o + 8 <= size; n++) {
+    if (Date.now() > deadline) throw new Error("解析が時間内に終わりませんでした");
+    const h = new Uint8Array(await file.slice(o, o + 16).arrayBuffer());
+    if (h.length < 8) break;
+    const hv = new DataView(h.buffer);
+    let bs = hv.getUint32(0, false), hdr = 8;
+    if (bs === 1) { if (h.length < 16) break; bs = Number(hv.getBigUint64(8, false)); hdr = 16; }
+    else if (bs === 0) bs = size - o;
+    if (bs < hdr) break;
+    if (boxTypeAt(h, 4) === "moof" && bs < 16 * 1024 * 1024) {
+      const mb = new Uint8Array(await file.slice(o, o + bs).arrayBuffer());
+      const dv = new DataView(mb.buffer, mb.byteOffset, mb.byteLength);
+      for (const traf of readBoxes(mb, hdr, bs, deadline)) {
+        if (traf.type !== "traf") continue;
+        const tfhd = findBox(mb, traf.start, traf.end, "tfhd", deadline);
+        if (!tfhd) continue;
+        const tf = dv.getUint32(tfhd.start, false) & 0xffffff;
+        if (dv.getUint32(tfhd.start + 4, false) !== info.trackId) continue;
+        let q = tfhd.start + 8;
+        let base = o; // 既定：moof の先頭
+        if (tf & 0x01) { base = Number(dv.getBigUint64(q, false)); q += 8; }
+        if (tf & 0x02) q += 4;
+        let tDur = defDur, tSize = defSize;
+        if (tf & 0x08) { tDur = dv.getUint32(q, false); q += 4; }
+        if (tf & 0x10) { tSize = dv.getUint32(q, false); q += 4; }
+        const tfdt = findBox(mb, traf.start, traf.end, "tfdt", deadline);
+        if (tfdt) {
+          const v = mb[tfdt.start];
+          nextTime = v === 1 ? Number(dv.getBigUint64(tfdt.start + 4, false)) : dv.getUint32(tfdt.start + 4, false);
+        }
+        let dataEnd = base; // 次の trun がデータ位置を持たない時は、前の trun の続き
+        for (const trun of readBoxes(mb, traf.start, traf.end, deadline)) {
+          if (trun.type !== "trun") continue;
+          const rf = dv.getUint32(trun.start, false) & 0xffffff;
+          const cnt = dv.getUint32(trun.start + 4, false);
+          let r = trun.start + 8;
+          let pos = dataEnd;
+          if (rf & 0x01) { pos = base + dv.getInt32(r, false); r += 4; }
+          if (rf & 0x04) r += 4;
+          for (let k = 0; k < cnt; k++) {
+            let d = tDur, sz = tSize;
+            if (rf & 0x100) { d = dv.getUint32(r, false); r += 4; }
+            if (rf & 0x200) { sz = dv.getUint32(r, false); r += 4; }
+            if (rf & 0x400) r += 4;
+            if (rf & 0x800) r += 4;
+            offs.push(pos); sizes.push(sz); times.push(nextTime / info.timescale);
+            pos += sz; nextTime += d;
+          }
+          dataEnd = pos;
+        }
+      }
+    }
+    o += bs;
+  }
+  if (!offs.length) throw new Error("対応できる音声トラックがありません");
+  return {
+    codec: info.codec, asc: info.asc,
+    offsets: Float64Array.from(offs), sizes: Uint32Array.from(sizes), times: Float64Array.from(times),
+    durationSec: nextTime / info.timescale, sampleCount: offs.length,
+  };
 }
 /* 索引をもとに、音声サンプル（圧縮されたままの小さなデータ）だけをファイルから読み出して手元に持つ。
    動画部分は読まないので、大きな動画でもメモリをほとんど使わない */

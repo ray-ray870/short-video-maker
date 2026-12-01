@@ -60,6 +60,11 @@
   }
   .resume small{ display:block; font-weight:400; color:var(--sub); margin-top:2px; }
   .ver{ font-size:11px; color:var(--sub); margin-top:8px; }
+  .a2hs{ position:relative; width:100%; background:#fff; border:2px solid #f0d38a; border-radius:14px;
+    padding:12px 36px 12px 12px; font-size:13px; line-height:1.55; color:var(--ink); box-shadow:0 4px 12px rgba(59,33,99,.08); }
+  .a2hs b{ color:var(--deep); }
+  .a2hs .x{ position:absolute; top:6px; right:6px; width:28px; height:28px; border:0; border-radius:50%;
+    background:#f2edfa; color:var(--deep); font-size:16px; line-height:28px; cursor:pointer; padding:0; }
 </style>
 </head>
 <body>
@@ -84,7 +89,14 @@
 
   <div class="resume" id="resumeBox"></div>
 
-  <div class="ver">プレビュー版 v129</div>
+  <div class="a2hs" id="a2hs" style="display:none" role="note">
+    <button type="button" class="x" id="a2hsClose" aria-label="閉じる">×</button>
+    📌 <b>ホーム画面に追加すると、保存した作業が消えにくくなります。</b>（Safariのままだと、7日ほど開かないと消えることがあります）<br>
+    追加のしかた：画面の共有ボタン（□に↑）→「ホーム画面に追加」<br>
+    追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
+  </div>
+
+  <div class="ver">プレビュー版 v130</div>
 </main>
 <script>
 (function () {
@@ -145,6 +157,22 @@
     });
     box.appendChild(b);
   });
+
+  // iPhone・iPadのSafariで開いている時だけ、最初の1回「ホーム画面に追加」の案内を出す
+  (function () {
+    var ua = navigator.userAgent || "";
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var standalone = !!navigator.standalone || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    var dismissed = false;
+    try { dismissed = localStorage.getItem("svm-a2hs-dismissed") === "1"; } catch (e) {}
+    if (!ios || standalone || dismissed) return;
+    var box = document.getElementById("a2hs");
+    box.style.display = "block";
+    document.getElementById("a2hsClose").addEventListener("click", function () {
+      box.style.display = "none";
+      try { localStorage.setItem("svm-a2hs-dismissed", "1"); } catch (e) {}
+    });
+  })();
 
   render();
 })();

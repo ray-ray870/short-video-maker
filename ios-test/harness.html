@@ -135,10 +135,14 @@
       const requestTap = async () => {
         taps++;
         f.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;border:0";
+        // ボタンを一番上（body直下）に移してから大きくする（親の作りによっては前に出てこないため）
+        const btn = $("transcribeBtn");
+        const home = { parent: btn.parentNode, next: btn.nextSibling };
+        D.body.appendChild(btn);
         const st = D.createElement("style");
         st.textContent = "#transcribeBtn{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;opacity:.7!important}";
         D.head.appendChild(st);
-        $("transcribeBtn").addEventListener("click", () => { note("ボタンが押された（isTrusted=" + (W.event && W.event.isTrusted) + "）"); st.remove(); f.style.cssText = ""; }, { once: true });
+        btn.addEventListener("click", () => { note("ボタンが押された"); st.remove(); f.style.cssText = ""; try { home.parent.insertBefore(btn, home.next); } catch (e) {} }, { once: true });
         await fetch("/ready?target=" + target, { method: "POST" });
         note("タップ要求 " + taps + "回目");
       };
