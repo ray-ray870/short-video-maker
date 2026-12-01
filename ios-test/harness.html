@@ -22,7 +22,7 @@
   };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout " + label + " " + ms + "ms")), ms))]);
-  const files = ["iphone_h264.mov", "iphone_hevc.mov", "plain.mp4", "frag.mp4", "web.webm"];
+  const files = P.get("decode") ? P.get("decode").split(",") : ["iphone_h264.mov", "iphone_hevc.mov", "plain.mp4", "frag.mp4", "web.webm"];
   const getBlob = async (name) => (await fetch("/ios-test/v/" + name, { cache: "no-store" })).blob();
 
   const f = document.getElementById("f");
@@ -46,23 +46,35 @@
     log("app: " + out.appTitle + " isIOS=" + out.isIOS);
 
     // ---- 1) 音の読み込みだけのテスト（全形式） ----
-    for (const name of (mode === "auto" ? files : [])) {
+    for (const name of (mode === "auto" ? files.filter((x) => x && x !== "none") : [])) {
       const rec = {};
       const blob = await getBlob(name);
       rec.sizeMB = +(blob.size / 1048576).toFixed(2);
-      // 本番と同じ方式：動画ファイル全体を decodeAudioData
+      // 本番と同じ方式：動画ファイル全体を decodeAudioData（大きい動画は省く）
       let t0 = performance.now();
-      try {
+      if (!/big/.test(name)) try {
         const mono = await withTimeout(W.decodeAudioTo16kMono(blob), 60000, "decodeWhole");
         rec.wholeFile = "OK " + (mono.length / 16000).toFixed(2) + "s / " + ((performance.now() - t0) / 1000).toFixed(2) + "s";
       } catch (e) { rec.wholeFile = "FAIL " + (e && e.name) + ": " + (e && e.message); }
       // イージーv5の速い方法
-      if (typeof W.extractAudio16kFromBytes === "function") {
+      if (typeof W.extractAudio16kFromBytes === "function" && !/big/.test(name)) {
         t0 = performance.now();
         try {
           const r = await withTimeout(W.extractAudio16kFromBytes(await blob.arrayBuffer(), 0), 60000, "fast");
           rec.fastExtract = "OK " + r.codec + " " + r.durationSec.toFixed(2) + "s / " + ((performance.now() - t0) / 1000).toFixed(2) + "s";
         } catch (e) { rec.fastExtract = "FAIL " + (e && e.message); }
+      }
+      // v129〜：目次と範囲だけを読む方式（5〜15秒）
+      if (typeof W.prepareAudioTrack === "function") {
+        t0 = performance.now();
+        try {
+          const f2 = new W.File([blob], name);
+          const tr = await withTimeout(W.prepareAudioTrack(f2), 90000, "index");
+          const tIdx = (performance.now() - t0) / 1000;
+          const t1 = performance.now();
+          const seg = await withTimeout(W.decodeAudioRange16k(tr, 5, 15), 60000, "range");
+          rec.rangeRead = "OK idx " + tr.idx.durationSec.toFixed(1) + "s/" + tr.idx.sampleCount + "smp " + tIdx.toFixed(2) + "s, range " + (seg.length / 16000).toFixed(2) + "s / " + ((performance.now() - t1) / 1000).toFixed(2) + "s";
+        } catch (e) { rec.rangeRead = "FAIL " + (e && e.message); }
       }
       out.decode[name] = rec;
       log(name + " " + JSON.stringify(rec));
@@ -70,7 +82,7 @@
     }
 
     // ---- 2) 画面操作で通しテスト（動画を選ぶ→範囲→速さ優先で文字起こし） ----
-    const flowFiles = P.get("files") ? P.get("files").split(",") : (target === "prod" ? ["iphone_h264.mov"] : ["iphone_h264.mov", "web.webm"]);
+    const flowFiles = P.has("files") ? P.get("files").split(",").filter(Boolean) : (target === "prod" ? ["iphone_h264.mov"] : ["iphone_h264.mov", "web.webm"]);
     for (const name of flowFiles) {
       W = await loadApp();
       const D = W.document, $ = (id) => D.getElementById(id);
@@ -91,10 +103,14 @@
       for (let i = 0; i < 20; i++) { await sleep(500); watch(); }
       note("動画の長さ=" + ($("srcVideo") && $("srcVideo").duration));
 
-      $("rangeStart").value = "0"; $("rangeStart").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeStart").dispatchEvent(new W.Event("change", { bubbles: true }));
-      $("rangeEnd").value = "10"; $("rangeEnd").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeEnd").dispatchEvent(new W.Event("change", { bubbles: true }));
-      $("addRangeBtn").click();
-      await sleep(500);
+      for (const rg of (P.get("ranges") || "0-10").split(",")) {
+        const [ra, rb] = rg.split("-");
+        $("rangeStart").value = ra; $("rangeStart").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeStart").dispatchEvent(new W.Event("change", { bubbles: true }));
+        $("rangeEnd").value = rb; $("rangeEnd").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeEnd").dispatchEvent(new W.Event("change", { bubbles: true }));
+        $("addRangeBtn").click();
+        await sleep(400);
+      }
+      note("保存メモ: " + ($("savedVideoNote") ? $("savedVideoNote").textContent : ""));
       try { note("範囲数=" + W.eval("state.ranges.length")); } catch (e) { note("範囲数取得失敗 " + e.message); }
 
       const ms = $("modelSelect"); ms.value = "Xenova/whisper-base"; ms.dispatchEvent(new W.Event("change", { bubbles: true }));
@@ -126,6 +142,47 @@
       if (!ended) note("制限時間内に終わらず");
       try { fl.segments = JSON.parse(W.eval("JSON.stringify((state.segments||[]).slice(0,5))")); } catch (e) { fl.segments = "err " + e.message; }
       fl.result = lastStatus;
+      await send(false);
+    }
+    // ---- 3) 保存・復元・選び直し（restore=動画A,動画B） ----
+    if (P.get("restore")) {
+      const [fa, fb] = P.get("restore").split(",");
+      const rs = { timeline: [] }; out.restore = rs;
+      const t0 = performance.now();
+      const note = (s) => { rs.timeline.push(((performance.now() - t0) / 1000).toFixed(1) + "s " + s); log("restore: " + s); };
+      const pick = async (W, name) => {
+        const blob = await getBlob(name);
+        const file = new W.File([blob], name, { type: name.endsWith(".mov") ? "video/quicktime" : "video/mp4" });
+        const dt = new W.DataTransfer(); dt.items.add(file);
+        const inp = W.document.getElementById("fileInput");
+        inp.files = dt.files; inp.dispatchEvent(new W.Event("change", { bubbles: true }));
+      };
+      W = await loadApp();
+      W.localStorage.removeItem("svm-save-easy-v1");
+      await pick(W, fa); note("動画Aを選択: " + fa);
+      await sleep(6000);
+      const D1 = W.document;
+      D1.getElementById("rangeStart").value = "2"; D1.getElementById("rangeEnd").value = "8";
+      D1.getElementById("addRangeBtn").click();
+      await sleep(3000);
+      note("保存メモ: " + D1.getElementById("savedVideoNote").textContent);
+      try { const sv = JSON.parse(W.localStorage.getItem("svm-save-easy-v1")); note("保存データ: size=" + sv.fileSize + " dur=" + sv.fileDuration + " stored=" + sv.videoStored + " ranges=" + sv.ranges.length); } catch (e) { note("保存データなし"); }
+      // 開き直す
+      W = await loadApp(); await sleep(3000);
+      let D = W.document;
+      note("開き直し: 映像=" + (D.getElementById("srcVideo").getAttribute("src") ? "あり" : "なし") + " 復元バー=" + D.getElementById("restoreBar").style.display);
+      if (D.getElementById("restoreBar").style.display !== "none") { D.getElementById("restoreBtn").click(); await sleep(2000); }
+      note("状態: " + D.getElementById("rangeStatus").textContent);
+      // 違う動画を選ぶ → 警告が出るはず
+      if (fb) {
+        await pick(W, fb); await sleep(5000);
+        note("別の動画Bを選択: 範囲数=" + W.eval("state.ranges.length") + " 警告=" + D.getElementById("durWarn").style.display + " / " + D.getElementById("durWarnText").textContent);
+        D.getElementById("durWarnRepick").click(); await sleep(500);
+        note("選び直すを押した: 範囲数=" + W.eval("state.ranges.length"));
+      }
+      // 同じ動画Aを選ぶ → 警告なし、範囲が残る
+      await pick(W, fa); await sleep(6000);
+      note("同じ動画Aを選択: 範囲数=" + W.eval("state.ranges.length") + " 警告=" + D.getElementById("durWarn").style.display);
       await send(false);
     }
   } catch (e) {

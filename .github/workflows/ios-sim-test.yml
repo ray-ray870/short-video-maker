@@ -44,14 +44,14 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "v128 かんたん: auto (all formats + MOV flow)"
-        run: bash ios-test/run_target.sh v128_easy_auto 900 "mode=auto&app=/preview/easy.html&files=iphone_h264.mov"
-      - name: "v128 かんたん: real tap (WebM)"
+      - name: "v129 かんたん: 読み方テスト＋大きい動画の文字起こし"
+        run: bash ios-test/run_target.sh v129_easy_big 1200 "mode=auto&app=/preview/easy.html&decode=iphone_h264.mov,frag.mp4,web.webm,big.mov&files=big.mov&ranges=5-15,300-310"
+      - name: "v129 かんたん: 保存の切り替えと選び直し（大きい動画）"
         if: always()
-        run: bash ios-test/run_target.sh v128_easy_tap 600 "mode=tap&app=/preview/easy.html&files=web.webm"
-      - name: "v128 こだわり: auto (baseline before iPhone fix)"
+        run: bash ios-test/run_target.sh v129_easy_restore 600 "mode=auto&app=/preview/easy.html&decode=none&files=&restore=big.mov,iphone_h264.mov"
+      - name: "v129 かんたん: 実タップ（WebM＝確実な方法）"
         if: always()
-        run: bash ios-test/run_target.sh v128_pro_auto 600 "mode=auto&app=/preview/pro.html&files=iphone_h264.mov"
+        run: bash ios-test/run_target.sh v129_easy_tap 600 "mode=tap&app=/preview/easy.html&files=web.webm"
       - name: Server log
         if: always()
         run: tail -80 server.log || true
