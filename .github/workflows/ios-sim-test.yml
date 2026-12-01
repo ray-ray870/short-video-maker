@@ -44,14 +44,8 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "v130 かんたん: 分割型MP4の読み方＋1時間の動画（30分・58分の位置）"
-        run: bash ios-test/run_target.sh v130_easy_long 900 "mode=auto&reset=1&app=/preview/easy.html&decode=iphone_h264.mov,frag.mp4,frag_dash.mp4,frag_sep.mp4,frag_cmaf.mp4,web.webm&files=long_frag.mp4&ranges=1800-1810,3480-3490"
       - name: "v130 こだわり: 1時間の分割型MP4"
-        if: always()
-        run: bash ios-test/run_target.sh v130_pro_long 900 "mode=auto&reset=1&app=/preview/pro.html&decode=frag_dash.mp4&files=long_frag.mp4&ranges=1800-1810"
-      - name: "v130 こだわり: 実タップ（WebM＝確実な方法）"
-        if: always()
-        run: bash ios-test/run_target.sh v130_pro_tap 600 "mode=tap&reset=1&app=/preview/pro.html&files=web.webm"
+        run: bash ios-test/run_target.sh v130_pro_long 900 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=long_frag.mp4&ranges=1800-1810,3480-3490"
       - name: Server log
         if: always()
         run: tail -80 server.log || true

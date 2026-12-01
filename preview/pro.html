@@ -1589,10 +1589,19 @@ els.fileInput.addEventListener("change", async () => {
   for (const f of files) {
     const it = await addItemFromBlob(f, f.name);
     if (!first) first = it;
-    // プレビューで長さが分からなかった時は、目次から読んだ長さを使う
+    // プレビューで長さが分からなかった時は、目次から読んだ長さを使う（待たずに、分かった時点で反映する）
     if (it.kind === "video" && !it.dur && it.audioPromise) {
-      try { await it.audioPromise; } catch (e) {}
-      if (it.audioTrack && it.audioTrack.idx.movieDurationSec) it.dur = it.audioTrack.idx.movieDurationSec;
+      it.audioPromise.then(() => {
+        if (it.dur || !it.audioTrack || !it.audioTrack.idx.movieDurationSec) return;
+        it.dur = it.audioTrack.idx.movieDurationSec;
+        const late = applyPendingItem(it);
+        if (late) {
+          if (state.currentItem === it) selectItem(it);
+          setStatus(els.rangeStatus, late, late.indexOf("長さが違います") >= 0 ? "warn" : "ok");
+          saveState();
+        }
+        renderItems(); renderBand();
+      }, () => {});
     }
     const r = applyPendingItem(it);
     if (r) restoredNotes.push(r);
