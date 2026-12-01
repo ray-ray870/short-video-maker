@@ -21,6 +21,7 @@ jobs:
         run: |
           set -x
           brew tap facebook/fb || true
+          brew trust facebook/fb || true
           brew install idb-companion || true
           python3 -m pip install --user --break-system-packages fb-idb || python3 -m pip install --user fb-idb || pipx install fb-idb || true
           echo "$(python3 -m site --user-base)/bin" >> $GITHUB_PATH
