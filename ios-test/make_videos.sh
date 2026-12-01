@@ -18,7 +18,7 @@ ffmpeg -y -loglevel error $V $A -t 30 -map 0:v -map 1:a -c:v libx264 -pix_fmt yu
 ffmpeg -y -loglevel error $V $A -t 30 -map 0:v -map 1:a -c:v libx264 -pix_fmt yuv420p -c:a aac -ac 2 -movflags frag_keyframe+empty_moov frag.mp4
 ffmpeg -y -loglevel error $V $A -t 30 -map 0:v -map 1:a -c:v libvpx -b:v 800k -deadline realtime -c:a libopus web.webm
 # 大きい動画（10分・約500MB）：映像にノイズを足して圧縮しにくくし、1分の動画を10回つなげる
-ffmpeg -y -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 $A -t 60 -map 0:v -map 1:a -vf noise=alls=60:allf=t -c:v libx264 -preset ultrafast -b:v 6.5M -minrate 6.5M -maxrate 6.5M -bufsize 3M -pix_fmt yuv420p -c:a aac -ar 48000 -ac 2 -f mov big1.mov
+ffmpeg -y -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 $A -t 60 -map 0:v -map 1:a -af apad -vf noise=alls=60:allf=t -c:v libx264 -preset ultrafast -b:v 6.5M -minrate 6.5M -maxrate 6.5M -bufsize 3M -pix_fmt yuv420p -c:a aac -ar 48000 -ac 2 -f mov big1.mov
 rm -f biglist.txt; for i in 1 2 3 4 5 6 7 8 9 10; do echo "file 'big1.mov'" >> biglist.txt; done
 ffmpeg -y -loglevel error -f concat -safe 0 -i biglist.txt -c copy -f mov big.mov
 rm -f big1.mov

@@ -23,7 +23,8 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout " + label + " " + ms + "ms")), ms))]);
   const files = P.get("decode") ? P.get("decode").split(",") : ["iphone_h264.mov", "iphone_hevc.mov", "plain.mp4", "frag.mp4", "web.webm"];
-  const getBlob = async (name) => (await fetch("/ios-test/v/" + name, { cache: "no-store" })).blob();
+  const blobCache = {};
+  const getBlob = async (name) => blobCache[name] || (blobCache[name] = await (await fetch("/ios-test/v/" + name, { cache: "no-store" })).blob());
 
   const f = document.getElementById("f");
   async function loadApp() {

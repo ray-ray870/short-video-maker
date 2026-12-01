@@ -829,7 +829,19 @@ async function readMp4AudioIndexFromFile(file, deadline) {
       if (bs > 80 * 1024 * 1024) throw new Error("目次が大きすぎます");
       const buf = new Uint8Array(await file.slice(o, o + bs).arrayBuffer());
       if (buf.length < bs) throw new Error("目次を読み切れませんでした");
-      return parseMp4AudioIndex(buf, { start: hdr, end: bs }, deadline);
+      const idx = parseMp4AudioIndex(buf, { start: hdr, end: bs }, deadline);
+      idx.movieDurationSec = 0;
+      try {
+        const mvhd = findBox(buf, hdr, bs, "mvhd", deadline);
+        if (mvhd) {
+          const mv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+          const ver = buf[mvhd.start];
+          const ts = ver === 1 ? mv.getUint32(mvhd.start + 20, false) : mv.getUint32(mvhd.start + 12, false);
+          const du = ver === 1 ? Number(mv.getBigUint64(mvhd.start + 24, false)) : mv.getUint32(mvhd.start + 16, false);
+          if (ts) idx.movieDurationSec = du / ts;
+        }
+      } catch (e) {}
+      return idx;
     }
     o += bs;
   }
@@ -967,6 +979,13 @@ function showSavedVideoNote(ok) {
   els.savedVideoNote.style.display = "block";
 }
 const BIG_VIDEO_BYTES = 300 * 1024 * 1024;
+function currentVideoDuration() {
+  const v = els.srcVideo;
+  if (v && isFinite(v.duration) && v.duration > 0) return v.duration;
+  const t = state.audioTrack;
+  if (t && t.idx && t.idx.movieDurationSec) return t.idx.movieDurationSec;
+  return 0;
+}
 async function persistMainVideo() {
   if (!state.file) return;
   if (state.file.size > BIG_VIDEO_BYTES) {
@@ -1059,6 +1078,7 @@ async function setupVideoFile(f, opts) {
   state.audioPromise = prepareAudioTrack(f).then((track) => {
     if (state.file !== myFile) return null;
     state.audioTrack = track;
+    saveState();
     setStatus(els.asrStatus, "音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
     return track;
   }).catch((e) => {
@@ -1110,16 +1130,21 @@ document.getElementById("durWarnRepick").addEventListener("click", () => {
 function hideDurWarn() { const w = $("durWarn"); if (w) w.style.display = "none"; }
 function checkRestoredDuration(expectDur) {
   const v = els.srcVideo;
+  let done = false;
   const check = () => {
-    const d = v.duration;
-    if (!isFinite(d) || !d) return;
+    if (done) return;
+    const d = currentVideoDuration();
+    if (!d) return;
+    done = true;
     if (Math.abs(d - expectDur) <= 1) return;
     const w = $("durWarn");
     if (!w) return;
     $("durWarnText").textContent = "前回の動画（" + fmt(expectDur) + "）と長さが違います（今回 " + fmt(d) + "）。別の動画かもしれません。このまま続けますか？";
     w.style.display = "block";
   };
+  // プレビューの読み込みか、目次の読み込みか、早い方で長さが分かった時点で確かめる
   if (v.readyState >= 1) check(); else v.addEventListener("loadedmetadata", check, { once: true });
+  if (state.audioPromise) state.audioPromise.then(check, () => {});
 }
 
 /* ---------- 2. 切り抜き範囲（複数） ---------- */
@@ -3015,7 +3040,7 @@ function saveState() {
         savedAt: new Date().toISOString(),
         fileName: state.file ? state.file.name : "",
         fileSize: state.file ? state.file.size : 0,
-        fileDuration: (els.srcVideo && isFinite(els.srcVideo.duration)) ? els.srcVideo.duration : 0,
+        fileDuration: currentVideoDuration(),
         videoStored: !!state.videoStored,
         ranges: state.ranges,
         segments: state.segments.map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })),
