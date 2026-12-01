@@ -44,14 +44,14 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "Test easy v6: auto click (regression, all formats)"
-        run: bash ios-test/run_target.sh easy_v6_auto 1200 "mode=auto&app=/easy/index.html"
-      - name: "Test easy v5: real tap, WebM (before fix)"
+      - name: "v128 かんたん: auto (all formats + MOV flow)"
+        run: bash ios-test/run_target.sh v128_easy_auto 900 "mode=auto&app=/preview/easy.html&files=iphone_h264.mov"
+      - name: "v128 かんたん: real tap (WebM)"
         if: always()
-        run: bash ios-test/run_target.sh easy_v5_tap 600 "mode=tap&app=/easy/index_v5.html&files=web.webm"
-      - name: "Test easy v6: real tap, WebM + frag MP4 (after fix)"
+        run: bash ios-test/run_target.sh v128_easy_tap 600 "mode=tap&app=/preview/easy.html&files=web.webm"
+      - name: "v128 こだわり: auto (baseline before iPhone fix)"
         if: always()
-        run: bash ios-test/run_target.sh easy_v6_tap 1200 "mode=tap&app=/easy/index.html&files=web.webm,frag.mp4"
+        run: bash ios-test/run_target.sh v128_pro_auto 600 "mode=auto&app=/preview/pro.html&files=iphone_h264.mov"
       - name: Server log
         if: always()
         run: tail -80 server.log || true
