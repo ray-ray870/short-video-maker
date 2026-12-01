@@ -102,10 +102,19 @@
       $("fileInput").dispatchEvent(new W.Event("change", { bubbles: true }));
       note("動画を選択");
       for (let i = 0; i < 20; i++) { await sleep(500); watch(); }
-      note("動画の長さ=" + ($("srcVideo") && $("srcVideo").duration));
+      note("動画の長さ=" + ($("srcVideo") && $("srcVideo").duration) + (/pro\.html/.test(appUrl) ? " 素材dur=" + W.eval("state.currentItem && state.currentItem.dur") + " track=" + W.eval("!!(state.currentItem && state.currentItem.audioTrack)") : ""));
 
+      const isPro = /pro\.html/.test(appUrl);
       for (const rg of (P.get("ranges") || "0-10").split(",")) {
         const [ra, rb] = rg.split("-");
+        if (isPro) {
+          const setv = (id, v) => { $(id).value = String(v); $(id).dispatchEvent(new W.Event("input", { bubbles: true })); $(id).dispatchEvent(new W.Event("change", { bubbles: true })); };
+          setv("rangeStartM", Math.floor(ra / 60)); setv("rangeStartS", ra % 60);
+          setv("rangeEndM", Math.floor(rb / 60)); setv("rangeEndS", rb % 60);
+          $("addRangeBtn").click();
+          await sleep(400);
+          continue;
+        }
         $("rangeStart").value = ra; $("rangeStart").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeStart").dispatchEvent(new W.Event("change", { bubbles: true }));
         $("rangeEnd").value = rb; $("rangeEnd").dispatchEvent(new W.Event("input", { bubbles: true })); $("rangeEnd").dispatchEvent(new W.Event("change", { bubbles: true }));
         $("addRangeBtn").click();

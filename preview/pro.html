@@ -230,7 +230,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v128・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v129・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -755,6 +755,331 @@ async function decodeAudioTo16kMono(file) {
   } finally { ctx.close(); }
 }
 
+/* ---------- iPhone対策（かんたん編集と共通の仕組み）：機種判別・目次と音の部分だけを読む ---------- */
+function isIOSDevice(uaArg, platformArg, touchArg) {
+  const ua = uaArg != null ? String(uaArg) : (navigator.userAgent || "");
+  const platform = platformArg != null ? String(platformArg) : (navigator.platform || "");
+  const mtp = touchArg != null ? touchArg : (navigator.maxTouchPoints || 0);
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  // iPadOSはMacに見えることがあるので、タッチ点数でも判別する
+  if (platform === "MacIntel" && mtp > 1) return true;
+  return false;
+}
+/* 拾ったサンプル列（srcRate）を16kHzモノラルへリサンプルする */
+function resampleTo16kFromChunks(chunks, srcRate) {
+  let total = 0;
+  chunks.forEach((c) => { total += c.length; });
+  if (!total) return new Float32Array(0);
+  const joined = new Float32Array(total);
+  let off = 0;
+  chunks.forEach((c) => { joined.set(c, off); off += c.length; });
+  if (!srcRate || srcRate === 16000) return joined;
+  const outLen = Math.max(1, Math.round(total * 16000 / srcRate));
+  const out = new Float32Array(outLen);
+  const ratio = srcRate / 16000;
+  for (let i = 0; i < outLen; i++) {
+    const pos = i * ratio;
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(total - 1, i0 + 1);
+    const frac = pos - i0;
+    out[i] = joined[i0] * (1 - frac) + joined[i1] * frac;
+  }
+  return out;
+}
+
+const AAC_SR_TABLE = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+function boxTypeAt(bytes, o) {
+  return String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+}
+function readBoxes(bytes, start, end, deadline) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out = [];
+  let o = start;
+  while (o + 8 <= end) {
+    if (deadline && (out.length & 31) === 0 && Date.now() > deadline) throw new Error("解析が時間内に終わりませんでした");
+    let size = dv.getUint32(o, false);
+    let hdr = 8;
+    if (size === 1) { size = Number(dv.getBigUint64(o + 8, false)); hdr = 16; }
+    else if (size === 0) { size = end - o; }
+    if (size < hdr || o + size > end) break;
+    out.push({ type: boxTypeAt(bytes, o + 4), start: o + hdr, end: o + size });
+    o += size;
+  }
+  return out;
+}
+function findBox(bytes, start, end, type, deadline) {
+  const bs = readBoxes(bytes, start, end, deadline);
+  for (const b of bs) if (b.type === type) return b;
+  return null;
+}
+function readDescLen(bytes, o) {
+  let len = 0, n = 0;
+  while (n < 4) {
+    const c = bytes[o + n]; n++;
+    len = (len << 7) | (c & 0x7f);
+    if (!(c & 0x80)) break;
+  }
+  return { len, bytes: n };
+}
+/* esds から AudioSpecificConfig（profile／サンプリングレート番号／ch数）を取り出す */
+function parseEsdsAsc(bytes, start, end) {
+  let o = start + 4; // version/flags
+  if (o >= end || bytes[o] !== 0x03) return null;
+  let r = readDescLen(bytes, o + 1); o += 1 + r.bytes + 2; // tag+len+ES_ID
+  if (o >= end) return null;
+  const flags = bytes[o]; o += 1;
+  if (flags & 0x80) o += 2;
+  if (flags & 0x40) { if (o >= end) return null; const l = bytes[o]; o += 1 + l; }
+  if (flags & 0x20) o += 2;
+  if (o >= end || bytes[o] !== 0x04) return null;
+  r = readDescLen(bytes, o + 1); o += 1 + r.bytes;
+  const objectType = bytes[o]; o += 1 + 1 + 3 + 4 + 4; // objectType+streamType+bufferSize+maxBR+avgBR
+  if (objectType !== 0x40) return null; // AAC以外は対象外
+  if (o >= end || bytes[o] !== 0x05) return null;
+  r = readDescLen(bytes, o + 1); o += 1 + r.bytes;
+  if (o + 2 > end) return null;
+  const b0 = bytes[o], b1 = bytes[o + 1];
+  return { profile: b0 >> 3, srIndex: ((b0 & 0x07) << 1) | (b1 >> 7), channels: (b1 >> 3) & 0x0f };
+}
+/* MP4/MOV の moov（目次）から音声トラックの索引（各サンプルの位置・大きさ・時刻）を作る。
+   bytes は moov を含むバイト列、moov はその中の moov ボックスの範囲。対応外・壊れている場合は throw */
+function parseMp4AudioIndex(bytes, moov, deadline) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const traks = readBoxes(bytes, moov.start, moov.end, deadline).filter((b) => b.type === "trak");
+  for (const trak of traks) {
+    const mdia = findBox(bytes, trak.start, trak.end, "mdia", deadline);
+    if (!mdia) continue;
+    const hdlr = findBox(bytes, mdia.start, mdia.end, "hdlr", deadline);
+    if (hdlr && boxTypeAt(bytes, hdlr.start + 8) !== "soun") continue;
+    const mdhd = findBox(bytes, mdia.start, mdia.end, "mdhd", deadline);
+    let timescale = 0;
+    if (mdhd) {
+      const ver = bytes[mdhd.start];
+      timescale = ver === 1 ? dv.getUint32(mdhd.start + 24, false) : dv.getUint32(mdhd.start + 12, false);
+    }
+    const minf = findBox(bytes, mdia.start, mdia.end, "minf", deadline);
+    if (!minf) continue;
+    const stbl = findBox(bytes, minf.start, minf.end, "stbl", deadline);
+    if (!stbl) continue;
+    const stsd = findBox(bytes, stbl.start, stbl.end, "stsd", deadline);
+    if (!stsd) continue;
+    const entryCount = dv.getUint32(stsd.start + 4, false);
+    if (!entryCount) continue;
+    const eStart = stsd.start + 8;
+    const eType = boxTypeAt(bytes, eStart + 4);
+    let codec = null, asc = null, sampleRate = 0;
+    if (eType === "mp4a") {
+      codec = "aac";
+      sampleRate = Math.round(dv.getUint32(eStart + 8 + 24, false) / 65536);
+      // mp4aエントリの子ボックス（esds）を探す：固定部28バイトの後ろ
+      const childStart = eStart + 8 + 28;
+      const eEnd = eStart + dv.getUint32(eStart, false);
+      const esds = findBox(bytes, childStart, Math.min(eEnd, stsd.end), "esds", deadline);
+      if (esds) asc = parseEsdsAsc(bytes, esds.start, esds.end);
+      if (!asc) {
+        // esdsが読めない場合はサンプリングレートだけから最低限のASCを組み立てる
+        const ch = dv.getUint16(eStart + 8 + 16, false) || 2;
+        const sri = AAC_SR_TABLE.indexOf(sampleRate);
+        if (sri < 0) continue;
+        asc = { profile: 2, srIndex: sri, channels: ch };
+      }
+    } else if (eType === ".mp3" || eType === "mp3 ") {
+      codec = "mp3";
+    } else {
+      continue; // この音声トラックは対象外（AAC以外の音声など）
+    }
+    const stsz = findBox(bytes, stbl.start, stbl.end, "stsz", deadline);
+    const stco = findBox(bytes, stbl.start, stbl.end, "stco", deadline);
+    const co64 = findBox(bytes, stbl.start, stbl.end, "co64", deadline);
+    const stsc = findBox(bytes, stbl.start, stbl.end, "stsc", deadline);
+    const stts = findBox(bytes, stbl.start, stbl.end, "stts", deadline);
+    if (!stsz || (!stco && !co64) || !stsc) continue;
+    const sampleSize = dv.getUint32(stsz.start + 4, false);
+    const sampleCount = dv.getUint32(stsz.start + 8, false);
+    if (!sampleCount || sampleCount > 2000000) continue;
+    const sizes = new Uint32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++) sizes[i] = sampleSize || dv.getUint32(stsz.start + 12 + i * 4, false);
+    const chunkOffsets = [];
+    if (stco) {
+      const n = dv.getUint32(stco.start + 4, false);
+      for (let i = 0; i < n; i++) chunkOffsets.push(dv.getUint32(stco.start + 8 + i * 4, false));
+    } else {
+      const n = dv.getUint32(co64.start + 4, false);
+      for (let i = 0; i < n; i++) chunkOffsets.push(Number(dv.getBigUint64(co64.start + 8 + i * 8, false)));
+    }
+    const stscEntries = [];
+    {
+      const n = dv.getUint32(stsc.start + 4, false);
+      for (let i = 0; i < n; i++) {
+        stscEntries.push({ first: dv.getUint32(stsc.start + 8 + i * 12, false), per: dv.getUint32(stsc.start + 12 + i * 12, false) });
+      }
+    }
+    const offsets = new Float64Array(sampleCount);
+    let sIdx = 0, eIdx = 0, per = 0;
+    for (let c = 0; c < chunkOffsets.length && sIdx < sampleCount; c++) {
+      while (eIdx < stscEntries.length && stscEntries[eIdx].first <= c + 1) { per = stscEntries[eIdx].per; eIdx++; }
+      let off = chunkOffsets[c];
+      for (let k = 0; k < per && sIdx < sampleCount; k++) {
+        offsets[sIdx] = off;
+        off += sizes[sIdx]; sIdx++;
+      }
+    }
+    if (sIdx !== sampleCount) continue;
+    // 各サンプルの開始時刻（秒）
+    const times = new Float64Array(sampleCount);
+    let durationSec = 0;
+    if (stts && timescale) {
+      const n = dv.getUint32(stts.start + 4, false);
+      let t = 0, i = 0;
+      for (let e = 0; e < n && i < sampleCount; e++) {
+        const cnt = dv.getUint32(stts.start + 8 + e * 8, false);
+        const delta = dv.getUint32(stts.start + 12 + e * 8, false);
+        for (let k = 0; k < cnt && i < sampleCount; k++) { times[i++] = t / timescale; t += delta; }
+      }
+      for (; i < sampleCount; i++) times[i] = t / timescale;
+      durationSec = t / timescale;
+    } else {
+      const step = codec === "aac" ? 1024 / (sampleRate || 44100) : 1152 / (sampleRate || 44100);
+      for (let i = 0; i < sampleCount; i++) times[i] = i * step;
+      durationSec = sampleCount * step;
+    }
+    return { codec, asc, offsets, sizes, times, durationSec, sampleCount };
+  }
+  throw new Error("対応できる音声トラックがありません");
+}
+/* ファイル全体のバイト列から音声トラックを取り出す（テスト・小さいファイル用） */
+function parseMp4AudioTrack(bytes, deadline) {
+  if (bytes.length < 16 || boxTypeAt(bytes, 4) !== "ftyp") throw new Error("MP4/MOVではありません");
+  const moov = findBox(bytes, 0, bytes.length, "moov", deadline);
+  if (!moov) throw new Error("moovが見つかりません");
+  const idx = parseMp4AudioIndex(bytes, moov, deadline);
+  const samples = [];
+  for (let i = 0; i < idx.sampleCount; i++) {
+    const off = idx.offsets[i], sz = idx.sizes[i];
+    if (off + sz > bytes.length) throw new Error("サンプルの位置が不正です");
+    samples.push(bytes.subarray(off, off + sz));
+  }
+  return { codec: idx.codec, asc: idx.asc, samples, durationSec: idx.durationSec };
+}
+/* ファイルを丸ごと読まずに、先頭から箱（ボックス）の見出しだけをたどって moov（目次）だけを読む */
+async function readMp4AudioIndexFromFile(file, deadline) {
+  const size = file.size;
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (head.length < 16 || boxTypeAt(head, 4) !== "ftyp") throw new Error("MP4/MOVではありません");
+  let o = 0;
+  for (let n = 0; n < 100000 && o + 8 <= size; n++) {
+    if (Date.now() > deadline) throw new Error("解析が時間内に終わりませんでした");
+    const h = new Uint8Array(await file.slice(o, o + 16).arrayBuffer());
+    if (h.length < 8) break;
+    const hv = new DataView(h.buffer);
+    let bs = hv.getUint32(0, false), hdr = 8;
+    if (bs === 1) { if (h.length < 16) break; bs = Number(hv.getBigUint64(8, false)); hdr = 16; }
+    else if (bs === 0) bs = size - o;
+    if (bs < hdr) break;
+    if (boxTypeAt(h, 4) === "moov") {
+      if (bs > 80 * 1024 * 1024) throw new Error("目次が大きすぎます");
+      const buf = new Uint8Array(await file.slice(o, o + bs).arrayBuffer());
+      if (buf.length < bs) throw new Error("目次を読み切れませんでした");
+      const idx = parseMp4AudioIndex(buf, { start: hdr, end: bs }, deadline);
+      idx.movieDurationSec = 0;
+      try {
+        const mvhd = findBox(buf, hdr, bs, "mvhd", deadline);
+        if (mvhd) {
+          const mv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+          const ver = buf[mvhd.start];
+          const ts = ver === 1 ? mv.getUint32(mvhd.start + 20, false) : mv.getUint32(mvhd.start + 12, false);
+          const du = ver === 1 ? Number(mv.getBigUint64(mvhd.start + 24, false)) : mv.getUint32(mvhd.start + 16, false);
+          if (ts) idx.movieDurationSec = du / ts;
+        }
+      } catch (e) {}
+      return idx;
+    }
+    o += bs;
+  }
+  throw new Error("moovが見つかりません");
+}
+/* 索引をもとに、音声サンプル（圧縮されたままの小さなデータ）だけをファイルから読み出して手元に持つ。
+   動画部分は読まないので、大きな動画でもメモリをほとんど使わない */
+async function readAudioSamplesFromFile(file, idx, deadline) {
+  const n = idx.sampleCount;
+  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => idx.offsets[a] - idx.offsets[b]);
+  const samples = new Array(n);
+  const GAP = 64 * 1024, MAXSPAN = 8 * 1024 * 1024;
+  let i = 0;
+  while (i < n) {
+    if (Date.now() > deadline) throw new Error("音声の読み出しが時間内に終わりませんでした");
+    const first = order[i];
+    const spanStart = idx.offsets[first];
+    let spanEnd = spanStart + idx.sizes[first];
+    let j = i + 1;
+    while (j < n) {
+      const k = order[j];
+      const o = idx.offsets[k];
+      if (o - spanEnd > GAP || (o + idx.sizes[k]) - spanStart > MAXSPAN) break;
+      spanEnd = Math.max(spanEnd, o + idx.sizes[k]);
+      j++;
+    }
+    if (spanEnd > file.size) throw new Error("サンプルの位置が不正です");
+    const buf = new Uint8Array(await file.slice(spanStart, spanEnd).arrayBuffer());
+    for (let q = i; q < j; q++) {
+      const k = order[q];
+      const rel = idx.offsets[k] - spanStart;
+      samples[k] = buf.slice(rel, rel + idx.sizes[k]); // 必要な分だけ複製（動画部分の読み込み分は捨てる）
+    }
+    i = j;
+  }
+  return samples;
+}
+/* 選んだ範囲（前後に少し余裕）だけをデコードして16kHzモノラルにする */
+async function decodeAudioRange16k(track, startSec, endSec) {
+  const PAD = 0.5;
+  const a = Math.max(0, startSec - PAD), b = endSec + PAD;
+  const t = track.idx.times;
+  let i0 = 0, lo = 0, hi = t.length - 1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (t[m] <= a) { i0 = m; lo = m + 1; } else hi = m - 1; }
+  let i1 = i0;
+  while (i1 < t.length && t[i1] < b) i1++;
+  if (i1 <= i0) throw new Error("範囲に音がありません");
+  const parts = [];
+  for (let i = i0; i < i1; i++) {
+    const smp = track.samples[i];
+    if (track.idx.codec === "aac") parts.push(buildAdtsHeader(smp.length, track.idx.asc));
+    parts.push(smp);
+  }
+  const blob = new Blob(parts, { type: track.idx.codec === "mp3" ? "audio/mpeg" : "audio/aac" });
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("音の読み込みが時間内に終わりませんでした")), 20000));
+  const mono = await Promise.race([decodeAudioTo16kMono(blob), timeout]);
+  // AACは先頭に1フレーム（1024サンプル）分の遅れが出るので、その分を余計に飛ばして位置を合わせる
+  const aacDelay = track.idx.codec === "aac" ? 1024 / (AAC_SR_TABLE[track.idx.asc.srIndex] || 44100) : 0;
+  const skip = Math.max(0, Math.round((startSec - t[i0] + aacDelay) * 16000));
+  const want = Math.round((endSec - startSec) * 16000);
+  const out = mono.subarray(Math.min(skip, mono.length), Math.min(skip + want, mono.length));
+  if (out.length < want * 0.8) throw new Error("取り出した音の長さが合いません");
+  return out;
+}
+/* 動画を選んだ時に呼ぶ：目次と音声サンプルだけを読んでおく。失敗したら throw */
+async function prepareAudioTrack(file) {
+  const deadline = Date.now() + 60000;
+  const idx = await readMp4AudioIndexFromFile(file, deadline);
+  const samples = await readAudioSamplesFromFile(file, idx, deadline);
+  return { idx, samples, file };
+}
+function buildAdtsHeader(sampleLen, asc) {
+  const frameLen = 7 + sampleLen;
+  const h = new Uint8Array(7);
+  const profile = Math.max(1, (asc.profile || 2) - 1);
+  const sr = asc.srIndex, ch = asc.channels || 2;
+  h[0] = 0xff; h[1] = 0xf1;
+  h[2] = ((profile & 3) << 6) | ((sr & 0xf) << 2) | ((ch >> 2) & 1);
+  h[3] = ((ch & 3) << 6) | ((frameLen >> 11) & 3);
+  h[4] = (frameLen >> 3) & 0xff;
+  h[5] = ((frameLen & 7) << 5) | 0x1f;
+  h[6] = 0xfc;
+  return h;
+}
+const BIG_VIDEO_BYTES = 300 * 1024 * 1024;
+try { window.__proTest = { isIOSDevice, prepareAudioTrack, decodeAudioRange16k, parseMp4AudioTrack }; } catch (e) {}
+
 /* ---------- 動画ファイルの保存（IndexedDB：端末の中だけ） ---------- */
 function idbOpen() {
   return new Promise((res, rej) => {
@@ -793,8 +1118,13 @@ async function idbDel(key) {
 function showSavedVideoNote() {
   if (!els.savedVideoNote) return;
   if (state.items && state.items.length) {
-    const mb = (state.items.reduce((a, it) => a + (it.blob ? it.blob.size : 0), 0) / 1024 / 1024).toFixed(1);
-    els.savedVideoNote.textContent = "素材はこの端末の中に保存されています（合計 " + mb + " MB）。次回開いても、そのまま続きから使えます。";
+    const isBig = (it) => (it.blob && it.blob.size || 0) > BIG_VIDEO_BYTES;
+    const kept = state.items.filter((it) => !isBig(it)), big = state.items.filter(isBig);
+    const mb = (kept.reduce((a, it) => a + (it.blob ? it.blob.size : 0), 0) / 1024 / 1024).toFixed(1);
+    let msg = kept.length ? "素材はこの端末の中に保存されています（合計 " + mb + " MB）。次回開いても、そのまま続きから使えます。" : "";
+    if (big.length) msg += (msg ? "\n" : "") + "大きい動画（" + big.map((it) => it.name).join("、") + "）は、本体を保存していません。範囲・字幕は保存されます。開き直したときは、その動画をもう一度追加してください。";
+    els.savedVideoNote.textContent = msg;
+    els.savedVideoNote.style.whiteSpace = "pre-line";
     els.savedVideoNote.style.display = "block";
   } else {
     els.savedVideoNote.style.display = "none";
@@ -840,7 +1170,9 @@ async function restoreNarrAudio() {
 async function persistItems() {
   try {
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
-    await idbPut("items", state.items.map((it) => ({ kind: it.kind, name: it.name, blob: it.blob, photoSec: it.photoSec })));
+    // 大きい動画（300MB超）は本体を保存しない（端末の容量を圧迫しないため）。範囲・字幕は作業データに残る
+    const keep = state.items.filter((it) => !((it.blob && it.blob.size || 0) > BIG_VIDEO_BYTES));
+    await idbPut("items", keep.map((it) => ({ kind: it.kind, name: it.name, blob: it.blob, photoSec: it.photoSec })));
     try { await idbDel("mainVideo"); } catch (e) {}
   } catch (e) {
     if (els.savedVideoNote) {
@@ -915,7 +1247,9 @@ els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "n
 function makeItemId() { return "it" + (++state.itemSeq) + "_" + Date.now().toString(36); }
 async function pageOwnedUrl(blob) {
   // 読み込んだデータをアプリ側のデータとして保持する。
-  // 端末から直接渡されたファイルは、Androidでは「外部データ」扱いで映像の取り込みを拒否されることがあるため
+  // 端末から直接渡されたファイルは、Androidでは「外部データ」扱いで映像の取り込みを拒否されることがあるため。
+  // ただし iPhone と、大きい動画（300MB超）は丸ごとメモリにコピーしない（メモリ不足で落ちるのを防ぐ）
+  if (isIOSDevice() || (blob.size || 0) > BIG_VIDEO_BYTES) return URL.createObjectURL(blob);
   try {
     const buf = await blob.arrayBuffer();
     return URL.createObjectURL(new Blob([buf], { type: blob.type || "" }));
@@ -967,8 +1301,16 @@ async function addItemFromBlob(blob, name) {
       setTimeout(fin, 4000);
     });
     // ファイルの読み取り権限が切れる前に、その場で音声を読み込んでおく（Android対策）
-    item.audioPromise = decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; });
-    item.audioPromise.catch(() => {});
+    // まず「目次と音の部分だけを読む」方法（どの機種でも共通・大きい動画でも軽い）
+    item.audioTrack = null;
+    item.audioPromise = prepareAudioTrack(blob).then((track) => {
+      item.audioTrack = track;
+      return track;
+    }).catch((e) => {
+      console.warn("audio index failed:", e && e.message ? e.message : e);
+      if (isIOSDevice() || (blob.size || 0) > BIG_VIDEO_BYTES) return null; // 文字起こしの時に再生して拾う
+      return decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; }).catch(() => null);
+    });
   }
   if (kind === "video") captureThumb(item);
   state.items.push(item);
@@ -1002,10 +1344,10 @@ function selectItem(item) {
       if (item.audioPromise) {
         setStatus(els.asrStatus, "音声を準備しています…");
         item.audioPromise.then(() => {
-          if (state.currentItem === item) setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
-        }).catch(() => {
-          if (state.currentItem === item) setStatus(els.asrStatus, "音声の読み込みに失敗しました。もう一度、動画を選び直してみてください。", "warn");
-        });
+          if (state.currentItem !== item) return;
+          if (item.audioTrack || item.audioData) setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
+          else setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。この動画は、文字起こしのときに選んだ範囲を再生して音を拾います（そのとき動画の音が出ます）。");
+        }).catch(() => {});
       }
     } else {
       try { els.srcVideo.pause(); } catch (e) {}
@@ -1140,9 +1482,17 @@ els.fileInput.addEventListener("change", async () => {
   if (!files.length) return;
   setStatus(els.rangeStatus, "読み込んでいます…");
   let first = null;
+  const restoredNotes = [];
   for (const f of files) {
     const it = await addItemFromBlob(f, f.name);
     if (!first) first = it;
+    // プレビューで長さが分からなかった時は、目次から読んだ長さを使う
+    if (it.kind === "video" && !it.dur && it.audioPromise) {
+      try { await it.audioPromise; } catch (e) {}
+      if (it.audioTrack && it.audioTrack.idx.movieDurationSec) it.dur = it.audioTrack.idx.movieDurationSec;
+    }
+    const r = applyPendingItem(it);
+    if (r) restoredNotes.push(r);
   }
   // 新しい素材を選んだら、前に作った完成動画の保存は消す
   try { await idbDel("resultVideo"); } catch (e) {}
@@ -1155,8 +1505,27 @@ els.fileInput.addEventListener("change", async () => {
   if (!state.currentItem) selectItem(first);
   else { renderItems(); renderBand(); updateActionButtons(); }
   if (first) setStatus(els.rangeStatus, "素材を追加しました。①の一覧で順番を確認してください。", "ok");
+  if (restoredNotes.length) {
+    if (state.currentItem) selectItem(state.currentItem);
+    setStatus(els.rangeStatus, restoredNotes.join("\n"), restoredNotes.some((t) => t.indexOf("長さが違います") >= 0) ? "warn" : "ok");
+  }
   saveState();
 });
+/* 復元の待ちリスト（保存していなかった大きい動画）に合う動画が追加されたら、範囲・字幕を戻す */
+function applyPendingItem(it) {
+  const list = state.pendingItems || [];
+  if (!list.length || !it || it.kind !== "video") return "";
+  let di = list.find((x) => x.name === it.name);
+  if (!di && it.dur) di = list.find((x) => x.dur && Math.abs(x.dur - it.dur) <= 1);
+  if (!di) return "";
+  state.pendingItems = list.filter((x) => x !== di);
+  it.ranges = (di.ranges || []).filter((r) => r && r.end > r.start).map((r) => ({ start: r.start, end: r.end }));
+  it.segments = (di.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
+  const durOff = di.dur && it.dur && Math.abs(di.dur - it.dur) > 1;
+  return durOff
+    ? "「" + it.name + "」に前回の範囲・字幕を戻しましたが、前回の動画（" + fmt(di.dur) + "）と長さが違います（今回 " + fmt(it.dur) + "）。別の動画かもしれないので、確かめてください。"
+    : "「" + it.name + "」に前回の範囲・字幕を戻しました。";
+}
 
 /* ---------- 2. 切り抜き範囲（複数） ---------- */
 function setPair(mEl, sEl, t) {
@@ -1691,27 +2060,138 @@ function transcribeWithWorker(audio, model, onProgress) {
   });
 }
 
+/* ---------- 範囲を再生して音を拾う（iPhone用／デコードできないときの保険） ---------- */
+async function captureRangeAudio16k(range, onPct) {
+  const v = els.srcVideo;
+  const prevTime = v.currentTime || 0;
+  const graph = ensureAudioGraph(v);
+  const ctx = state.audioCtx;
+  if (ctx.state !== "running") {
+    // iPhoneはタップ直後でないと音を始められない。待ち続けないよう3秒で見切る
+    try { await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 3000))]); } catch (e) {}
+    if (ctx.state !== "running") throw new Error("NEED_TAP");
+  }
+  const srcRate = ctx.sampleRate || 44100;
+  const chunks = [];
+  let proc = null;
+  try {
+    proc = ctx.createScriptProcessor(4096, 2, 1);
+  } catch (e) {
+    proc = ctx.createScriptProcessor(4096, 1, 1);
+  }
+  proc.onaudioprocess = (ev) => {
+    const inBuf = ev.inputBuffer;
+    const n = inBuf.length, chs = inBuf.numberOfChannels || 1;
+    const mono = new Float32Array(n);
+    for (let ch = 0; ch < chs; ch++) {
+      const d = inBuf.getChannelData(ch);
+      for (let i = 0; i < n; i++) mono[i] += d[i] / chs;
+    }
+    chunks.push(mono);
+    try { ev.outputBuffer.getChannelData(0).fill(0); } catch (e) {}
+  };
+  const dur = Math.max(0.1, range.end - range.start);
+  try {
+    await seekTo(v, range.start);
+    graph.source.connect(proc);
+    try { proc.connect(ctx.destination); } catch (e) {}
+    await playWithRetry(v);
+    await new Promise((resolve, reject) => {
+      const startedAt = Date.now();
+      let lastT = v.currentTime, lastAdvance = Date.now();
+      const iv = setInterval(() => {
+        const pct = Math.max(0, Math.min(100, ((v.currentTime - range.start) / dur) * 100));
+        if (onPct) onPct(pct);
+        if (v.currentTime !== lastT) { lastT = v.currentTime; lastAdvance = Date.now(); }
+        if (v.currentTime >= range.end || v.ended) { clearInterval(iv); resolve(); return; }
+        if (Date.now() - lastAdvance > 20000) { clearInterval(iv); reject(new Error("再生が止まってしまいました")); return; }
+        if (Date.now() - startedAt > (dur + 20) * 1000) { clearInterval(iv); resolve(); }
+      }, 200);
+    });
+  } finally {
+    try { v.pause(); } catch (e) {}
+    try { proc.onaudioprocess = null; graph.source.disconnect(proc); } catch (e) {}
+    try { proc.disconnect(); } catch (e) {}
+    // 元の再生位置にできるだけ戻す
+    try { v.currentTime = prevTime; } catch (e) {}
+  }
+  return resampleTo16kFromChunks(chunks, srcRate);
+}
+
+/* iPhone用：「文字起こしする」をタップした瞬間（awaitより前）に、音の再生の許可を取っておく。
+   ここで取っておかないと、速い方法を試している間に許可が切れ、確実な方法で音を拾えなくなる */
+function primeAudioInGesture() {
+  try {
+    if (!state.audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      state.audioCtx = new AC();
+      state.audioGraphs = state.audioGraphs || {};
+    }
+    if (state.audioCtx.state !== "running") {
+      const p = state.audioCtx.resume();
+      if (p && p.catch) p.catch(() => {});
+    }
+  } catch (e) {}
+  try {
+    // 動画も一度だけ消音で再生→すぐ戻すことで、後から音ありで再生できるようにする
+    const v = els.srcVideo;
+    if (v && v.src && v.paused) {
+      const t = v.currentTime, wasMuted = v.muted;
+      v.muted = true;
+      const back = () => { try { v.pause(); v.currentTime = t; } catch (e) {} v.muted = wasMuted; };
+      const p = v.play();
+      if (p && p.then) p.then(back, back); else back();
+    }
+  } catch (e) {}
+}
+
 els.transcribeBtn.addEventListener("click", async () => {
   if (!state.file || !state.ranges.length) return;
+  // iPhone：タップした瞬間に音の許可を取っておく（範囲の音が読めず、再生して拾う方法になった時のため）
+  if (isIOSDevice()) primeAudioInGesture();
   els.transcribeBtn.disabled = true;
   els.asrProgress.style.display = "block";
   els.asrProgress.value = 0;
   try {
     setStatus(els.asrStatus, "音声を読み込んでいます…");
-    let audio = state.audioData;
-    if (!audio) {
-      try { audio = await state.audioPromise; }
-      catch (e) { audio = await decodeAudioTo16kMono(state.file); }
+    const curItem = state.currentItem;
+    if (curItem && !curItem.audioTrack && !curItem.audioData && curItem.audioPromise) {
+      try { await curItem.audioPromise; } catch (e) {}
     }
+    const track = curItem ? (curItem.audioTrack || null) : null;
+    const audio = track ? null : ((curItem && curItem.audioData) || state.audioData || null);
+    let switchedToCapture = false;
     const model = els.modelSelect.value;
     const totalSec = totalRangeSec();
     let doneSec = 0;
     const allSegments = [];
     for (let i = 0; i < state.ranges.length; i++) {
       const r = state.ranges[i];
-      const from = Math.max(0, Math.floor(r.start * 16000));
-      const to = Math.min(audio.length, Math.ceil(r.end * 16000));
-      const slice = audio.subarray(from, to);
+      let slice = null;
+      if (track) {
+        setStatus(els.asrStatus, "音を読んでいます：範囲" + (i + 1) + "／" + state.ranges.length);
+        try { slice = await decodeAudioRange16k(track, r.start, r.end); }
+        catch (e) { console.warn("range decode failed:", e && e.message ? e.message : e); slice = null; }
+      } else if (audio) {
+        const from = Math.max(0, Math.floor(r.start * 16000));
+        const to = Math.min(audio.length, Math.ceil(r.end * 16000));
+        slice = audio.subarray(from, to);
+      }
+      if (!slice || !slice.length) {
+        // 音を読めなかった時は、範囲を再生して音を拾う（確実な方法）
+        if ((track || audio) && !switchedToCapture) {
+          switchedToCapture = true;
+          setStatus(els.asrStatus, "この範囲は音を直接読めなかったので、再生して音を拾う方法に切り替えます");
+          await new Promise((res) => setTimeout(res, 800));
+        }
+        setStatus(els.asrStatus, "音を拾っています：範囲" + (i + 1) + "／" + state.ranges.length + "（動画の音が出ます。そのままお待ちください）");
+        slice = await captureRangeAudio16k(r, (pct) => {
+          const overall = totalSec > 0 ? Math.min(100, Math.round(((doneSec + (r.end - r.start) * (pct / 100)) / totalSec) * 100)) : Math.round(pct);
+          els.asrProgress.value = overall;
+          setStatus(els.asrStatus, "音を拾っています：範囲" + (i + 1) + "／" + state.ranges.length + "　" + overall + "%（動画の音が出ます。そのままお待ちください）");
+        });
+        if (!slice || !slice.length) throw new Error("音声を拾えませんでした");
+      }
       const out = await transcribeWithWorker(slice, model, (p) => {
         if (p.phase === "model") {
           els.asrProgress.value = p.pct;
@@ -1746,7 +2226,15 @@ els.transcribeBtn.addEventListener("click", async () => {
     renderSegList();
   } catch (e) {
     console.error(e);
-    setStatus(els.asrStatus, "文字起こしでエラーが起きました：" + (e && e.message ? e.message : e), "warn");
+    const rawMsg = (e && e.message) ? String(e.message) : "";
+    if (rawMsg === "NEED_TAP" || /再生を始められません/.test(rawMsg)) {
+      // 止まり続けず、もう一度タップしてもらう（iPhoneはタップした時にしか音を出せないため）
+      setStatus(els.asrStatus, "音の準備ができませんでした。もう一度「文字起こしする」をタップしてください（iPhoneは、タップした時にしか音を出せない仕組みのためです）。", "warn");
+    } else if (/decod|decode/i.test(rawMsg)) {
+      setStatus(els.asrStatus, "文字起こしでエラーが起きました：音声の読み込みができませんでした。動画の音が出る状態で、もう一度お試しください。", "warn");
+    } else {
+      setStatus(els.asrStatus, "文字起こしでエラーが起きました：" + (rawMsg || e), "warn");
+    }
   } finally {
     els.asrProgress.style.display = "none";
     updateActionButtons();
@@ -3386,25 +3874,32 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   if (audioEncoder) {
     const pieces = [];
     const narrPcm = (state.mode === "narr" && state.narrPcm16) ? state.narrPcm16 : null;
-    items.forEach((it) => {
+    for (const it of items) {
       if (it.kind === "range") {
-        const itemAudio = it.item ? it.item.audioData : state.audioData;
+        const srcItem = it.item || state.currentItem;
+        let itemAudio = srcItem ? srcItem.audioData : state.audioData;
+        let rangeAudio = null; // it.start から始まる、この範囲だけの音
+        if (srcItem && srcItem.audioTrack) {
+          try { rangeAudio = await decodeAudioRange16k(srcItem.audioTrack, it.start, it.end); } catch (e) { rangeAudio = null; }
+        }
+        const origSlice = () => {
+          if (rangeAudio) return rangeAudio;
+          if (!itemAudio) return null;
+          const oa = Math.max(0, Math.floor(it.start * 16000)), ob = Math.min(itemAudio.length, Math.ceil(it.end * 16000));
+          return itemAudio.subarray(oa, ob);
+        };
         if (narrPcm) {
           const off = it.offset || 0;
           const a = Math.max(0, Math.floor(off * 16000)), b = Math.min(narrPcm.length, Math.ceil((off + it.dur) * 16000));
           const narrSlice = narrPcm.subarray(a, b);
-          if (state.narrMixOrig && itemAudio) {
-            const oa = Math.max(0, Math.floor(it.start * 16000)), ob = Math.min(itemAudio.length, Math.ceil(it.end * 16000));
-            pieces.push({ data: mixPcm16(narrSlice, itemAudio.subarray(oa, ob)), dur: it.dur });
+          const orig = state.narrMixOrig ? origSlice() : null;
+          if (orig) {
+            pieces.push({ data: mixPcm16(narrSlice, orig), dur: it.dur });
           } else {
             pieces.push({ data: narrSlice, dur: it.dur });
           }
         } else {
-          const src = itemAudio;
-          if (src) {
-            const a = Math.max(0, Math.floor(it.start * 16000)), b = Math.min(src.length, Math.ceil(it.end * 16000));
-            pieces.push({ data: src.subarray(a, b), dur: it.dur });
-          } else pieces.push({ data: null, dur: it.dur });
+          pieces.push({ data: origSlice(), dur: it.dur });
         }
       } else if (it.kind === "video") {
         const src = it.ins.audioData;
@@ -3415,7 +3910,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       } else {
         pieces.push({ data: null, dur: it.dur });
       }
-    });
+    }
     const total48 = pieces.reduce((acc, p) => acc + Math.round(p.dur * 48000), 0);
     const pcm = new Float32Array(total48);
     let off = 0;
@@ -3692,7 +4187,7 @@ function saveState() {
       const data = {
         savedAt: new Date().toISOString(),
         fileName: state.fileName || "",
-        items: (state.items || []).map((it) => ({ kind: it.kind, name: it.name, photoSec: it.photoSec || 3, ranges: it.ranges || [], segments: (it.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })) })),
+        items: (state.items || []).map((it) => ({ kind: it.kind, name: it.name, size: it.blob ? it.blob.size : 0, dur: it.dur || 0, stored: !((it.blob && it.blob.size || 0) > BIG_VIDEO_BYTES), photoSec: it.photoSec || 3, ranges: it.ranges || [], segments: (it.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })) })),
         currentItem: Math.max(0, (state.items || []).indexOf(state.currentItem)),
         ranges: state.ranges,
         segments: state.segments.map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })),
@@ -3745,12 +4240,20 @@ async function restoreSave(withVideo) {
   state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: b.genKey || "", playUrl: null }));
   state.narrReady = false;
   state.narrPcm16 = null;
+  state.pendingItems = [];
+  if (d.items && d.items.length && !state.items.length) {
+    // 素材が1つも保存されていない（大きい動画だけだった等）：追加し直したときに範囲・字幕を戻す
+    state.pendingItems = d.items.filter((di) => di.kind === "video" && ((di.ranges || []).length || (di.segments || []).length));
+  }
   if (d.items && d.items.length && state.items.length) {
     const used = new Set();
     d.items.forEach((di, ix) => {
       let it = state.items.find((c) => !used.has(c) && c.name === di.name && c.kind === di.kind);
-      if (!it && state.items[ix] && !used.has(state.items[ix])) it = state.items[ix];
-      if (!it) return;
+      if (!it && di.stored !== false && state.items[ix] && !used.has(state.items[ix])) it = state.items[ix];
+      if (!it) {
+        if (di.kind === "video" && ((di.ranges || []).length || (di.segments || []).length)) state.pendingItems.push(di);
+        return;
+      }
       used.add(it);
       if (di.photoSec) it.photoSec = di.photoSec;
       if (it.kind === "video") {
@@ -3795,7 +4298,11 @@ async function restoreSave(withVideo) {
   renderInserts();
   updateActionButtons();
   els.restoreBar.style.display = "none";
-  setStatus(els.rangeStatus, withVideo ? "前回の動画と作業を復元しました。" : "保存していた作業を復元しました。同じ動画（" + (d.fileName || "") + "）を選んでください。", "ok");
+  if (state.pendingItems && state.pendingItems.length) {
+    setStatus(els.rangeStatus, "保存していた作業を復元しました。大きい動画（" + state.pendingItems.map((di) => di.name).join("、") + "）は本体を保存していないので、①でもう一度追加してください。範囲・字幕は自動で戻ります。", "ok");
+  } else {
+    setStatus(els.rangeStatus, withVideo ? "前回の動画と作業を復元しました。" : "保存していた作業を復元しました。同じ動画（" + (d.fileName || "") + "）を選んでください。", "ok");
+  }
   await restoreNarrAudio();
 }
 els.restoreBtn.addEventListener("click", () => { restoreSave(); });
