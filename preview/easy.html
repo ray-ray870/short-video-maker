@@ -189,7 +189,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v131・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v132・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -950,22 +950,23 @@ async function readFragmentedAudioIndex(file, moovBuf, moov, startOff, info, dea
     durationSec: nextTime / info.timescale, sampleCount: offs.length,
   };
 }
-/* 索引をもとに、音声サンプル（圧縮されたままの小さなデータ）だけをファイルから読み出して手元に持つ。
-   動画部分は読まないので、大きな動画でもメモリをほとんど使わない */
-async function readAudioSamplesFromFile(file, idx, deadline) {
-  const n = idx.sampleCount;
-  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => idx.offsets[a] - idx.offsets[b]);
-  const samples = new Array(n);
-  const GAP = 64 * 1024, MAXSPAN = 8 * 1024 * 1024;
+/* 索引をもとに、指定したサンプル（i0〜i1-1）の音声データだけをファイルから読み出す。
+   近くに並んでいる分はまとめて読むが、映像部分を大量に読まないよう、まとめる量に上限をつける */
+async function readSampleRange(file, idx, i0, i1, deadline) {
+  const list = [];
+  for (let i = i0; i < i1; i++) list.push(i);
+  list.sort((a, b) => idx.offsets[a] - idx.offsets[b]);
+  const out = {};
+  const GAP = 256 * 1024, MAXSPAN = 4 * 1024 * 1024;
   let i = 0;
-  while (i < n) {
+  while (i < list.length) {
     if (Date.now() > deadline) throw new Error("音声の読み出しが時間内に終わりませんでした");
-    const first = order[i];
+    const first = list[i];
     const spanStart = idx.offsets[first];
     let spanEnd = spanStart + idx.sizes[first];
     let j = i + 1;
-    while (j < n) {
-      const k = order[j];
+    while (j < list.length) {
+      const k = list[j];
       const o = idx.offsets[k];
       if (o - spanEnd > GAP || (o + idx.sizes[k]) - spanStart > MAXSPAN) break;
       spanEnd = Math.max(spanEnd, o + idx.sizes[k]);
@@ -974,13 +975,15 @@ async function readAudioSamplesFromFile(file, idx, deadline) {
     if (spanEnd > file.size) throw new Error("サンプルの位置が不正です");
     const buf = new Uint8Array(await file.slice(spanStart, spanEnd).arrayBuffer());
     for (let q = i; q < j; q++) {
-      const k = order[q];
+      const k = list[q];
       const rel = idx.offsets[k] - spanStart;
-      samples[k] = buf.slice(rel, rel + idx.sizes[k]); // 必要な分だけ複製（動画部分の読み込み分は捨てる）
+      out[k] = buf.slice(rel, rel + idx.sizes[k]);
     }
     i = j;
   }
-  return samples;
+  const arr = [];
+  for (let k = i0; k < i1; k++) arr.push(out[k]);
+  return arr;
 }
 /* 選んだ範囲（前後に少し余裕）だけをデコードして16kHzモノラルにする */
 async function decodeAudioRange16k(track, startSec, endSec) {
@@ -992,9 +995,11 @@ async function decodeAudioRange16k(track, startSec, endSec) {
   let i1 = i0;
   while (i1 < t.length && t[i1] < b) i1++;
   if (i1 <= i0) throw new Error("範囲に音がありません");
+  // 音声データは、この範囲の分だけファイルから読む（動画を選んだ時には読まない）
+  const smps = await readSampleRange(track.file, track.idx, i0, i1, Date.now() + 30000);
   const parts = [];
   for (let i = i0; i < i1; i++) {
-    const smp = track.samples[i];
+    const smp = smps[i - i0];
     if (track.idx.codec === "aac") parts.push(buildAdtsHeader(smp.length, track.idx.asc));
     parts.push(smp);
   }
@@ -1009,12 +1014,11 @@ async function decodeAudioRange16k(track, startSec, endSec) {
   if (out.length < want * 0.8) throw new Error("取り出した音の長さが合いません");
   return out;
 }
-/* 動画を選んだ時に呼ぶ：目次と音声サンプルだけを読んでおく。失敗したら throw */
+/* 動画を選んだ時に呼ぶ：目次（音の位置の一覧）だけを読んでおく。音そのものは文字起こしの時に範囲の分だけ読む。失敗したら throw */
 async function prepareAudioTrack(file) {
   const deadline = Date.now() + 60000;
   const idx = await readMp4AudioIndexFromFile(file, deadline);
-  const samples = await readAudioSamplesFromFile(file, idx, deadline);
-  return { idx, samples, file };
+  return { idx, file };
 }
 function buildAdtsHeader(sampleLen, asc) {
   const frameLen = 7 + sampleLen;
