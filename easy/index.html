@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache">
-<title>みっちーClip工房（イージー試し版 v4）</title>
+<title>みっちーClip工房（イージー試し版 v5）</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#3b2163">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
@@ -188,7 +188,7 @@
 <body>
 <header>
   <h1>🎬 みっちーClip工房（イージー試し版）</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v4）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v5）</p>
 </header>
 
 <div class="wrap">
@@ -624,6 +624,218 @@ async function decodeAudioTo16kMono(file) {
   } finally { ctx.close(); }
 }
 
+/* ---------- 動画から音の部分だけを取り出す（iPhone用の速い方法・1回だけ試す） ----------
+   MP4/MOVの中身を解析して音声トラック（AAC/MP3）のサンプルだけを取り出し、
+   デコードできる形（AACはADTS）にして decodeAudioData に渡す。
+   失敗したら呼び出し側が確実な再生キャプチャ方式に切り替える。 */
+const AAC_SR_TABLE = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+function boxTypeAt(bytes, o) {
+  return String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+}
+function readBoxes(bytes, start, end, deadline) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out = [];
+  let o = start;
+  while (o + 8 <= end) {
+    if (deadline && (out.length & 31) === 0 && Date.now() > deadline) throw new Error("解析が時間内に終わりませんでした");
+    let size = dv.getUint32(o, false);
+    let hdr = 8;
+    if (size === 1) { size = Number(dv.getBigUint64(o + 8, false)); hdr = 16; }
+    else if (size === 0) { size = end - o; }
+    if (size < hdr || o + size > end) break;
+    out.push({ type: boxTypeAt(bytes, o + 4), start: o + hdr, end: o + size });
+    o += size;
+  }
+  return out;
+}
+function findBox(bytes, start, end, type, deadline) {
+  const bs = readBoxes(bytes, start, end, deadline);
+  for (const b of bs) if (b.type === type) return b;
+  return null;
+}
+function readDescLen(bytes, o) {
+  let len = 0, n = 0;
+  while (n < 4) {
+    const c = bytes[o + n]; n++;
+    len = (len << 7) | (c & 0x7f);
+    if (!(c & 0x80)) break;
+  }
+  return { len, bytes: n };
+}
+/* esds から AudioSpecificConfig（profile／サンプリングレート番号／ch数）を取り出す */
+function parseEsdsAsc(bytes, start, end) {
+  let o = start + 4; // version/flags
+  if (o >= end || bytes[o] !== 0x03) return null;
+  let r = readDescLen(bytes, o + 1); o += 1 + r.bytes + 2; // tag+len+ES_ID
+  if (o >= end) return null;
+  const flags = bytes[o]; o += 1;
+  if (flags & 0x80) o += 2;
+  if (flags & 0x40) { if (o >= end) return null; const l = bytes[o]; o += 1 + l; }
+  if (flags & 0x20) o += 2;
+  if (o >= end || bytes[o] !== 0x04) return null;
+  r = readDescLen(bytes, o + 1); o += 1 + r.bytes;
+  const objectType = bytes[o]; o += 1 + 1 + 3 + 4 + 4; // objectType+streamType+bufferSize+maxBR+avgBR
+  if (objectType !== 0x40) return null; // AAC以外は対象外
+  if (o >= end || bytes[o] !== 0x05) return null;
+  r = readDescLen(bytes, o + 1); o += 1 + r.bytes;
+  if (o + 2 > end) return null;
+  const b0 = bytes[o], b1 = bytes[o + 1];
+  return { profile: b0 >> 3, srIndex: ((b0 & 0x07) << 1) | (b1 >> 7), channels: (b1 >> 3) & 0x0f };
+}
+/* MP4/MOV を解析して音声トラック情報を返す。対応外・壊れている場合は throw */
+function parseMp4AudioTrack(bytes, deadline) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 16 || boxTypeAt(bytes, 4) !== "ftyp") throw new Error("MP4/MOVではありません");
+  const moov = findBox(bytes, 0, bytes.length, "moov", deadline);
+  if (!moov) throw new Error("moovが見つかりません");
+  const traks = readBoxes(bytes, moov.start, moov.end, deadline).filter((b) => b.type === "trak");
+  for (const trak of traks) {
+    const mdia = findBox(bytes, trak.start, trak.end, "mdia", deadline);
+    if (!mdia) continue;
+    const hdlr = findBox(bytes, mdia.start, mdia.end, "hdlr", deadline);
+    if (hdlr && boxTypeAt(bytes, hdlr.start + 8) !== "soun") continue;
+    const mdhd = findBox(bytes, mdia.start, mdia.end, "mdhd", deadline);
+    let timescale = 0;
+    if (mdhd) {
+      const ver = bytes[mdhd.start];
+      timescale = ver === 1 ? dv.getUint32(mdhd.start + 24, false) : dv.getUint32(mdhd.start + 12, false);
+    }
+    const minf = findBox(bytes, mdia.start, mdia.end, "minf", deadline);
+    if (!minf) continue;
+    const stbl = findBox(bytes, minf.start, minf.end, "stbl", deadline);
+    if (!stbl) continue;
+    const stsd = findBox(bytes, stbl.start, stbl.end, "stsd", deadline);
+    if (!stsd) continue;
+    const entryCount = dv.getUint32(stsd.start + 4, false);
+    if (!entryCount) continue;
+    const eStart = stsd.start + 8;
+    const eType = boxTypeAt(bytes, eStart + 4);
+    let codec = null, asc = null;
+    if (eType === "mp4a") {
+      codec = "aac";
+      // mp4aエントリの子ボックス（esds）を探す：固定部28バイトの後ろ
+      const childStart = eStart + 8 + 28;
+      const eEnd = eStart + dv.getUint32(eStart, false);
+      const esds = findBox(bytes, childStart, Math.min(eEnd, stsd.end), "esds", deadline);
+      if (esds) asc = parseEsdsAsc(bytes, esds.start, esds.end);
+      if (!asc) {
+        // esdsが読めない場合はサンプリングレートだけから最低限のASCを組み立てる
+        const sr = Math.round(dv.getUint32(eStart + 8 + 24, false) / 65536);
+        const ch = dv.getUint16(eStart + 8 + 16, false) || 2;
+        const sri = AAC_SR_TABLE.indexOf(sr);
+        if (sri < 0) continue;
+        asc = { profile: 2, srIndex: sri, channels: ch };
+      }
+    } else if (eType === ".mp3" || eType === "mp3 ") {
+      codec = "mp3";
+    } else {
+      continue; // この音声トラックは対象外
+    }
+    const stsz = findBox(bytes, stbl.start, stbl.end, "stsz", deadline);
+    const stco = findBox(bytes, stbl.start, stbl.end, "stco", deadline);
+    const co64 = findBox(bytes, stbl.start, stbl.end, "co64", deadline);
+    const stsc = findBox(bytes, stbl.start, stbl.end, "stsc", deadline);
+    const stts = findBox(bytes, stbl.start, stbl.end, "stts", deadline);
+    if (!stsz || (!stco && !co64) || !stsc) continue;
+    const sampleSize = dv.getUint32(stsz.start + 4, false);
+    const sampleCount = dv.getUint32(stsz.start + 8, false);
+    if (!sampleCount || sampleCount > 500000) continue;
+    const sizes = new Uint32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++) sizes[i] = sampleSize || dv.getUint32(stsz.start + 12 + i * 4, false);
+    const chunkOffsets = [];
+    if (stco) {
+      const n = dv.getUint32(stco.start + 4, false);
+      for (let i = 0; i < n; i++) chunkOffsets.push(dv.getUint32(stco.start + 8 + i * 4, false));
+    } else {
+      const n = dv.getUint32(co64.start + 4, false);
+      for (let i = 0; i < n; i++) chunkOffsets.push(Number(dv.getBigUint64(co64.start + 8 + i * 8, false)));
+    }
+    const stscEntries = [];
+    {
+      const n = dv.getUint32(stsc.start + 4, false);
+      for (let i = 0; i < n; i++) {
+        stscEntries.push({ first: dv.getUint32(stsc.start + 8 + i * 12, false), per: dv.getUint32(stsc.start + 12 + i * 12, false) });
+      }
+    }
+    const samples = [];
+    let sIdx = 0;
+    for (let c = 0; c < chunkOffsets.length && sIdx < sampleCount; c++) {
+      let per = 0;
+      for (const e of stscEntries) { if (e.first <= c + 1) per = e.per; else break; }
+      let off = chunkOffsets[c];
+      for (let k = 0; k < per && sIdx < sampleCount; k++) {
+        const sz = sizes[sIdx];
+        if (off + sz > bytes.length) throw new Error("サンプルの位置が不正です");
+        samples.push(bytes.subarray(off, off + sz));
+        off += sz; sIdx++;
+      }
+    }
+    if (samples.length !== sampleCount) continue;
+    let durationSec = 0;
+    if (stts && timescale) {
+      const n = dv.getUint32(stts.start + 4, false);
+      let total = 0;
+      for (let i = 0; i < n; i++) total += dv.getUint32(stts.start + 8 + i * 8, false) * dv.getUint32(stts.start + 12 + i * 8, false);
+      durationSec = total / timescale;
+    }
+    return { codec, asc, samples, durationSec };
+  }
+  throw new Error("対応できる音声トラックがありません");
+}
+function buildAdtsHeader(sampleLen, asc) {
+  const frameLen = 7 + sampleLen;
+  const h = new Uint8Array(7);
+  const profile = Math.max(1, (asc.profile || 2) - 1);
+  const sr = asc.srIndex, ch = asc.channels || 2;
+  h[0] = 0xff; h[1] = 0xf1;
+  h[2] = ((profile & 3) << 6) | ((sr & 0xf) << 2) | ((ch >> 2) & 1);
+  h[3] = ((ch & 3) << 6) | ((frameLen >> 11) & 3);
+  h[4] = (frameLen >> 3) & 0xff;
+  h[5] = ((frameLen & 7) << 5) | 0x1f;
+  h[6] = 0xfc;
+  return h;
+}
+/* バイト列から音声を取り出して16kHzモノラル化する。失敗時は throw（時間制限つき） */
+async function extractAudio16kFromBytes(buf, expectedSec) {
+  const deadline = Date.now() + 10000;
+  const bytes = new Uint8Array(buf);
+  const track = parseMp4AudioTrack(bytes, deadline);
+  let audioBlob;
+  if (track.codec === "mp3") {
+    audioBlob = new Blob(track.samples, { type: "audio/mpeg" });
+  } else {
+    const parts = [];
+    for (const s of track.samples) { parts.push(buildAdtsHeader(s.length, track.asc)); parts.push(s); }
+    audioBlob = new Blob(parts, { type: "audio/aac" });
+  }
+  const decodeWork = decodeAudioTo16kMono(audioBlob);
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("取り出しが時間内に終わりませんでした")), 12000));
+  const mono = await Promise.race([decodeWork, timeout]);
+  const gotSec = mono.length / 16000;
+  const wantSec = expectedSec || track.durationSec || 0;
+  if (!gotSec || (wantSec && Math.abs(gotSec - wantSec) > 3)) {
+    throw new Error("取り出した音の長さが合いません");
+  }
+  return { mono, codec: track.codec, durationSec: gotSec };
+}
+/* iPhone用：速い取り出しを1回だけ試す。成功したら state.audioData に保持する */
+async function tryFastExtractAudio() {
+  if (state.audioData) return true;
+  if (!state.file || state.fastExtractTriedFor === state.file) return false;
+  state.fastExtractTriedFor = state.file;
+  try {
+    const buf = await state.file.arrayBuffer();
+    const expected = (els.srcVideo && els.srcVideo.duration && isFinite(els.srcVideo.duration)) ? els.srcVideo.duration : 0;
+    const r = await extractAudio16kFromBytes(buf, expected);
+    state.audioData = r.mono;
+    return true;
+  } catch (e) {
+    console.warn("fast extract failed:", e && e.message ? e.message : e);
+    return false;
+  }
+}
+try { window.__easyTest = Object.assign(window.__easyTest || {}, { parseMp4AudioTrack, buildAdtsHeader, extractAudio16kFromBytes }); } catch (e) {}
+
 /* ---------- 元の動画ファイルの保存（IndexedDB：端末の中だけ・イージー専用） ---------- */
 function showSavedVideoNote(ok) {
   if (!els.savedVideoNote) return;
@@ -700,9 +912,10 @@ async function setupVideoFile(f, opts) {
   // iPhone／iPadは最初からデコードしない（Safariでは動画ファイル全体のデコードができないため）。
   // 文字起こしのときに、選んだ範囲を再生して音を拾う方式にする
   state.audioData = null;
+  state.fastExtractTriedFor = null;
   if (isIOSDevice()) {
     state.audioPromise = null;
-    setStatus(els.asrStatus, "iPhone用の準備ができました。範囲を追加して「文字起こしする」を押してください。文字起こしのとき、選んだ範囲を再生して音を拾います（動画の音が出ます）。");
+    setStatus(els.asrStatus, "iPhone用の準備ができました。範囲を追加して「文字起こしする」を押してください。文字起こしのとき、まず速い方法で音を読み、使えない場合は選んだ範囲を再生して音を拾います（そのとき動画の音が出ます）。");
   } else {
     state.audioPromise = decodeAudioTo16kMono(f).then((a) => {
       state.audioData = a;
@@ -1114,6 +1327,17 @@ els.transcribeBtn.addEventListener("click", async () => {
     const iosMode = isIOSDevice();
     let fullAudio = state.audioData || null;
     let decodeFailed = false;
+    if (iosMode && !fullAudio) {
+      // iPhoneはまず速い方法（動画から音だけ取り出す）を1回だけ試す
+      setStatus(els.asrStatus, "速い方法で音を読んでいます…");
+      const fastOk = await tryFastExtractAudio();
+      if (fastOk) {
+        fullAudio = state.audioData;
+      } else {
+        setStatus(els.asrStatus, "速い方法は使えなかったので、確実な方法に切り替えます");
+        await new Promise((r) => setTimeout(r, 800));
+      }
+    }
     if (!iosMode && !fullAudio) {
       try { fullAudio = await state.audioPromise; }
       catch (e) {
@@ -1122,8 +1346,8 @@ els.transcribeBtn.addEventListener("click", async () => {
       }
       if (fullAudio) state.audioData = fullAudio;
     }
-    // iPhone／iPad、またはデコードできなかった端末は、範囲を再生して音を拾う方式にする
-    const useCapture = iosMode || decodeFailed || !fullAudio;
+    // 音が手元に無い場合（iPhoneで速い方法が使えなかった／デコードできなかった端末）は、範囲を再生して音を拾う方式にする
+    const useCapture = decodeFailed || !fullAudio;
     const model = els.modelSelect.value;
     const totalSec = totalRangeSec();
     let doneSec = 0;
