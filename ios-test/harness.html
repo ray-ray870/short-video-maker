@@ -41,6 +41,22 @@
   }
 
   try {
+    if (P.get("gpu") === "1") {
+      // GPU速度テストページを動かす
+      await new Promise((res) => { f.onload = res; f.src = "/preview/gpu-test.html?t=" + Date.now(); });
+      await sleep(3000);
+      const G = f.contentWindow, GD = G.document;
+      const blob = await getBlob(P.get("gfile") || "iphone_h264.mov");
+      const dt = new G.DataTransfer(); dt.items.add(new G.File([blob], "v.mov", { type: "video/quicktime" }));
+      GD.getElementById("file").files = dt.files;
+      GD.getElementById("start").value = "0"; GD.getElementById("end").value = P.get("gsec") || "20";
+      out.gpuInfo = GD.getElementById("gpuInfo").textContent;
+      GD.getElementById("run").click();
+      const lim = performance.now() + 20 * 60 * 1000;
+      while (performance.now() < lim && !/終わりました/.test(GD.getElementById("status").textContent)) { await sleep(3000); out.gpuStatus = GD.getElementById("status").textContent; out.gpuOut = GD.getElementById("out").textContent; await send(false); }
+      out.gpuOut = GD.getElementById("out").textContent;
+      out.finished = new Date().toISOString(); await send(true); return;
+    }
     let W = await loadApp();
     out.appTitle = W.document.title;
     try { out.isIOS = W.eval("typeof isIOSDevice === 'function' ? isIOSDevice() : 'n/a'"); } catch (e) { out.isIOS = "err " + e.message; }

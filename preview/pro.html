@@ -230,7 +230,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v130・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v133・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -1101,22 +1101,23 @@ async function readFragmentedAudioIndex(file, moovBuf, moov, startOff, info, dea
     durationSec: nextTime / info.timescale, sampleCount: offs.length,
   };
 }
-/* 索引をもとに、音声サンプル（圧縮されたままの小さなデータ）だけをファイルから読み出して手元に持つ。
-   動画部分は読まないので、大きな動画でもメモリをほとんど使わない */
-async function readAudioSamplesFromFile(file, idx, deadline) {
-  const n = idx.sampleCount;
-  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => idx.offsets[a] - idx.offsets[b]);
-  const samples = new Array(n);
-  const GAP = 64 * 1024, MAXSPAN = 8 * 1024 * 1024;
+/* 索引をもとに、指定したサンプル（i0〜i1-1）の音声データだけをファイルから読み出す。
+   近くに並んでいる分はまとめて読むが、映像部分を大量に読まないよう、まとめる量に上限をつける */
+async function readSampleRange(file, idx, i0, i1, deadline) {
+  const list = [];
+  for (let i = i0; i < i1; i++) list.push(i);
+  list.sort((a, b) => idx.offsets[a] - idx.offsets[b]);
+  const out = {};
+  const GAP = 256 * 1024, MAXSPAN = 4 * 1024 * 1024;
   let i = 0;
-  while (i < n) {
+  while (i < list.length) {
     if (Date.now() > deadline) throw new Error("音声の読み出しが時間内に終わりませんでした");
-    const first = order[i];
+    const first = list[i];
     const spanStart = idx.offsets[first];
     let spanEnd = spanStart + idx.sizes[first];
     let j = i + 1;
-    while (j < n) {
-      const k = order[j];
+    while (j < list.length) {
+      const k = list[j];
       const o = idx.offsets[k];
       if (o - spanEnd > GAP || (o + idx.sizes[k]) - spanStart > MAXSPAN) break;
       spanEnd = Math.max(spanEnd, o + idx.sizes[k]);
@@ -1125,13 +1126,15 @@ async function readAudioSamplesFromFile(file, idx, deadline) {
     if (spanEnd > file.size) throw new Error("サンプルの位置が不正です");
     const buf = new Uint8Array(await file.slice(spanStart, spanEnd).arrayBuffer());
     for (let q = i; q < j; q++) {
-      const k = order[q];
+      const k = list[q];
       const rel = idx.offsets[k] - spanStart;
-      samples[k] = buf.slice(rel, rel + idx.sizes[k]); // 必要な分だけ複製（動画部分の読み込み分は捨てる）
+      out[k] = buf.slice(rel, rel + idx.sizes[k]);
     }
     i = j;
   }
-  return samples;
+  const arr = [];
+  for (let k = i0; k < i1; k++) arr.push(out[k]);
+  return arr;
 }
 /* 選んだ範囲（前後に少し余裕）だけをデコードして16kHzモノラルにする */
 async function decodeAudioRange16k(track, startSec, endSec) {
@@ -1143,9 +1146,11 @@ async function decodeAudioRange16k(track, startSec, endSec) {
   let i1 = i0;
   while (i1 < t.length && t[i1] < b) i1++;
   if (i1 <= i0) throw new Error("範囲に音がありません");
+  // 音声データは、この範囲の分だけファイルから読む（動画を選んだ時には読まない）
+  const smps = await readSampleRange(track.file, track.idx, i0, i1, Date.now() + 30000);
   const parts = [];
   for (let i = i0; i < i1; i++) {
-    const smp = track.samples[i];
+    const smp = smps[i - i0];
     if (track.idx.codec === "aac") parts.push(buildAdtsHeader(smp.length, track.idx.asc));
     parts.push(smp);
   }
@@ -1160,12 +1165,11 @@ async function decodeAudioRange16k(track, startSec, endSec) {
   if (out.length < want * 0.8) throw new Error("取り出した音の長さが合いません");
   return out;
 }
-/* 動画を選んだ時に呼ぶ：目次と音声サンプルだけを読んでおく。失敗したら throw */
+/* 動画を選んだ時に呼ぶ：目次（音の位置の一覧）だけを読んでおく。音そのものは文字起こしの時に範囲の分だけ読む。失敗したら throw */
 async function prepareAudioTrack(file) {
   const deadline = Date.now() + 60000;
   const idx = await readMp4AudioIndexFromFile(file, deadline);
-  const samples = await readAudioSamplesFromFile(file, idx, deadline);
-  return { idx, samples, file };
+  return { idx, file };
 }
 function buildAdtsHeader(sampleLen, asc) {
   const frameLen = 7 + sampleLen;
@@ -1406,14 +1410,16 @@ async function addItemFromBlob(blob, name) {
     // ファイルの読み取り権限が切れる前に、その場で音声を読み込んでおく（Android対策）
     // まず「目次と音の部分だけを読む」方法（どの機種でも共通・大きい動画でも軽い）
     item.audioTrack = null;
-    item.audioPromise = prepareAudioTrack(blob).then((track) => {
-      item.audioTrack = track;
-      return track;
-    }).catch((e) => {
-      console.warn("audio index failed:", e && e.message ? e.message : e);
-      if (isIOSDevice() || (blob.size || 0) > BIG_VIDEO_BYTES) return null; // 文字起こしの時に再生して拾う
-      return decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; }).catch(() => null);
-    });
+    const useTrack = () => prepareAudioTrack(blob).then((track) => { item.audioTrack = track; return track; });
+    if (!isIOSDevice() && (blob.size || 0) <= BIG_VIDEO_BYTES) {
+      // Android・パソコンで300MB以下：前の版と同じく動画全体をデコード（実績のある方法）。だめなら目次と音の部分だけを読む
+      item.audioPromise = decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; })
+        .catch(() => useTrack())
+        .catch((e) => { console.warn("audio prepare failed:", e && e.message ? e.message : e); return null; });
+    } else {
+      // iPhone、または大きい動画：目次と音の部分だけを読む。だめなら文字起こしの時に再生して拾う
+      item.audioPromise = useTrack().catch((e) => { console.warn("audio index failed:", e && e.message ? e.message : e); return null; });
+    }
   }
   if (kind === "video") captureThumb(item);
   state.items.push(item);
@@ -2116,7 +2122,7 @@ function getAsrWorker() {
     "      transcriberModel = model;",
     "    }",
     "    self.postMessage({ type: 'ready' });",
-    '    const out = await transcriber(audio, { language: "japanese", task: "transcribe", return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });',
+    '    const out = await transcriber(audio, { language: "japanese", task: "transcribe", return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, no_repeat_ngram_size: 8 });',
     "    self.postMessage({ type: 'result', data: out });",
     "  } catch (err) {",
     "    self.postMessage({ type: 'error', message: String((err && err.message) || err) });",
@@ -2314,12 +2320,10 @@ els.transcribeBtn.addEventListener("click", async () => {
           setStatus(els.asrStatus, "文字起こし中です… 範囲" + (i + 1) + "／" + state.ranges.length + "　全体 " + overall + "%（目安）");
         }
       });
-      const chunks = (out && out.chunks) ? out.chunks : [];
+      const chunks = cleanAsrChunks((out && out.chunks) ? out.chunks : [], r.end - r.start);
       chunks.forEach((c) => {
-        const text = (c.text || "").trim();
-        if (!text) return;
-        const s0 = (c.timestamp && typeof c.timestamp[0] === "number") ? c.timestamp[0] : 0;
-        const s1 = (c.timestamp && typeof c.timestamp[1] === "number") ? c.timestamp[1] : s0;
+        const text = c.text;
+        const s0 = c.s0, s1 = c.s1;
         splitLongSegment({ start: r.start + s0, end: r.start + s1, text, range: i }).forEach((sg) => allSegments.push(sg));
       });
       doneSec += (r.end - r.start);
@@ -2353,14 +2357,60 @@ els.transcribeBtn.addEventListener("click", async () => {
   }
 });
 
+/* 範囲の端を字幕の切れ目に合わせる。ただし動かすのは2秒以内まで（それ以上は、自分で決めた端をそのまま残す） */
+const SNAP_MAX_SEC = 2;
 function snapRangesToSegments() {
   state.ranges.forEach((r) => {
-    const inside = state.segments.filter((s) => s.end > r.start && s.start < r.end);
+    const inside = state.segments.filter((s) => s.end > s.start && s.end > r.start && s.start < r.end);
     if (!inside.length) return;
-    r.start = Math.min.apply(null, inside.map((s) => s.start));
-    r.end = Math.max.apply(null, inside.map((s) => s.end));
+    const ns = Math.min.apply(null, inside.map((s) => s.start));
+    const ne = Math.max.apply(null, inside.map((s) => s.end));
+    if (Math.abs(ns - r.start) <= SNAP_MAX_SEC) r.start = ns;
+    if (Math.abs(ne - r.end) <= SNAP_MAX_SEC) r.end = ne;
+    if (r.end - r.start < 0.5) { r.end = Math.max(r.end, r.start + 0.5); }
   });
   state.ranges.sort((a, b) => a.start - b.start);
+}
+/* 文字起こしAIの結果を整える：
+   ・終わりの時刻が無い字幕は、次の字幕の始まり（無ければ範囲の終わり）まで続くものとする
+   ・同じ言葉の繰り返し（AIの空回り）は1回分に畳み、繰り返しだけの字幕は捨てる
+   ・同じ文が続いたら1つにまとめる */
+function collapseRepeats(text) {
+  let t = text.replace(/\s+/g, " ").trim();
+  // 1〜10文字のかたまりが4回以上続いたら1回にする（例：「さゆさん さゆさん さゆさん…」「ささささ…」）
+  t = t.replace(/(.{1,10}?)(?:[\s、。]*\1){3,}/g, "$1");
+  return t.trim();
+}
+function cleanAsrChunks(chunks, clipLen) {
+  const raw = [];
+  chunks.forEach((c) => {
+    const text0 = (c.text || "").trim();
+    if (!text0) return;
+    const ts = c.timestamp || [];
+    raw.push({ text0, a: typeof ts[0] === "number" ? ts[0] : null, b: typeof ts[1] === "number" ? ts[1] : null });
+  });
+  const out = [];
+  for (let k = 0; k < raw.length; k++) {
+    const c = raw[k];
+    let s0 = c.a != null ? c.a : (out.length ? out[out.length - 1].s1 : 0);
+    let s1 = c.b;
+    if (s1 == null || s1 <= s0) {
+      const next = raw.slice(k + 1).find((x) => x.a != null && x.a > s0);
+      s1 = next ? next.a : clipLen;
+    }
+    s0 = Math.max(0, Math.min(s0, clipLen));
+    s1 = Math.max(s0, Math.min(s1, clipLen));
+    if (s1 - s0 < 0.2) s1 = Math.min(clipLen, s0 + 0.2);
+    const text = collapseRepeats(c.text0);
+    const compact = text.replace(/[\s、。]/g, "");
+    if (!compact) continue;
+    // 繰り返しを畳んだら、もとの1/4以下の1〜2文字しか残らない＝空回りだけの字幕
+    if (compact.length <= 2 && c.text0.length >= 8) continue;
+    const prev = out[out.length - 1];
+    if (prev && prev.text === text) { prev.s1 = Math.max(prev.s1, s1); continue; }
+    out.push({ text, s0, s1 });
+  }
+  return out;
 }
 
 const SUB_MAX = 33;
@@ -3782,7 +3832,7 @@ async function getBgmPcm(track) {
   return bgmCache[track.id];
 }
 let bgmCtx = null, bgmSrc = null, bgmPlayingId = null, bgmGainNode = null;
-const BGM_GAIN = { low: 0.10, mid: 0.16, high: 0.24 };
+const BGM_GAIN = { low: 0.06, mid: 0.10, high: 0.16 };
 function updBgmVolBtns() {
   if (!els.bgmVolLowBtn) return;
   els.bgmVolLowBtn.classList.toggle("sel", state.bgmVol === "low");
