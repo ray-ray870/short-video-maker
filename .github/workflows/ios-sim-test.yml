@@ -22,7 +22,10 @@ jobs:
           set -x
           brew tap facebook/fb || true
           brew trust facebook/fb || true
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); echo "use $X"; [ -n "$X" ] && sudo xcode-select -s "$X"
+          xcodebuild -version
           brew install idb-companion || true
+          which idb_companion
           python3 -m pip install --user --break-system-packages fb-idb || python3 -m pip install --user fb-idb || pipx install fb-idb || true
           echo "$(python3 -m site --user-base)/bin" >> $GITHUB_PATH
           export PATH="$(python3 -m site --user-base)/bin:$HOME/.local/bin:$PATH"
