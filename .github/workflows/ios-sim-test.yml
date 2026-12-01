@@ -52,7 +52,6 @@ jobs:
         run: bash ios-test/run_target.sh v129_easy_restore 600 "mode=auto&app=/preview/easy.html&decode=none&files=&restore=iphone_h264.mov,short.mp4&dropvideo=1"
       - name: "v129 かんたん: 実タップ（WebM＝確実な方法）"
         if: false
-        if: always()
         run: bash ios-test/run_target.sh v129_easy_tap 600 "mode=tap&app=/preview/easy.html&files=web.webm"
       - name: Server log
         if: always()
