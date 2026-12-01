@@ -189,7 +189,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v130・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v131・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -1177,32 +1177,35 @@ async function setupVideoFile(f, opts) {
   state.fastExtractTriedFor = null;
   const ios = isIOSDevice();
   const myFile = f;
-  // まず「目次と音の部分だけを読む」方法（どの機種でも共通・大きい動画でも軽い）
-  state.audioPromise = prepareAudioTrack(f).then((track) => {
+  const readyMsg = "音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。";
+  const captureMsg = "準備ができました。範囲を追加して「文字起こしする」を押してください。この動画は、文字起こしのときに選んだ範囲を再生して音を拾います（そのとき動画の音が出ます）。";
+  const useTrack = () => prepareAudioTrack(f).then((track) => {
     if (state.file !== myFile) return null;
     state.audioTrack = track;
     saveState();
-    setStatus(els.asrStatus, "音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
+    setStatus(els.asrStatus, readyMsg);
     return track;
-  }).catch((e) => {
-    console.warn("audio index failed:", e && e.message ? e.message : e);
-    if (state.file !== myFile) return null;
-    if (ios || f.size > BIG_VIDEO_BYTES) {
-      // iPhone、または大きい動画：丸ごとのデコードはせず、文字起こしの時に範囲を再生して音を拾う
-      setStatus(els.asrStatus, "準備ができました。範囲を追加して「文字起こしする」を押してください。この動画は、文字起こしのときに選んだ範囲を再生して音を拾います（そのとき動画の音が出ます）。");
-      return null;
-    }
-    // Android・パソコン：従来どおり動画全体をデコード
-    return decodeAudioTo16kMono(f).then((a) => {
+  });
+  if (!ios && f.size <= BIG_VIDEO_BYTES) {
+    // Android・パソコンで300MB以下：前の版と同じく動画全体をデコード（実績のある方法）。だめなら目次と音の部分だけを読む
+    state.audioPromise = decodeAudioTo16kMono(f).then((a) => {
       if (state.file !== myFile) return null;
       state.audioData = a;
-      setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
+      setStatus(els.asrStatus, readyMsg);
       return a;
-    }).catch(() => {
-      setStatus(els.asrStatus, "準備ができました。範囲を追加して「文字起こしする」を押してください。この動画は、文字起こしのときに選んだ範囲を再生して音を拾います（そのとき動画の音が出ます）。");
+    }).catch(() => useTrack()).catch((e) => {
+      console.warn("audio prepare failed:", e && e.message ? e.message : e);
+      if (state.file === myFile) setStatus(els.asrStatus, captureMsg);
       return null;
     });
-  });
+  } else {
+    // iPhone、または大きい動画：目次と音の部分だけを読む（軽い）。だめなら範囲を再生して音を拾う
+    state.audioPromise = useTrack().catch((e) => {
+      console.warn("audio index failed:", e && e.message ? e.message : e);
+      if (state.file === myFile) setStatus(els.asrStatus, captureMsg);
+      return null;
+    });
+  }
   if (!opts.skipPersist) persistMainVideo();
 }
 

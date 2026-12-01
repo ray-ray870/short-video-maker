@@ -230,7 +230,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v130・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v131・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -1406,14 +1406,16 @@ async function addItemFromBlob(blob, name) {
     // ファイルの読み取り権限が切れる前に、その場で音声を読み込んでおく（Android対策）
     // まず「目次と音の部分だけを読む」方法（どの機種でも共通・大きい動画でも軽い）
     item.audioTrack = null;
-    item.audioPromise = prepareAudioTrack(blob).then((track) => {
-      item.audioTrack = track;
-      return track;
-    }).catch((e) => {
-      console.warn("audio index failed:", e && e.message ? e.message : e);
-      if (isIOSDevice() || (blob.size || 0) > BIG_VIDEO_BYTES) return null; // 文字起こしの時に再生して拾う
-      return decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; }).catch(() => null);
-    });
+    const useTrack = () => prepareAudioTrack(blob).then((track) => { item.audioTrack = track; return track; });
+    if (!isIOSDevice() && (blob.size || 0) <= BIG_VIDEO_BYTES) {
+      // Android・パソコンで300MB以下：前の版と同じく動画全体をデコード（実績のある方法）。だめなら目次と音の部分だけを読む
+      item.audioPromise = decodeAudioTo16kMono(blob).then((a) => { item.audioData = a; return a; })
+        .catch(() => useTrack())
+        .catch((e) => { console.warn("audio prepare failed:", e && e.message ? e.message : e); return null; });
+    } else {
+      // iPhone、または大きい動画：目次と音の部分だけを読む。だめなら文字起こしの時に再生して拾う
+      item.audioPromise = useTrack().catch((e) => { console.warn("audio index failed:", e && e.message ? e.message : e); return null; });
+    }
   }
   if (kind === "video") captureThumb(item);
   state.items.push(item);
