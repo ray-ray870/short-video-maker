@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache">
-<title>みっちーClip工房（イージー試し版 v3）</title>
+<title>みっちーClip工房（イージー試し版 v4）</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#3b2163">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
@@ -188,7 +188,7 @@
 <body>
 <header>
   <h1>🎬 みっちーClip工房（イージー試し版）</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v3）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v4）</p>
 </header>
 
 <div class="wrap">
@@ -575,6 +575,39 @@ function updateActionButtons() {
 }
 
 /* ---------- 1. ファイル選択 ---------- */
+/* ---------- 機種判別（iPhone／iPadは最初から再生キャプチャ方式にする） ---------- */
+function isIOSDevice(uaArg, platformArg, touchArg) {
+  const ua = uaArg != null ? String(uaArg) : (navigator.userAgent || "");
+  const platform = platformArg != null ? String(platformArg) : (navigator.platform || "");
+  const mtp = touchArg != null ? touchArg : (navigator.maxTouchPoints || 0);
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  // iPadOSはMacに見えることがあるので、タッチ点数でも判別する
+  if (platform === "MacIntel" && mtp > 1) return true;
+  return false;
+}
+/* 拾ったサンプル列（srcRate）を16kHzモノラルへリサンプルする */
+function resampleTo16kFromChunks(chunks, srcRate) {
+  let total = 0;
+  chunks.forEach((c) => { total += c.length; });
+  if (!total) return new Float32Array(0);
+  const joined = new Float32Array(total);
+  let off = 0;
+  chunks.forEach((c) => { joined.set(c, off); off += c.length; });
+  if (!srcRate || srcRate === 16000) return joined;
+  const outLen = Math.max(1, Math.round(total * 16000 / srcRate));
+  const out = new Float32Array(outLen);
+  const ratio = srcRate / 16000;
+  for (let i = 0; i < outLen; i++) {
+    const pos = i * ratio;
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(total - 1, i0 + 1);
+    const frac = pos - i0;
+    out[i] = joined[i0] * (1 - frac) + joined[i1] * frac;
+  }
+  return out;
+}
+try { window.__easyTest = { isIOSDevice, resampleTo16kFromChunks }; } catch (e) {}
+
 async function decodeAudioTo16kMono(file) {
   const buf = await file.arrayBuffer();
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -664,15 +697,22 @@ async function setupVideoFile(f, opts) {
   renderSegList();
   updateActionButtons();
   // ファイルの読み取り権限が切れる前に、その場で音声を読み込んでおく（Android対策）
+  // iPhone／iPadは最初からデコードしない（Safariでは動画ファイル全体のデコードができないため）。
+  // 文字起こしのときに、選んだ範囲を再生して音を拾う方式にする
   state.audioData = null;
-  state.audioPromise = decodeAudioTo16kMono(f).then((a) => {
-    state.audioData = a;
-    setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
-    return a;
-  });
-  state.audioPromise.catch(() => {
-    setStatus(els.asrStatus, "音声の読み込みに失敗しました。もう一度、動画を選び直してみてください。", "warn");
-  });
+  if (isIOSDevice()) {
+    state.audioPromise = null;
+    setStatus(els.asrStatus, "iPhone用の準備ができました。範囲を追加して「文字起こしする」を押してください。文字起こしのとき、選んだ範囲を再生して音を拾います（動画の音が出ます）。");
+  } else {
+    state.audioPromise = decodeAudioTo16kMono(f).then((a) => {
+      state.audioData = a;
+      setStatus(els.asrStatus, "範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。");
+      return a;
+    });
+    state.audioPromise.catch(() => {
+      setStatus(els.asrStatus, "音声の読み込みに失敗しました。もう一度、動画を選び直してみてください。", "warn");
+    });
+  }
   if (!opts.skipPersist) persistMainVideo();
 }
 
@@ -1010,6 +1050,60 @@ function transcribeWithWorker(audio, model, onProgress) {
   });
 }
 
+/* ---------- 範囲を再生して音を拾う（iPhone用／デコードできないときの保険） ---------- */
+async function captureRangeAudio16k(range, onPct) {
+  const v = els.srcVideo;
+  const prevTime = v.currentTime || 0;
+  const graph = ensureAudioGraph(v);
+  const ctx = state.audioCtx;
+  if (ctx.state === "suspended") { try { await ctx.resume(); } catch (e) {} }
+  const srcRate = ctx.sampleRate || 44100;
+  const chunks = [];
+  let proc = null;
+  try {
+    proc = ctx.createScriptProcessor(4096, 2, 1);
+  } catch (e) {
+    proc = ctx.createScriptProcessor(4096, 1, 1);
+  }
+  proc.onaudioprocess = (ev) => {
+    const inBuf = ev.inputBuffer;
+    const n = inBuf.length, chs = inBuf.numberOfChannels || 1;
+    const mono = new Float32Array(n);
+    for (let ch = 0; ch < chs; ch++) {
+      const d = inBuf.getChannelData(ch);
+      for (let i = 0; i < n; i++) mono[i] += d[i] / chs;
+    }
+    chunks.push(mono);
+    try { ev.outputBuffer.getChannelData(0).fill(0); } catch (e) {}
+  };
+  const dur = Math.max(0.1, range.end - range.start);
+  try {
+    await seekTo(v, range.start);
+    graph.source.connect(proc);
+    try { proc.connect(ctx.destination); } catch (e) {}
+    await playWithRetry(v);
+    await new Promise((resolve, reject) => {
+      const startedAt = Date.now();
+      let lastT = v.currentTime, lastAdvance = Date.now();
+      const iv = setInterval(() => {
+        const pct = Math.max(0, Math.min(100, ((v.currentTime - range.start) / dur) * 100));
+        if (onPct) onPct(pct);
+        if (v.currentTime !== lastT) { lastT = v.currentTime; lastAdvance = Date.now(); }
+        if (v.currentTime >= range.end || v.ended) { clearInterval(iv); resolve(); return; }
+        if (Date.now() - lastAdvance > 20000) { clearInterval(iv); reject(new Error("再生が止まってしまいました")); return; }
+        if (Date.now() - startedAt > (dur + 20) * 1000) { clearInterval(iv); resolve(); }
+      }, 200);
+    });
+  } finally {
+    try { v.pause(); } catch (e) {}
+    try { proc.onaudioprocess = null; graph.source.disconnect(proc); } catch (e) {}
+    try { proc.disconnect(); } catch (e) {}
+    // 元の再生位置にできるだけ戻す
+    try { v.currentTime = prevTime; } catch (e) {}
+  }
+  return resampleTo16kFromChunks(chunks, srcRate);
+}
+
 els.transcribeBtn.addEventListener("click", async () => {
   if (!state.file || !state.ranges.length) return;
   els.transcribeBtn.disabled = true;
@@ -1017,20 +1111,39 @@ els.transcribeBtn.addEventListener("click", async () => {
   els.asrProgress.value = 0;
   try {
     setStatus(els.asrStatus, "音声を読み込んでいます…");
-    let audio = state.audioData;
-    if (!audio) {
-      try { audio = await state.audioPromise; }
-      catch (e) { audio = await decodeAudioTo16kMono(state.file); }
+    const iosMode = isIOSDevice();
+    let fullAudio = state.audioData || null;
+    let decodeFailed = false;
+    if (!iosMode && !fullAudio) {
+      try { fullAudio = await state.audioPromise; }
+      catch (e) {
+        try { fullAudio = await decodeAudioTo16kMono(state.file); }
+        catch (e2) { decodeFailed = true; }
+      }
+      if (fullAudio) state.audioData = fullAudio;
     }
+    // iPhone／iPad、またはデコードできなかった端末は、範囲を再生して音を拾う方式にする
+    const useCapture = iosMode || decodeFailed || !fullAudio;
     const model = els.modelSelect.value;
     const totalSec = totalRangeSec();
     let doneSec = 0;
     const allSegments = [];
     for (let i = 0; i < state.ranges.length; i++) {
       const r = state.ranges[i];
-      const from = Math.max(0, Math.floor(r.start * 16000));
-      const to = Math.min(audio.length, Math.ceil(r.end * 16000));
-      const slice = audio.subarray(from, to);
+      let slice;
+      if (!useCapture) {
+        const from = Math.max(0, Math.floor(r.start * 16000));
+        const to = Math.min(fullAudio.length, Math.ceil(r.end * 16000));
+        slice = fullAudio.subarray(from, to);
+      } else {
+        setStatus(els.asrStatus, "音を拾っています：範囲" + (i + 1) + "／" + state.ranges.length + "（動画の音が出ます。そのままお待ちください）");
+        slice = await captureRangeAudio16k(r, (pct) => {
+          const overall = totalSec > 0 ? Math.min(100, Math.round(((doneSec + (r.end - r.start) * (pct / 100)) / totalSec) * 100)) : Math.round(pct);
+          els.asrProgress.value = overall;
+          setStatus(els.asrStatus, "音を拾っています：範囲" + (i + 1) + "／" + state.ranges.length + "　" + overall + "%（動画の音が出ます。そのままお待ちください）");
+        });
+        if (!slice || !slice.length) throw new Error("音声を拾えませんでした");
+      }
       const out = await transcribeWithWorker(slice, model, (p) => {
         if (p.phase === "model") {
           els.asrProgress.value = p.pct;
@@ -1064,7 +1177,18 @@ els.transcribeBtn.addEventListener("click", async () => {
     renderSegList();
   } catch (e) {
     console.error(e);
-    setStatus(els.asrStatus, "文字起こしでエラーが起きました：" + (e && e.message ? e.message : e), "warn");
+    const rawMsg = (e && e.message) ? String(e.message) : "";
+    let jpMsg;
+    if (/decod|decode/i.test(rawMsg)) {
+      jpMsg = "音声の読み込みができませんでした。動画の音が出る状態で、もう一度お試しください。";
+    } else if (/拾えません|再生が止まって|再生を始められません/.test(rawMsg)) {
+      jpMsg = rawMsg + "。画面を開いたまま、動画の音が出る状態でもう一度お試しください。";
+    } else if (rawMsg && /[^\x00-\x7F]/.test(rawMsg)) {
+      jpMsg = rawMsg;
+    } else {
+      jpMsg = "文字起こしができませんでした。通信と動画の音を確認して、もう一度お試しください。";
+    }
+    setStatus(els.asrStatus, "文字起こしでエラーが起きました：" + jpMsg, "warn");
   } finally {
     els.asrProgress.style.display = "none";
     updateActionButtons();
