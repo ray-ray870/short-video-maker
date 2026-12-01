@@ -17,6 +17,11 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
+        if u.path == "/ready":
+            os.makedirs("results", exist_ok=True)
+            t = q.get("target", ["x"])[0].replace("/", "")
+            open(f"results/{t}.ready", "w").close()
+            self.send_response(204); self.end_headers(); return
         if u.path != "/result":
             self.send_error(404); return
         t = q.get("target", ["x"])[0].replace("/", "")

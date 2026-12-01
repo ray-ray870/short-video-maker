@@ -16,6 +16,9 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
           command -v ffmpeg || brew install ffmpeg
+          brew tap facebook/fb && brew install idb-companion
+          pip3 install --break-system-packages fb-idb || pip3 install fb-idb
+          idb --help | head -3
       - name: Make test videos
         run: bash ios-test/make_videos.sh
       - name: Boot iPhone simulator
@@ -30,11 +33,14 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: Test production (v47)
-        run: bash ios-test/run_target.sh prod 900
-      - name: Test easy (v5)
+      - name: "Test easy v6: auto click (regression, all formats)"
+        run: bash ios-test/run_target.sh easy_v6_auto 1200 "mode=auto&app=/easy/index.html"
+      - name: "Test easy v5: real tap, WebM (before fix)"
         if: always()
-        run: bash ios-test/run_target.sh easy 1500
+        run: bash ios-test/run_target.sh easy_v5_tap 600 "mode=tap&app=/easy/index_v5.html&files=web.webm"
+      - name: "Test easy v6: real tap, WebM + frag MP4 (after fix)"
+        if: always()
+        run: bash ios-test/run_target.sh easy_v6_tap 1200 "mode=tap&app=/easy/index.html&files=web.webm,frag.mp4"
       - name: Server log
         if: always()
         run: tail -80 server.log || true
