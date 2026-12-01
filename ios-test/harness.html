@@ -168,6 +168,8 @@
       await sleep(3000);
       note("保存メモ: " + D1.getElementById("savedVideoNote").textContent);
       try { const sv = JSON.parse(W.localStorage.getItem("svm-save-easy-v1")); note("保存データ: size=" + sv.fileSize + " dur=" + sv.fileDuration + " stored=" + sv.videoStored + " ranges=" + sv.ranges.length); } catch (e) { note("保存データなし"); }
+      // dropvideo=1 のときは、保存した動画本体を消して「大きい動画で本体を保存しなかった」状態を作る
+      if (P.get("dropvideo") === "1") { try { await W.eval("idbDel('mainVideo')"); note("保存した動画本体を消した（大きい動画と同じ状態）"); } catch (e) { note("消せず " + e.message); } }
       // 開き直す
       W = await loadApp(); await sleep(3000);
       let D = W.document;
