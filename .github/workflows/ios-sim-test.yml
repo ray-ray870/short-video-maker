@@ -16,9 +16,16 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
           command -v ffmpeg || brew install ffmpeg
-          brew tap facebook/fb && brew install idb-companion
-          pip3 install --break-system-packages fb-idb || pip3 install fb-idb
-          idb --help | head -3
+      - name: Install idb (tap tool)
+        continue-on-error: true
+        run: |
+          set -x
+          brew tap facebook/fb || true
+          brew install idb-companion || true
+          python3 -m pip install --user --break-system-packages fb-idb || python3 -m pip install --user fb-idb || pipx install fb-idb || true
+          echo "$(python3 -m site --user-base)/bin" >> $GITHUB_PATH
+          export PATH="$(python3 -m site --user-base)/bin:$HOME/.local/bin:$PATH"
+          which idb idb_companion; idb list-targets | head -5
       - name: Make test videos
         run: bash ios-test/make_videos.sh
       - name: Boot iPhone simulator
