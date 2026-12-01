@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache">
-<title>みっちーClip工房（イージー試し版 v5）</title>
+<title>みっちーClip工房（イージー試し版 v6）</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#3b2163">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
@@ -188,7 +188,7 @@
 <body>
 <header>
   <h1>🎬 みっちーClip工房（イージー試し版）</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v5）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v6）</p>
 </header>
 
 <div class="wrap">
@@ -1269,7 +1269,11 @@ async function captureRangeAudio16k(range, onPct) {
   const prevTime = v.currentTime || 0;
   const graph = ensureAudioGraph(v);
   const ctx = state.audioCtx;
-  if (ctx.state === "suspended") { try { await ctx.resume(); } catch (e) {} }
+  if (ctx.state !== "running") {
+    // iPhoneはタップ直後でないと音を始められない。待ち続けないよう3秒で見切る
+    try { await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 3000))]); } catch (e) {}
+    if (ctx.state !== "running") throw new Error("NEED_TAP");
+  }
   const srcRate = ctx.sampleRate || 44100;
   const chunks = [];
   let proc = null;
@@ -1317,8 +1321,36 @@ async function captureRangeAudio16k(range, onPct) {
   return resampleTo16kFromChunks(chunks, srcRate);
 }
 
+/* iPhone用：「文字起こしする」をタップした瞬間（awaitより前）に、音の再生の許可を取っておく。
+   ここで取っておかないと、速い方法を試している間に許可が切れ、確実な方法で音を拾えなくなる */
+function primeAudioInGesture() {
+  try {
+    if (!state.audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      state.audioCtx = new AC();
+      state.audioGraphs = state.audioGraphs || {};
+    }
+    if (state.audioCtx.state !== "running") {
+      const p = state.audioCtx.resume();
+      if (p && p.catch) p.catch(() => {});
+    }
+  } catch (e) {}
+  try {
+    // 動画も一度だけ消音で再生→すぐ戻すことで、後から音ありで再生できるようにする
+    const v = els.srcVideo;
+    if (v && v.src && v.paused) {
+      const t = v.currentTime, wasMuted = v.muted;
+      v.muted = true;
+      const back = () => { try { v.pause(); v.currentTime = t; } catch (e) {} v.muted = wasMuted; };
+      const p = v.play();
+      if (p && p.then) p.then(back, back); else back();
+    }
+  } catch (e) {}
+}
+
 els.transcribeBtn.addEventListener("click", async () => {
   if (!state.file || !state.ranges.length) return;
+  if (isIOSDevice() && !state.audioData) primeAudioInGesture();
   els.transcribeBtn.disabled = true;
   els.asrProgress.style.display = "block";
   els.asrProgress.value = 0;
@@ -1403,6 +1435,11 @@ els.transcribeBtn.addEventListener("click", async () => {
     console.error(e);
     const rawMsg = (e && e.message) ? String(e.message) : "";
     let jpMsg;
+    if (rawMsg === "NEED_TAP" || /再生を始められません/.test(rawMsg)) {
+      // 止まり続けず、もう一度タップしてもらう（iPhoneはタップした時にしか音を出せないため）
+      setStatus(els.asrStatus, "音の準備ができませんでした。もう一度「文字起こしする」をタップしてください（iPhoneは、タップした時にしか音を出せない仕組みのためです）。", "warn");
+      return;
+    }
     if (/decod|decode/i.test(rawMsg)) {
       jpMsg = "音声の読み込みができませんでした。動画の音が出る状態で、もう一度お試しください。";
     } else if (/拾えません|再生が止まって|再生を始められません/.test(rawMsg)) {
