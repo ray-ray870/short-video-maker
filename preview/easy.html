@@ -169,6 +169,9 @@
   #stickMuteBtn{ order:2; flex:none; width:auto; min-height:44px; padding:8px 12px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:14px; white-space:nowrap; }
   #stickSeekWrap{ order:3; flex:1 1 100%; }
   #stickSeek{ width:100%; height:30px; accent-color:#FFD54F; margin:0; }
+  #editSeekWrap{ order:3; flex:1 1 100%; display:flex; align-items:center; gap:8px; }
+  #editSeek{ flex:1; height:30px; accent-color:#FFD54F; margin:0; }
+  #editTime{ color:#fff; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .item-thumb{ width:46px; height:46px; object-fit:cover; border-radius:9px; flex:none; background:#e5dcf5; }
   .now-range{
     background:var(--accent); color:#fff; border-radius:12px; padding:12px 14px; margin-top:12px;
@@ -189,7 +192,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v132・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v133・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -202,10 +205,13 @@
     </div>
     <div class="sb-ctrls" id="sbEditCtrls" style="display:none">
       <span class="sb-label">編集プレビュー</span>
+      <button type="button" id="editBackBtn">⏪ 5秒</button>
       <button type="button" id="stickEditBtn">▶️ 再生</button>
+      <button type="button" id="editFwdBtn">5秒 ⏩</button>
     </div>
     <button type="button" id="stickMuteBtn">🔊 オン</button>
     <div id="stickSeekWrap"><input type="range" id="stickSeek" min="0" max="1000" step="1" value="0" aria-label="元動画の再生位置"></div>
+    <div id="editSeekWrap" style="display:none"><input type="range" id="editSeek" min="0" max="1000" step="1" value="0" aria-label="編集プレビューの再生位置"><span id="editTime"></span></div>
   </div>
   <div class="modal-bg" id="dlConfirm">
     <div class="modal-box">
@@ -483,9 +489,12 @@ function updStickPlayBtn() {
   if (ctrls) ctrls.style.display = showRaw ? "" : "none";
   if (seekWrap) seekWrap.style.display = showRaw ? "" : "none";
   if (btn) btn.textContent = (els.srcVideo && !els.srcVideo.paused) ? "⏸ 止める" : "▶️ 再生";
-  if (ebtn) ebtn.textContent = playAll ? "⏹ 止める" : "▶️ 再生";
+  if (ebtn) ebtn.textContent = playAll ? "⏸ 止める" : "▶️ 再生";
+  const ew = $("editSeekWrap");
+  if (ew) ew.style.display = (!!state.file && barEditMode() && state.ranges.length) ? "" : "none";
   updStickMuteBtn();
   updStickSeek();
+  updEditSeek();
 }
 function updStickMuteBtn() {
   const b = $("stickMuteBtn");
@@ -510,7 +519,14 @@ function updStickSeek() {
 }
 (function () {
   const back = $("stickBackBtn"), play = $("stickPlayBtn"), fwd = $("stickFwdBtn"), sk = $("stickSeek"), ebtn = $("stickEditBtn"), mbtn = $("stickMuteBtn");
-  if (ebtn) ebtn.addEventListener("click", () => { startPlayAll(); setTimeout(updStickPlayBtn, 60); });
+  if (ebtn) ebtn.addEventListener("click", () => { toggleEditPlay(); setTimeout(updStickPlayBtn, 60); });
+  const eb = $("editBackBtn"), ef = $("editFwdBtn"), es = $("editSeek");
+  if (eb) eb.addEventListener("click", () => editSeekTo(currentEditPos() - 5));
+  if (ef) ef.addEventListener("click", () => editSeekTo(currentEditPos() + 5));
+  if (es) {
+    es.addEventListener("input", () => { editSeeking = true; const t = editTotal(); showEditTime((parseFloat(es.value) / 1000) * t, t); });
+    es.addEventListener("change", () => { editSeeking = false; editSeekTo((parseFloat(es.value) / 1000) * editTotal()); });
+  }
   if (mbtn) mbtn.addEventListener("click", () => { state.previewMuted = !state.previewMuted; applyPreviewMute(); });
   if (els.srcVideo) els.srcVideo.addEventListener("volumechange", updStickMuteBtn);
   if (back) back.addEventListener("click", () => { if (els.srcVideo) { els.srcVideo.currentTime = Math.max(0, (els.srcVideo.currentTime || 0) - 5); updStickSeek(); } });
@@ -1523,7 +1539,7 @@ function getAsrWorker() {
     "      transcriberModel = model;",
     "    }",
     "    self.postMessage({ type: 'ready' });",
-    '    const out = await transcriber(audio, { language: "japanese", task: "transcribe", return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });',
+    '    const out = await transcriber(audio, { language: "japanese", task: "transcribe", return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, no_repeat_ngram_size: 8 });',
     "    self.postMessage({ type: 'result', data: out });",
     "  } catch (err) {",
     "    self.postMessage({ type: 'error', message: String((err && err.message) || err) });",
@@ -1722,12 +1738,10 @@ els.transcribeBtn.addEventListener("click", async () => {
           setStatus(els.asrStatus, "文字起こし中です… 範囲" + (i + 1) + "／" + state.ranges.length + "　全体 " + overall + "%（目安）");
         }
       });
-      const chunks = (out && out.chunks) ? out.chunks : [];
+      const chunks = cleanAsrChunks((out && out.chunks) ? out.chunks : [], r.end - r.start);
       chunks.forEach((c) => {
-        const text = (c.text || "").trim();
-        if (!text) return;
-        const s0 = (c.timestamp && typeof c.timestamp[0] === "number") ? c.timestamp[0] : 0;
-        const s1 = (c.timestamp && typeof c.timestamp[1] === "number") ? c.timestamp[1] : s0;
+        const text = c.text;
+        const s0 = c.s0, s1 = c.s1;
         splitLongSegment({ start: r.start + s0, end: r.start + s1, text, range: i }).forEach((sg) => allSegments.push(sg));
       });
       doneSec += (r.end - r.start);
@@ -1768,14 +1782,60 @@ els.transcribeBtn.addEventListener("click", async () => {
   }
 });
 
+/* 範囲の端を字幕の切れ目に合わせる。ただし動かすのは2秒以内まで（それ以上は、自分で決めた端をそのまま残す） */
+const SNAP_MAX_SEC = 2;
 function snapRangesToSegments() {
   state.ranges.forEach((r) => {
-    const inside = state.segments.filter((s) => s.end > r.start && s.start < r.end);
+    const inside = state.segments.filter((s) => s.end > s.start && s.end > r.start && s.start < r.end);
     if (!inside.length) return;
-    r.start = Math.min.apply(null, inside.map((s) => s.start));
-    r.end = Math.max.apply(null, inside.map((s) => s.end));
+    const ns = Math.min.apply(null, inside.map((s) => s.start));
+    const ne = Math.max.apply(null, inside.map((s) => s.end));
+    if (Math.abs(ns - r.start) <= SNAP_MAX_SEC) r.start = ns;
+    if (Math.abs(ne - r.end) <= SNAP_MAX_SEC) r.end = ne;
+    if (r.end - r.start < 0.5) { r.end = Math.max(r.end, r.start + 0.5); }
   });
   state.ranges.sort((a, b) => a.start - b.start);
+}
+/* 文字起こしAIの結果を整える：
+   ・終わりの時刻が無い字幕は、次の字幕の始まり（無ければ範囲の終わり）まで続くものとする
+   ・同じ言葉の繰り返し（AIの空回り）は1回分に畳み、繰り返しだけの字幕は捨てる
+   ・同じ文が続いたら1つにまとめる */
+function collapseRepeats(text) {
+  let t = text.replace(/\s+/g, " ").trim();
+  // 1〜10文字のかたまりが4回以上続いたら1回にする（例：「さゆさん さゆさん さゆさん…」「ささささ…」）
+  t = t.replace(/(.{1,10}?)(?:[\s、。]*\1){3,}/g, "$1");
+  return t.trim();
+}
+function cleanAsrChunks(chunks, clipLen) {
+  const raw = [];
+  chunks.forEach((c) => {
+    const text0 = (c.text || "").trim();
+    if (!text0) return;
+    const ts = c.timestamp || [];
+    raw.push({ text0, a: typeof ts[0] === "number" ? ts[0] : null, b: typeof ts[1] === "number" ? ts[1] : null });
+  });
+  const out = [];
+  for (let k = 0; k < raw.length; k++) {
+    const c = raw[k];
+    let s0 = c.a != null ? c.a : (out.length ? out[out.length - 1].s1 : 0);
+    let s1 = c.b;
+    if (s1 == null || s1 <= s0) {
+      const next = raw.slice(k + 1).find((x) => x.a != null && x.a > s0);
+      s1 = next ? next.a : clipLen;
+    }
+    s0 = Math.max(0, Math.min(s0, clipLen));
+    s1 = Math.max(s0, Math.min(s1, clipLen));
+    if (s1 - s0 < 0.2) s1 = Math.min(clipLen, s0 + 0.2);
+    const text = collapseRepeats(c.text0);
+    const compact = text.replace(/[\s、。]/g, "");
+    if (!compact) continue;
+    // 繰り返しを畳んだら、もとの1/4以下の1〜2文字しか残らない＝空回りだけの字幕
+    if (compact.length <= 2 && c.text0.length >= 8) continue;
+    const prev = out[out.length - 1];
+    if (prev && prev.text === text) { prev.s1 = Math.max(prev.s1, s1); continue; }
+    out.push({ text, s0, s1 });
+  }
+  return out;
 }
 
 const SUB_MAX = 33;
@@ -2443,39 +2503,92 @@ function stopPlayAll(restore) {
   if (els.playAllMsg) els.playAllMsg.textContent = "";
   updStickPlayBtn();
 }
+/* ---------- 編集プレビュー：止めた所から続き・±5秒・長いバー ---------- */
+let editPos = 0;          // 止めている時の位置（完成動画の中の秒数）
+let editSeeking = false;
+function editQueue() {
+  if (!state.file || !state.ranges.length) return [];
+  const ranges = state.ranges.map((r) => ({ start: r.start, end: r.end })).sort((a, b) => a.start - b.start);
+  let off = 0;
+  return buildTimeline(ranges).map((it) => { const q = { kind: it.kind, ins: it.ins || null, start: it.start, end: it.end, dur: it.dur, offset: off }; off += it.dur; return q; });
+}
+function editTotal() { const q = editQueue(); return q.length ? q[q.length - 1].offset + q[q.length - 1].dur : 0; }
+function currentEditPos() {
+  if (!playAll) return editPos;
+  const p = playAll.queue[playAll.idx];
+  if (!p) return playAll.total;
+  let inner = 0;
+  if (p.kind === "range") inner = (els.srcVideo.currentTime || 0) - p.start;
+  else if (p.kind === "video" && p.ins && p.ins.el) inner = p.ins.el.currentTime || 0;
+  else if (p.kind === "image") inner = (playAll.pieceInner || 0) + (Date.now() - (playAll.pieceStartedAt || Date.now())) / 1000;
+  return p.offset + Math.max(0, Math.min(p.dur, inner));
+}
+function fmtShort(sec) { sec = Math.max(0, sec || 0); const m = Math.floor(sec / 60), ss = Math.floor(sec % 60); return m + ":" + String(ss).padStart(2, "0"); }
+function showEditTime(pos, total) { const t = $("editTime"); if (t) t.textContent = fmtShort(pos) + " / " + fmtShort(total); }
+function updEditSeek() {
+  const es = $("editSeek");
+  if (!es || editSeeking) return;
+  const total = playAll ? playAll.total : editTotal();
+  const pos = currentEditPos();
+  es.value = total > 0 ? String(Math.round(pos / total * 1000)) : "0";
+  showEditTime(pos, total);
+}
+function toggleEditPlay() {
+  if (playAll) { editPos = currentEditPos(); stopPlayAll(true); updEditSeek(); return; }
+  const total = editTotal();
+  if (editPos >= total - 0.3) editPos = 0;
+  startPlayAll(editPos);
+}
+function editSeekTo(pos) {
+  const total = playAll ? playAll.total : editTotal();
+  pos = Math.max(0, Math.min(total, pos || 0));
+  if (playAll) { stopPlayAll(true); editPos = pos; startPlayAll(pos); }
+  else {
+    editPos = pos;
+    // 止めている時は、その位置の映像を見せる
+    const q = editQueue();
+    const p = q.find((x) => pos < x.offset + x.dur) || q[q.length - 1];
+    if (p && p.kind === "range") { try { els.srcVideo.currentTime = p.start + (pos - p.offset); } catch (e) {} }
+  }
+  updEditSeek();
+}
 function playAllAdvance() {
   if (!playAll || playAll.advancing) return;
   playAll.advancing = true;
   playAll.idx++;
+  playAll.pieceInner = 0;
   playAllPiece();
 }
 function playAllPiece() {
   if (!playAll) return;
   playAll.advancing = false;
   const p = playAll.queue[playAll.idx];
-  if (!p) { stopPlayAll(true); return; }
+  if (!p) { editPos = 0; stopPlayAll(true); updEditSeek(); return; }
+  const inner = playAll.pieceInner || 0;
+  playAll.pieceStartedAt = Date.now();
   if (els.playAllMsg) els.playAllMsg.textContent = "全体プレビュー中（" + (playAll.idx + 1) + "／" + playAll.queue.length + "）";
   playAll.curEl = null;
   if (p.kind === "image") {
     try { els.srcVideo.pause(); } catch (e) {}
-    playAll.timer = setTimeout(playAllAdvance, p.dur * 1000);
+    playAll.timer = setTimeout(playAllAdvance, Math.max(0, p.dur - inner) * 1000);
   } else if (p.kind === "video") {
     const el = p.ins.el;
     if (!el) { playAllAdvance(); return; }
     playAll.curEl = el;
-    try { el.currentTime = 0; } catch (e) {}
+    try { el.currentTime = inner; } catch (e) {}
     el.muted = state.previewMuted;
     el.play().catch(() => {});
   } else {
-    try { els.srcVideo.currentTime = p.start; } catch (e) {}
+    try { els.srcVideo.currentTime = p.start + inner; } catch (e) {}
     els.srcVideo.muted = state.previewMuted;
     els.srcVideo.play().catch(() => {});
   }
   updStickPlayBtn();
 }
-function startPlayAll() {
+function startPlayAll(fromSec) {
   if (playAll) { stopPlayAll(true); return; }
   if (!state.file || !state.ranges.length) return;
+  if (typeof fromSec !== "number" || !isFinite(fromSec)) fromSec = 0;
   const ranges = state.ranges.map((r) => ({ start: r.start, end: r.end })).sort((a, b) => a.start - b.start);
   const items = buildTimeline(ranges);
   if (!items.length) return;
@@ -2485,7 +2598,10 @@ function startPlayAll() {
     off += it.dur;
     return q;
   });
-  playAll = { queue, idx: 0, total: off, timer: null, tick: null, advancing: false, runId: Date.now(), bgmSrc: null, ctx: null, curEl: null, masterGain: null };
+  // 途中から始める時は、その位置を含む部分から
+  let startIdx = queue.findIndex((q) => fromSec < q.offset + q.dur);
+  if (startIdx < 0) { startIdx = 0; fromSec = 0; }
+  playAll = { queue, idx: startIdx, total: off, timer: null, tick: null, advancing: false, runId: Date.now(), bgmSrc: null, ctx: null, curEl: null, masterGain: null, pieceInner: Math.max(0, fromSec - queue[startIdx].offset), startFrom: fromSec };
   stopBgmPreview();
   if (state.bgmId && state.bgmId !== "none") {
     const track = BGM_TRACKS.find((t) => t.id === state.bgmId);
@@ -2507,7 +2623,7 @@ function startPlayAll() {
           master.gain.value = state.previewMuted ? 0 : 1;
           src.connect(g); g.connect(master); master.connect(playAll.ctx.destination);
           playAll.masterGain = master;
-          src.start();
+          src.start(0, buf.duration > 0 ? (playAll.startFrom || 0) % buf.duration : 0);
           playAll.bgmSrc = src;
         } catch (e) {}
       }).catch(() => {});
@@ -2526,11 +2642,12 @@ function startPlayAll() {
       if (el && (el.ended || (el.duration && el.currentTime >= el.duration - 0.05))) playAllAdvance();
     }
     updStickSeek();
+    updEditSeek();
   }, 250);
   playAllPiece();
   pvLoop(playAll.runId);
 }
-if (els.playAllBtn) els.playAllBtn.addEventListener("click", startPlayAll);
+if (els.playAllBtn) els.playAllBtn.addEventListener("click", () => { if (playAll) { editPos = currentEditPos(); stopPlayAll(true); } else startPlayAll(0); });
 
 const BGM_TRACKS = [
   { id: "daily", name: "デイリー・プレリュード", file: "bgm-daily" },
@@ -2580,7 +2697,7 @@ async function getBgmPcm(track) {
   return bgmCache[track.id];
 }
 let bgmCtx = null, bgmSrc = null, bgmPlayingId = null, bgmGainNode = null;
-const BGM_GAIN = { low: 0.10, mid: 0.16, high: 0.24 };
+const BGM_GAIN = { low: 0.06, mid: 0.10, high: 0.16 };
 function updBgmVolBtns() {
   if (!els.bgmVolLowBtn) return;
   els.bgmVolLowBtn.classList.toggle("sel", state.bgmVol === "low");
