@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache">
-<title>みっちーClip工房（イージー試し版 v2）</title>
+<title>みっちーClip工房（イージー試し版 v3）</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#3b2163">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
@@ -188,7 +188,7 @@
 <body>
 <header>
   <h1>🎬 みっちーClip工房（イージー試し版）</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v2）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v3）</p>
 </header>
 
 <div class="wrap">
@@ -238,7 +238,7 @@
       <button type="button" id="restoreBtn">復元する</button>
       <button type="button" id="discardSaveBtn" class="mini danger">保存を消す</button>
     </div>
-    <p class="hint">復元したら、ステップ1で同じ動画を選び直してください。範囲・字幕・設定がそのまま使えます。（ファイルから挿入した素材だけは保存されません）</p>
+    <p class="hint">復元すると、保存しておいた動画も一緒に表示されます。範囲・字幕・設定がそのまま使えます。（ファイルから挿入した素材だけは保存されません）</p>
   </section>
   <div class="layout">
     <div class="col-preview">
@@ -279,6 +279,7 @@
           <img id="srcThumb" class="item-thumb" alt="">
           <span id="srcThumbName" style="font-weight:700; font-size:14px;"></span>
         </div>
+        <p class="hint" id="savedVideoNote" style="display:none"></p>
         <button type="button" class="mini danger" id="deleteVideoBtn" style="display:none; margin-top:10px;">選択した動画を消す</button>
       </section>
 
@@ -423,6 +424,7 @@ const els = {
   bgmList: $("bgmList"), bgmNow: $("bgmNow"), bgmDetails: $("bgmDetails"), bgmVolLowBtn: $("bgmVolLowBtn"), bgmVolMidBtn: $("bgmVolMidBtn"), bgmVolHighBtn: $("bgmVolHighBtn"),
   dlConfirm: $("dlConfirm"), dlYesBtn: $("dlYesBtn"), dlNoBtn: $("dlNoBtn"), delConfirm: $("delConfirm"), delYesBtn: $("delYesBtn"), delNoBtn: $("delNoBtn"),
   deleteVideoBtn: $("deleteVideoBtn"), srcThumbRow: $("srcThumbRow"), srcThumb: $("srcThumb"), srcThumbName: $("srcThumbName"),
+  savedVideoNote: $("savedVideoNote"),
 };
 const state = {
   file: null, url: null, ranges: [], segments: [], inserts: [],
@@ -589,16 +591,49 @@ async function decodeAudioTo16kMono(file) {
   } finally { ctx.close(); }
 }
 
-els.fileInput.addEventListener("change", async () => {
-  const f = els.fileInput.files && els.fileInput.files[0];
-  if (!f) return;
+/* ---------- 元の動画ファイルの保存（IndexedDB：端末の中だけ・イージー専用） ---------- */
+function showSavedVideoNote(ok) {
+  if (!els.savedVideoNote) return;
+  if (ok) {
+    const mb = state.file && state.file.size ? (state.file.size / 1024 / 1024).toFixed(1) : "";
+    els.savedVideoNote.textContent = "動画はこの端末の中に保存されています" + (mb ? "（" + mb + " MB）" : "") + "。次回開いても、映像ごと続きから使えます。";
+  } else {
+    els.savedVideoNote.textContent = "動画の保存ができませんでした（端末の空き容量が足りない可能性があります）。このまま作業はできますが、開き直したときに動画は表示されません。";
+  }
+  els.savedVideoNote.style.display = "block";
+}
+async function persistMainVideo() {
+  if (!state.file) return;
+  try {
+    if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
+    await idbPut("mainVideo", { name: state.file.name || "保存した動画", blob: state.file, type: state.file.type || "" });
+    showSavedVideoNote(true);
+  } catch (e) {
+    showSavedVideoNote(false);
+  }
+}
+async function loadStoredMainVideo() {
+  let rec = null;
+  try { rec = await idbGet("mainVideo"); } catch (e) {}
+  if (!rec || !rec.blob) return null;
+  let bf = rec.blob;
+  try { bf = new File([rec.blob], rec.name || "保存した動画", { type: rec.type || rec.blob.type || "video/mp4" }); } catch (e) {}
+  return bf;
+}
+
+/* ---------- 動画の読み込み（選択・復元で共通） ---------- */
+async function setupVideoFile(f, opts) {
+  opts = opts || {};
+  const preserve = !!opts.preserve;
   if (state.url) URL.revokeObjectURL(state.url);
   state.file = f;
-  state.inserts.forEach((ins) => {
-    try { URL.revokeObjectURL(ins.url); } catch (e) {}
-    if (ins.el && ins.el.parentNode) ins.el.parentNode.removeChild(ins.el);
-  });
-  state.inserts = [];
+  if (!preserve) {
+    state.inserts.forEach((ins) => {
+      try { URL.revokeObjectURL(ins.url); } catch (e) {}
+      if (ins.el && ins.el.parentNode) ins.el.parentNode.removeChild(ins.el);
+    });
+    state.inserts = [];
+  }
   // 選んだファイルをその場で読み込み直してアプリ側のデータとして保持する。
   // 端末から直接渡されたファイルは、Androidでは「外部データ」扱いで映像の取り込みを拒否されることがあるため
   try {
@@ -607,22 +642,23 @@ els.fileInput.addEventListener("change", async () => {
   } catch (e) {
     state.url = URL.createObjectURL(f);
   }
-  state.ranges = [];
-  state.segments = [];
-  els.rangeStart.value = ""; els.rangeEnd.value = "";
+  if (!preserve) {
+    state.ranges = [];
+    state.segments = [];
+    els.rangeStart.value = ""; els.rangeEnd.value = "";
+    els.segList.innerHTML = "";
+    els.resultCard.style.display = "none";
+  }
   els.srcVideo.src = state.url;
   els.exportVideo.src = state.url;
   try { els.exportVideo.load(); } catch (e) {}
-  els.fileName.textContent = "選択中：" + f.name;
-  if (els.srcThumbName) els.srcThumbName.textContent = f.name;
+  els.fileName.textContent = "選択中：" + (f.name || "保存した動画");
+  if (els.srcThumbName) els.srcThumbName.textContent = f.name || "保存した動画";
   if (els.srcThumbRow) els.srcThumbRow.style.display = "none";
   captureSrcThumb();
   if (els.deleteVideoBtn) els.deleteVideoBtn.style.display = "";
   els.addRangeBtn.disabled = false;
-  els.segList.innerHTML = "";
-
-  els.resultCard.style.display = "none";
-  setStatus(els.rangeStatus, "プレビューを再生して、範囲を指定してください。");
+  setStatus(els.rangeStatus, preserve ? "保存していた動画を表示しました。" : "プレビューを再生して、範囲を指定してください。");
   setStatus(els.asrStatus, "音声を準備しています…");
   renderRanges();
   renderSegList();
@@ -637,6 +673,19 @@ els.fileInput.addEventListener("change", async () => {
   state.audioPromise.catch(() => {
     setStatus(els.asrStatus, "音声の読み込みに失敗しました。もう一度、動画を選び直してみてください。", "warn");
   });
+  if (!opts.skipPersist) persistMainVideo();
+}
+
+els.fileInput.addEventListener("change", async () => {
+  const f = els.fileInput.files && els.fileInput.files[0];
+  if (!f) return;
+  // 復元した作業と同じ動画を選び直したときは、範囲・字幕を消さない
+  const saved = loadSave();
+  const sameAsCurrent = !!(state.file && state.file.name && f.name && state.file.name === f.name);
+  const matchesRestoredWork = !state.file && !!saved && saved.fileName === f.name && (state.ranges.length > 0 || state.segments.length > 0);
+  const preserve = sameAsCurrent || matchesRestoredWork;
+  await setupVideoFile(f, { preserve });
+  if (preserve) setStatus(els.rangeStatus, "同じ動画を選び直しました。範囲・字幕はそのまま残っています。", "ok");
 });
 
 /* ---------- 2. 切り抜き範囲（複数） ---------- */
@@ -2345,6 +2394,8 @@ async function doDeleteSavedVideo() {
   stopPlayAll();
   stopBgmPreview();
   try { await idbDel("resultVideo"); } catch (e) {}
+  try { await idbDel("mainVideo"); } catch (e) {}
+  if (els.savedVideoNote) els.savedVideoNote.style.display = "none";
   state.inserts.forEach((ins) => {
     try { URL.revokeObjectURL(ins.url); } catch (e) {}
     if (ins.el && ins.el.parentNode) ins.el.parentNode.removeChild(ins.el);
@@ -2421,6 +2472,11 @@ function loadSave() {
 async function restoreSave() {
   const d = loadSave();
   if (!d) return;
+  // 保存しておいた動画本体を先に読み戻す（範囲・字幕はこの後に重ねて戻す）
+  if (!state.file) {
+    const bf = await loadStoredMainVideo();
+    if (bf) await setupVideoFile(bf, { preserve: true, skipPersist: true });
+  }
   state.ranges = (d.ranges || []).filter((r) => r && r.end > r.start);
   state.segments = (d.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
   state.bgMode = d.bgMode || "blur";
@@ -2447,22 +2503,33 @@ async function restoreSave() {
   renderInserts();
   updateActionButtons();
   els.restoreBar.style.display = "none";
-  setStatus(els.rangeStatus, "保存していた作業を復元しました。同じ動画（" + (d.fileName || "") + "）を選んでください。", "ok");
+  if (state.file) {
+    setStatus(els.rangeStatus, "保存していた作業を復元しました。動画も一緒に表示しています。", "ok");
+  } else {
+    setStatus(els.rangeStatus, "保存していた作業を復元しました。同じ動画（" + (d.fileName || "") + "）を選んでください。", "ok");
+  }
 }
 els.restoreBtn.addEventListener("click", () => { restoreSave(); });
 els.discardSaveBtn.addEventListener("click", () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
 });
-(function initRestoreBar() {
+(async function initRestore() {
   const d = loadSave();
-  if (d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid"))) {
+  const hasWork = d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid"));
+  // 保存しておいた動画本体があれば、開いた時点で映像ごと戻す
+  const bf = await loadStoredMainVideo();
+  if (bf) {
+    await setupVideoFile(bf, { preserve: true, skipPersist: true });
+    showSavedVideoNote(true);
+  }
+  if (hasWork) {
     const when = d.savedAt ? new Date(d.savedAt) : null;
     els.restoreInfo.textContent = "動画：" + (d.fileName || "不明") + "／範囲 " + (d.ranges ? d.ranges.length : 0) + " か所・字幕 " + (d.segments ? d.segments.length : 0) + " 件" + (when ? "／" + when.toLocaleString("ja-JP") + " 保存" : "");
     els.restoreBar.style.display = "block";
   }
+  await restoreResultVideo();
 })();
-(async () => { await restoreResultVideo(); })();
 
 /* ---------- アプリとして使う（PWA） ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
