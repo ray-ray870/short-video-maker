@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache">
-<title>みっちーClip工房（イージー試し版 v1）</title>
+<title>みっちーClip工房（イージー試し版 v2）</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#3b2163">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
@@ -170,13 +170,25 @@
   #stickSeekWrap{ order:3; flex:1 1 100%; }
   #stickSeek{ width:100%; height:30px; accent-color:#FFD54F; margin:0; }
   .item-thumb{ width:46px; height:46px; object-fit:cover; border-radius:9px; flex:none; background:#e5dcf5; }
+  .now-range{
+    background:var(--accent); color:#fff; border-radius:12px; padding:12px 14px; margin-top:12px;
+    font-size:19px; font-weight:800; line-height:1.4; text-align:center;
+  }
+  .draft-range{
+    display:none; margin-top:8px; background:#fff3b0; border:2px dashed #e0a800; color:#6b5200;
+    border-radius:12px; padding:8px 12px; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums;
+  }
+  .range-badge{
+    display:inline-block; background:var(--accent); color:#fff; border-radius:999px;
+    padding:2px 12px; font-size:15px; font-weight:800; margin-right:8px; vertical-align:1px;
+  }
   #pvCanvas{ position:absolute; inset:0; width:100%; height:100%; display:none; z-index:2; }
 </style>
 </head>
 <body>
 <header>
   <h1>🎬 みっちーClip工房（イージー試し版）</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v1）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（イージー試し版 v2）</p>
 </header>
 
 <div class="wrap">
@@ -273,6 +285,8 @@
       <section class="card s2">
         <h2><span class="step">2</span>切り抜き範囲を決める（何か所でもOK）</h2>
         <p class="hint">プレビューを再生して、使いたい場面の「ここから」「ここまで」を押してください。数字で直接直すこともできます。1か所だけでも大丈夫です。</p>
+        <div class="now-range" id="nowRangeText">今は 範囲1 を作っています</div>
+        <div class="draft-range" id="draftRange"></div>
         <div class="row" style="margin-top:10px;">
           <button type="button" class="secondary" id="markStartBtn">⏱ ここから</button>
           <button type="button" class="secondary" id="markEndBtn">ここまで ⏱</button>
@@ -280,11 +294,11 @@
         <div class="row">
           <div>
             <label for="rangeStart">開始（秒）</label>
-            <input type="number" id="rangeStart" value="0" min="0" step="0.1" inputmode="decimal">
+            <input type="number" id="rangeStart" value="" placeholder="ここからを押してね" min="0" step="0.1" inputmode="decimal">
           </div>
           <div>
             <label for="rangeEnd">終了（秒）</label>
-            <input type="number" id="rangeEnd" value="0" min="0" step="0.1" inputmode="decimal">
+            <input type="number" id="rangeEnd" value="" placeholder="ここまでを押してね" min="0" step="0.1" inputmode="decimal">
           </div>
         </div>
         <button id="addRangeBtn" style="margin-top:14px;" disabled>＋ この範囲を追加する</button>
@@ -393,6 +407,7 @@ const els = {
   markStartBtn: $("markStartBtn"), markEndBtn: $("markEndBtn"),
   rangeStart: $("rangeStart"), rangeEnd: $("rangeEnd"), addRangeBtn: $("addRangeBtn"),
   rangeStatus: $("rangeStatus"), rangeList: $("rangeList"), rangeTotal: $("rangeTotal"),
+  nowRangeText: $("nowRangeText"), draftRange: $("draftRange"),
   transcribeBtn: $("transcribeBtn"), asrProgress: $("asrProgress"), asrStatus: $("asrStatus"), modelSelect: $("modelSelect"),
   segList: $("segList"),
   exportBtn: $("exportBtn"), exportStatus: $("exportStatus"), exportProgress: $("exportProgress"), exportLog: $("exportLog"),
@@ -594,6 +609,7 @@ els.fileInput.addEventListener("change", async () => {
   }
   state.ranges = [];
   state.segments = [];
+  els.rangeStart.value = ""; els.rangeEnd.value = "";
   els.srcVideo.src = state.url;
   els.exportVideo.src = state.url;
   try { els.exportVideo.load(); } catch (e) {}
@@ -624,12 +640,39 @@ els.fileInput.addEventListener("change", async () => {
 });
 
 /* ---------- 2. 切り抜き範囲（複数） ---------- */
+function updateNowRange() {
+  if (!els.nowRangeText) return;
+  const n = state.ranges.length + 1;
+  els.nowRangeText.textContent = "今は 範囲" + n + " を作っています";
+  els.addRangeBtn.textContent = "＋ 範囲" + n + " を追加する";
+  const a = parseFloat(els.rangeStart.value), b = parseFloat(els.rangeEnd.value);
+  const hasA = !isNaN(a), hasB = !isNaN(b);
+  if (!els.draftRange) return;
+  if (hasA && hasB) {
+    const s = Math.min(a, b), e = Math.max(a, b);
+    els.draftRange.style.display = "block";
+    els.draftRange.textContent = "作りかけ：範囲" + n + "　" + fmt(s) + " 〜 " + fmt(e) + "（" + (e - s).toFixed(1) + "秒）";
+  } else if (hasA) {
+    els.draftRange.style.display = "block";
+    els.draftRange.textContent = "作りかけ：範囲" + n + "　開始 " + fmt(a) + " まで決まりました。終わりの場面で「ここまで」を押してください。";
+  } else if (hasB) {
+    els.draftRange.style.display = "block";
+    els.draftRange.textContent = "作りかけ：範囲" + n + "　終了 " + fmt(b) + " まで決まりました。始まりの場面で「ここから」を押してください。";
+  } else {
+    els.draftRange.style.display = "none";
+    els.draftRange.textContent = "";
+  }
+}
+els.rangeStart.addEventListener("input", updateNowRange);
+els.rangeEnd.addEventListener("input", updateNowRange);
 els.markStartBtn.addEventListener("click", () => {
   els.rangeStart.value = els.srcVideo.currentTime.toFixed(1);
+  updateNowRange();
   setStatus(els.rangeStatus, "開始を " + fmt(els.srcVideo.currentTime) + " にしました。終わりの場面で「ここまで」を押してください。");
 });
 els.markEndBtn.addEventListener("click", () => {
   els.rangeEnd.value = els.srcVideo.currentTime.toFixed(1);
+  updateNowRange();
   setStatus(els.rangeStatus, "終了を " + fmt(els.srcVideo.currentTime) + " にしました。「この範囲を追加する」を押してください。");
 });
 els.addRangeBtn.addEventListener("click", () => {
@@ -647,6 +690,8 @@ els.addRangeBtn.addEventListener("click", () => {
   }
   state.ranges.push({ start, end });
   state.ranges.sort((x, y) => x.start - y.start);
+  els.rangeStart.value = "";
+  els.rangeEnd.value = "";
   setStatus(els.rangeStatus, "範囲を追加しました：" + fmt(start) + " 〜 " + fmt(end), "ok");
   renderRanges();
   updateActionButtons();
@@ -659,7 +704,11 @@ function renderRanges() {
     const info = document.createElement("div");
     info.className = "info";
     const main = document.createElement("div");
-    main.textContent = "範囲" + (idx + 1) + "：" + fmt(r.start) + " 〜 " + fmt(r.end);
+    const badge = document.createElement("span");
+    badge.className = "range-badge";
+    badge.textContent = "範囲" + (idx + 1);
+    main.appendChild(badge);
+    main.appendChild(document.createTextNode(fmt(r.start) + " 〜 " + fmt(r.end)));
     const dur = document.createElement("div");
     dur.className = "dur"; dur.textContent = (r.end - r.start).toFixed(1) + " 秒";
     info.appendChild(main); info.appendChild(dur);
@@ -673,6 +722,7 @@ function renderRanges() {
     div.appendChild(info); div.appendChild(del);
     els.rangeList.appendChild(div);
   });
+  updateNowRange();
   els.rangeTotal.textContent = state.ranges.length
     ? "合計 " + state.ranges.length + " か所・" + totalRangeSec().toFixed(1) + " 秒のショートになります。"
     : "";
@@ -2302,6 +2352,7 @@ async function doDeleteSavedVideo() {
   state.inserts = [];
   state.file = null; state.url = null;
   state.ranges = []; state.segments = [];
+  els.rangeStart.value = ""; els.rangeEnd.value = "";
   state.audioData = null; state.audioPromise = null;
   els.srcVideo.removeAttribute("src"); try { els.srcVideo.load(); } catch (e) {}
   els.exportVideo.removeAttribute("src"); try { els.exportVideo.load(); } catch (e) {}
