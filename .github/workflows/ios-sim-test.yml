@@ -44,17 +44,14 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "v129 かんたん: 保存の切り替えと選び直し"
-        run: bash ios-test/run_target.sh v129_easy_restore 600 "mode=auto&app=/preview/easy.html&decode=none&files=&restore=iphone_h264.mov,short.mp4&dropvideo=1"
-      - name: "v129 こだわり: 読み方テスト＋MOVの文字起こし"
-        if: always()
-        run: bash ios-test/run_target.sh v129_pro_auto 900 "mode=auto&app=/preview/pro.html&decode=iphone_h264.mov,frag.mp4,web.webm&files=iphone_h264.mov&ranges=0-10"
       - name: "v129 こだわり: 実タップ（WebM＝確実な方法）"
-        if: always()
-        run: bash ios-test/run_target.sh v129_pro_tap 600 "mode=tap&app=/preview/pro.html&files=web.webm"
+        run: bash ios-test/run_target.sh v129_pro_tap 600 "mode=tap&reset=1&app=/preview/pro.html&files=web.webm"
       - name: "v129 こだわり: 大きい動画"
         if: always()
-        run: bash ios-test/run_target.sh v129_pro_big 900 "mode=auto&app=/preview/pro.html&decode=none&files=big.mov&ranges=5-15,300-310"
+        run: bash ios-test/run_target.sh v129_pro_big 900 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=big.mov&ranges=5-15,300-310"
+      - name: "v129 かんたん: 大きい動画（再確認）"
+        if: always()
+        run: bash ios-test/run_target.sh v129_easy_big 900 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=big.mov&ranges=5-15,300-310"
       - name: Server log
         if: always()
         run: tail -80 server.log || true

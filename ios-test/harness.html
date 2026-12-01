@@ -86,6 +86,12 @@
     const flowFiles = P.has("files") ? P.get("files").split(",").filter(Boolean) : (target === "prod" ? ["iphone_h264.mov"] : ["iphone_h264.mov", "web.webm"]);
     for (const name of flowFiles) {
       W = await loadApp();
+      if (P.get("reset") === "1") {
+        // 前のテストの保存（素材・作業）を消してから始める
+        try { W.localStorage.clear(); } catch (e) {}
+        try { await W.eval("Promise.all(['items','mainVideo','resultVideo','narrAudio'].map((k) => idbDel(k).catch(() => {})))"); } catch (e) {}
+        W = await loadApp();
+      }
       const D = W.document, $ = (id) => D.getElementById(id);
       const fl = { file: name, timeline: [] };
       out.flows.push(fl);
