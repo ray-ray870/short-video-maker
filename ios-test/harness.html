@@ -199,9 +199,10 @@
           let count = 0;
           W[name] = function () {
             const n = ++count;
-            const show = n <= 3 || n % 50 === 0;
+            const show = (/seek/.test(name) ? n <= 60 : n <= 3) || n % 50 === 0;
             const argText = Array.from(arguments).map((a) => typeof a === "number" ? a.toFixed(2) : (typeof a === "string" ? a : (a && a.tagName) || typeof a)).join(",");
-            if (show) tnote(name + "#" + n + "(" + argText + ") 開始");
+            const rs = (arguments[0] && arguments[0].tagName === "VIDEO") ? " rs=" + arguments[0].readyState + " ct=" + arguments[0].currentTime.toFixed(2) + (arguments[0].paused ? " 停止中" : " 再生中") : "";
+            if (show) tnote(name + "#" + n + "(" + argText + ")" + rs + " 開始");
             let r;
             try { r = orig.apply(this, arguments); } catch (e) { tnote(name + "#" + n + " 例外 " + e.message); throw e; }
             if (r && typeof r.then === "function") {
