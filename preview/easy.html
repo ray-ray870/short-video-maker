@@ -268,6 +268,15 @@
       <p class="hint">「スタート」を押すと、保存データを使わずに、まっさらな状態から始められます。いらない保存データは、先に上の「削除」ボタンで消してください。</p>
     </div>
   </section>
+  <section class="card" id="saveCtlBar" style="display:none">
+    <h2>💾 保存データ</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="restoreBtn2">↩ 復元する</button>
+      <button type="button" id="discardSaveBtn2" class="mini danger">保存を消す</button>
+      <button type="button" id="deleteVideoBtn2" class="mini danger">動画を消す</button>
+    </div>
+    <p class="hint">「復元する」は、保存しておいた状態（範囲・字幕・設定）に戻します。今の作業は置き換わります。「保存を消す」は、保存しておいた作業データだけを消します（今の画面の作業はそのまま）。「動画を消す」は、読み込んだ動画と作業を全部消して、最初の状態に戻します。</p>
+  </section>
   <div class="layout">
     <div class="col-preview">
       <section class="card" id="previewCard">
@@ -460,6 +469,7 @@ const els = {
   mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"),
   restoreBar: $("restoreBar"), restoreInfo: $("restoreInfo"), restoreBtn: $("restoreBtn"), discardSaveBtn: $("discardSaveBtn"),
   savedWorkRow: $("savedWorkRow"), savedResultRow: $("savedResultRow"), savedResultInfo: $("savedResultInfo"), delResultTopBtn: $("delResultTopBtn"), startFreshBtn: $("startFreshBtn"), delResultBtn: $("delResultBtn"),
+  saveCtlBar: $("saveCtlBar"), restoreBtn2: $("restoreBtn2"), discardSaveBtn2: $("discardSaveBtn2"), deleteVideoBtn2: $("deleteVideoBtn2"),
   installCard: $("installCard"), installBtn: $("installBtn"), installHint: $("installHint"),
   exportVideo: $("exportVideo"),
   previewCard: $("previewCard"), pvCanvas: $("pvCanvas"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"),
@@ -624,6 +634,7 @@ function updateActionButtons() {
   els.exportBtn.disabled = !(state.file && hasRanges);
   if (els.playAllBtn) els.playAllBtn.style.display = (state.file && hasRanges) ? "block" : "none";
   if (els.deleteVideoBtn) els.deleteVideoBtn.style.display = state.file ? "" : "none";
+  try { refreshSaveCtl(); } catch (e) {}
 }
 
 /* ---------- 1. ファイル選択 ---------- */
@@ -3697,6 +3708,19 @@ async function refreshSavedBar() {
   }
   els.restoreBar.style.display = (hasWork || hasMain || hasResult) ? "block" : "none";
 }
+/* ---------- 「保存データ」バー（復元する／保存を消す／動画を消す）の表示管理 ---------- */
+function hasSavedWork() {
+  const d = loadSave();
+  return !!(d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid")));
+}
+function refreshSaveCtl() {
+  if (!els.saveCtlBar) return;
+  const has = hasSavedWork();
+  els.restoreBtn2.style.display = has ? "" : "none";
+  els.discardSaveBtn2.style.display = has ? "" : "none";
+  els.deleteVideoBtn2.style.display = state.file ? "" : "none";
+  els.saveCtlBar.style.display = (has || state.file) ? "block" : "none";
+}
 els.delYesBtn.addEventListener("click", async () => { els.delConfirm.style.display = "none"; await doDeleteSavedVideo(); });
 els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "none"; });
 els.deleteVideoBtn.addEventListener("click", () => { els.delConfirm.style.display = "flex"; });
@@ -3727,6 +3751,7 @@ function saveState(immediate) {
         matInserts: (state.inserts || []).filter((i) => i.fromBox).map((i) => ({ name: i.name, src: i.url, kind: i.kind, dur: i.dur, pos: i.pos })),
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      try { refreshSaveCtl(); } catch (e) {}
     } catch (e) {}
   };
   if (immediate === true) run(); else saveTimer = setTimeout(run, 400);
@@ -3783,12 +3808,25 @@ async function restoreSave() {
   }
 }
 els.restoreBtn.addEventListener("click", () => { restoreSave(); });
-els.discardSaveBtn.addEventListener("click", async () => {
-  if (!window.confirm("作業データ（範囲・字幕・設定と、保存した元の動画）を削除しますか？\n（完成動画は残ります）")) return;
-  await resetWorkAndResult({ delMain: true, delSave: true });
-  setStatus(els.rangeStatus, "作業データを消しました。新しい動画を選んでください。", "ok");
+/* 保存した作業データだけを消す（トップのバーと「保存データ」バーの共通処理。今の画面の作業と完成動画は残る） */
+async function discardSavedWork() {
+  if (!window.confirm("保存した作業データ（範囲・字幕・設定と、保存した元の動画）を削除しますか？\n（完成動画と、今の画面の作業は残ります）")) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try { await idbDel("mainVideo"); } catch (e) {}
+  if (els.savedVideoNote) els.savedVideoNote.style.display = "none";
   await refreshSavedBar();
+  refreshSaveCtl();
+  setStatus(els.rangeStatus, "保存した作業データを消しました。", "ok");
+}
+els.discardSaveBtn.addEventListener("click", () => { discardSavedWork(); });
+els.discardSaveBtn2.addEventListener("click", () => { discardSavedWork(); });
+els.restoreBtn2.addEventListener("click", () => {
+  if (((state.ranges && state.ranges.length) || (state.segments && state.segments.length)) &&
+      !window.confirm("今の作業は、保存しておいた状態に置き換わります。復元しますか？")) return;
+  restoreSave();
+  refreshSaveCtl();
 });
+els.deleteVideoBtn2.addEventListener("click", () => { els.delConfirm.style.display = "flex"; });
 els.delResultTopBtn.addEventListener("click", () => { deleteSavedResult(); });
 els.delResultBtn.addEventListener("click", () => { deleteSavedResult(); });
 els.startFreshBtn.addEventListener("click", async () => {
@@ -3807,6 +3845,7 @@ els.startFreshBtn.addEventListener("click", async () => {
   }
   await restoreResultVideo();
   await refreshSavedBar();
+  refreshSaveCtl();
 })();
 
 /* ---------- アプリとして使う（PWA） ---------- */

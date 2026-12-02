@@ -235,7 +235,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v139・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v140・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -250,6 +250,15 @@
     </div>
     <p class="hint">復元したら、ステップ1で同じ動画を選び直してください。範囲・字幕・設定がそのまま使えます。（動画が端末に保存されている場合は、開いたときに自動で復元されます）</p>
   </section>
+  <section class="card" id="saveCtlBar" style="display:none">
+    <h2>💾 保存データ</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="restoreBtn2">↩ 復元する</button>
+      <button type="button" id="discardSaveBtn2" class="mini danger">保存を消す</button>
+      <button type="button" id="deleteVideoBtn2" class="mini danger">動画を消す</button>
+    </div>
+    <p class="hint">「復元する」は、保存しておいた状態（範囲・字幕・設定）に戻します。今の作業は置き換わります。「保存を消す」は、保存しておいた作業データだけを消します（今の画面の作業はそのまま）。「動画を消す」は、読み込んだ動画と作業を全部消して、最初の状態に戻します。</p>
+  </section>
   <div class="layout">
     <div class="col-preview">
       <section class="card" id="resultCard" style="display:none;">
@@ -261,6 +270,7 @@
         <a class="download" id="downloadLink" href="#" download="short-video.mp4">⬇ ダウンロードする</a>
         <a class="download" id="srtLink" href="#" download="subtitles.srt" style="display:none; background:#2f2f38;">⬇ 字幕ファイル（.srt）をダウンロード</a>
         <p class="hint">完成した動画はこの端末の中に保存されます。画面を閉じても、次に開いたときにプレビューとダウンロードボタンが残るので、何度でもダウンロードできます。</p>
+        <button type="button" class="mini danger" id="delResultBtn" style="margin-top:10px;">この完成動画を消す</button>
       </section>
     <div class="modal-bg" id="dlConfirm">
       <div class="modal-box">
@@ -509,6 +519,7 @@ const els = {
   resultCard: $("resultCard"), resultVideo: $("resultVideo"),
   mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"), dlConfirm: $("dlConfirm"), dlYesBtn: $("dlYesBtn"), dlNoBtn: $("dlNoBtn"), delConfirm: $("delConfirm"), delYesBtn: $("delYesBtn"), delNoBtn: $("delNoBtn"),
   restoreBar: $("restoreBar"), restoreInfo: $("restoreInfo"), restoreBtn: $("restoreBtn"), discardSaveBtn: $("discardSaveBtn"),
+  saveCtlBar: $("saveCtlBar"), restoreBtn2: $("restoreBtn2"), discardSaveBtn2: $("discardSaveBtn2"), deleteVideoBtn2: $("deleteVideoBtn2"), delResultBtn: $("delResultBtn"),
   installCard: $("installCard"), installBtn: $("installBtn"), installHint: $("installHint"),
   exportVideo: $("exportVideo"),
   modeAsrBtn: $("modeAsrBtn"), modeNarrBtn: $("modeNarrBtn"),
@@ -743,6 +754,7 @@ function updateActionButtons() {
   const anyRange = (state.items || []).some((it) => it.kind === "video" && it.ranges.length > 0);
   const anyPhoto = (state.items || []).some((it) => it.kind === "photo");
   els.exportBtn.disabled = !(state.items.length > 0 && (anyRange || anyPhoto));
+  try { refreshSaveCtl(); } catch (e) {}
 }
 
 /* ---------- 1. ファイル選択 ---------- */
@@ -4711,6 +4723,7 @@ function saveState(immediate) {
         matInserts: (state.inserts || []).filter((i) => i.fromBox).map((i) => ({ name: i.name, src: i.url, kind: i.kind, dur: i.dur, pos: i.pos })),
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      try { refreshSaveCtl(); } catch (e) {}
     } catch (e) {}
   };
   if (immediate === true) run(); else saveTimer = setTimeout(run, 400);
@@ -4811,11 +4824,51 @@ async function restoreSave(withVideo) {
   }
   await restoreNarrAudio();
 }
-els.restoreBtn.addEventListener("click", () => { restoreSave(); });
-els.discardSaveBtn.addEventListener("click", () => {
+/* ---------- 「保存データ」バー（復元する／保存を消す／動画を消す）の表示管理 ---------- */
+function hasSavedWork() {
+  const d = loadSave();
+  return !!(d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.items && d.items.length) || (d.boxes || []).some((b) => (b.text || "").trim()) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid")));
+}
+function refreshSaveCtl() {
+  if (!els.saveCtlBar) return;
+  const has = hasSavedWork();
+  els.restoreBtn2.style.display = has ? "" : "none";
+  els.discardSaveBtn2.style.display = has ? "" : "none";
+  els.deleteVideoBtn2.style.display = (state.items && state.items.length) ? "" : "none";
+  els.saveCtlBar.style.display = (has || (state.items && state.items.length)) ? "block" : "none";
+}
+/* 保存した作業データだけを消す（今の画面の作業と完成動画は残る） */
+async function discardSavedWork() {
+  if (!window.confirm("保存した作業データ（範囲・字幕・設定と、保存した素材）を削除しますか？\n（完成動画と、今の画面の作業は残ります）")) return;
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try { await idbDel("items"); } catch (e) {}
+  try { await idbDel("mainVideo"); } catch (e) {}
+  try { await idbDel("narrAudio"); } catch (e) {}
   els.restoreBar.style.display = "none";
+  refreshSaveCtl();
+  setStatus(els.rangeStatus, "保存した作業データを消しました。", "ok");
+}
+/* 保存した完成動画だけを消す */
+async function deleteSavedResult() {
+  if (!window.confirm("保存した完成動画を削除しますか？\n（ダウンロード済みのファイルは消えません）")) return;
+  try { await idbDel("resultVideo"); } catch (e) {}
+  if (state.resultUrl) { URL.revokeObjectURL(state.resultUrl); state.resultUrl = null; }
+  els.resultVideo.removeAttribute("src"); try { els.resultVideo.load(); } catch (e) {}
+  els.resultCard.style.display = "none";
+  state.resultDownloaded = false;
+  updDownloadBtn();
+}
+els.restoreBtn.addEventListener("click", () => { restoreSave(); });
+els.discardSaveBtn.addEventListener("click", () => { discardSavedWork(); });
+els.discardSaveBtn2.addEventListener("click", () => { discardSavedWork(); });
+els.restoreBtn2.addEventListener("click", () => {
+  const curHasWork = (state.items || []).some((it) => (it.ranges || []).length || (it.segments || []).length) || (state.ranges && state.ranges.length) || (state.segments && state.segments.length);
+  if (curHasWork && !window.confirm("今の作業は、保存しておいた状態に置き換わります。復元しますか？")) return;
+  restoreSave();
+  refreshSaveCtl();
 });
+els.deleteVideoBtn2.addEventListener("click", () => { els.delConfirm.style.display = "flex"; });
+els.delResultBtn.addEventListener("click", () => { deleteSavedResult(); });
 let dlBypass = false;
 function updDownloadBtn() {
   els.downloadLink.textContent = state.resultDownloaded ? "⬇ もう1度ダウンロード" : "⬇ ダウンロードする";
@@ -4886,6 +4939,7 @@ async function restoreResultVideo() {
     }
   }
   await restoreResultVideo();
+  try { refreshSaveCtl(); } catch (e) {}
 })();
 
 /* ---------- アプリとして使う（PWA） ---------- */

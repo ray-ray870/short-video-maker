@@ -59,6 +59,9 @@
     padding:12px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; text-align:left;
   }
   .resume small{ display:block; font-weight:400; color:var(--sub); margin-top:2px; }
+  .resume-row{ display:flex; gap:8px; }
+  .resume-row .open{ flex:1; width:auto; }
+  .resume .del{ width:auto; flex:0 0 auto; text-align:center; border-color:#e8b7b7; background:#fff6f6; color:#b03030; }
   .ver{ font-size:11px; color:var(--sub); margin-top:8px; }
   .a2hs{ position:relative; width:100%; background:#fff; border:2px solid #f0d38a; border-radius:14px;
     padding:12px 36px 12px 12px; font-size:13px; line-height:1.55; color:var(--ink); box-shadow:0 4px 12px rgba(59,33,99,.08); }
@@ -96,16 +99,18 @@
     追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
   </div>
 
-  <div class="ver">プレビュー版 v139</div>
+  <div class="ver">プレビュー版 v140</div>
 </main>
 <script>
 (function () {
   "use strict";
   var MODES = {
     easy: { page: "easy.html", saveKey: "svm-save-easy-v1", name: "かんたん編集",
-            desc: "切り抜き＋字幕＋BGMで、サクッと1本" },
+            desc: "切り抜き＋字幕＋BGMで、サクッと1本",
+            idb: { db: "svm-files-easy", keys: ["mainVideo", "resultVideo"] } },
     pro:  { page: "pro.html",  saveKey: "svm-save-preview-v1", name: "こだわり編集",
-            desc: "複数の素材、ナレーション、BGMまで細かく作れる" }
+            desc: "複数の素材、ナレーション、BGMまで細かく作れる",
+            idb: { db: "svm-files-preview", keys: ["items", "mainVideo", "resultVideo", "narrAudio"] } }
   };
   var PREF_KEY = "svm-top-mode";
   var mode = "easy";
@@ -140,12 +145,32 @@
       return d && typeof d === "object" ? d : null;
     } catch (e) { return null; }
   }
+  // そのモードの保存ファイル（IndexedDB）も一緒に消す
+  function idbDeleteKeys(dbName, keys) {
+    return new Promise(function (resolve) {
+      var rq;
+      try { rq = indexedDB.open(dbName, 1); } catch (e) { resolve(); return; }
+      rq.onsuccess = function () {
+        var db = rq.result;
+        if (!db.objectStoreNames.contains("files")) { try { db.close(); } catch (e) {} resolve(); return; }
+        var tx = db.transaction("files", "readwrite");
+        var store = tx.objectStore("files");
+        keys.forEach(function (key) { try { store.delete(key); } catch (e) {} });
+        tx.oncomplete = function () { try { db.close(); } catch (e) {} resolve(); };
+        tx.onerror = function () { try { db.close(); } catch (e) {} resolve(); };
+      };
+      rq.onerror = function () { resolve(); };
+    });
+  }
   var box = document.getElementById("resumeBox");
   ["easy", "pro"].forEach(function (k) {
     var d = readSave(MODES[k].saveKey);
     if (!d) return;
+    var row = document.createElement("div");
+    row.className = "resume-row";
     var b = document.createElement("button");
     b.type = "button";
+    b.className = "open";
     b.textContent = "📂 前回の続きを開く（" + MODES[k].name + "）";
     var info = [];
     if (d.fileName) info.push(d.fileName);
@@ -155,7 +180,20 @@
       try { localStorage.setItem(PREF_KEY, k); } catch (e) {}
       location.href = new URL(MODES[k].page + "?resume=1", location.href).href;
     });
-    box.appendChild(b);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "del";
+    del.textContent = "削除";
+    del.addEventListener("click", function () {
+      if (!window.confirm("「" + MODES[k].name + "」の保存データを削除しますか？\n（範囲・字幕・保存した動画が消えます）")) return;
+      try { localStorage.removeItem(MODES[k].saveKey); } catch (e) {}
+      idbDeleteKeys(MODES[k].idb.db, MODES[k].idb.keys).then(function () {
+        if (row.parentNode) row.parentNode.removeChild(row);
+      });
+    });
+    row.appendChild(b);
+    row.appendChild(del);
+    box.appendChild(row);
   });
 
   // iPhone・iPadのSafariで開いている時だけ、最初の1回「ホーム画面に追加」の案内を出す
