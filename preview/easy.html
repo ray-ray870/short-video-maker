@@ -200,7 +200,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v139・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v140・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -247,13 +247,26 @@
     <p class="hint" id="installHint">ボタンが出ないときは、ブラウザのメニュー（⋮）から「アプリをインストール」または「ホーム画面に追加」を選んでください。</p>
   </section>
   <section class="card" id="restoreBar" style="display:none">
-    <h2>💾 前回の作業があります</h2>
-    <p class="status" id="restoreInfo"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" id="restoreBtn">復元する</button>
-      <button type="button" id="discardSaveBtn" class="mini danger">保存を消す</button>
+    <h2>💾 保存データがあります</h2>
+    <div id="savedWorkRow">
+      <p class="status" id="restoreInfo"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="restoreBtn">復元する</button>
+        <button type="button" id="discardSaveBtn" class="mini danger">作業データを削除</button>
+      </div>
+      <p class="hint">復元すると、保存しておいた動画も一緒に表示されます。範囲・字幕・設定がそのまま使えます。（ファイルから挿入した素材だけは保存されません）</p>
     </div>
-    <p class="hint">復元すると、保存しておいた動画も一緒に表示されます。範囲・字幕・設定がそのまま使えます。（ファイルから挿入した素材だけは保存されません）</p>
+    <div id="savedResultRow" style="display:none; margin-top:12px;">
+      <p class="status" id="savedResultInfo"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="delResultTopBtn" class="mini danger">完成動画を削除</button>
+      </div>
+      <p class="hint">前に作った完成動画が、この端末の中に保存されています。下の「✅ 完成！」のところからダウンロードもできます。</p>
+    </div>
+    <div style="margin-top:12px;">
+      <button type="button" id="startFreshBtn">▶ スタート（新しくはじめる）</button>
+      <p class="hint">「スタート」を押すと、保存データを使わずに、まっさらな状態から始められます。いらない保存データは、先に上の「削除」ボタンで消してください。</p>
+    </div>
   </section>
   <div class="layout">
     <div class="col-preview">
@@ -281,6 +294,7 @@
         <a class="download" id="downloadLink" href="#" download="short-video.mp4">⬇ ダウンロードする</a>
         <a class="download" id="srtLink" href="#" download="subtitles.srt" style="display:none; background:#2f2f38;">⬇ 字幕ファイル（.srt）をダウンロード</a>
         <p class="hint">完成した動画はこの端末の中に保存されます。画面を閉じても、次に開いたときにプレビューとダウンロードボタンが残るので、何度でもダウンロードできます。</p>
+        <button type="button" class="mini danger" id="delResultBtn" style="margin-top:10px;">この完成動画を消す</button>
       </section>
     </div>
 
@@ -445,6 +459,7 @@ const els = {
   resultCard: $("resultCard"), resultVideo: $("resultVideo"),
   mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"),
   restoreBar: $("restoreBar"), restoreInfo: $("restoreInfo"), restoreBtn: $("restoreBtn"), discardSaveBtn: $("discardSaveBtn"),
+  savedWorkRow: $("savedWorkRow"), savedResultRow: $("savedResultRow"), savedResultInfo: $("savedResultInfo"), delResultTopBtn: $("delResultTopBtn"), startFreshBtn: $("startFreshBtn"), delResultBtn: $("delResultBtn"),
   installCard: $("installCard"), installBtn: $("installBtn"), installHint: $("installHint"),
   exportVideo: $("exportVideo"),
   previewCard: $("previewCard"), pvCanvas: $("pvCanvas"), playAllBtn: $("playAllBtn"), playAllMsg: $("playAllMsg"),
@@ -3588,13 +3603,16 @@ async function restoreResultVideo() {
   els.resultCard.style.display = "block";
 }
 
-/* ---------- 選択した動画を消す ---------- */
-async function doDeleteSavedVideo() {
+/* ---------- 画面と保存データを初期状態に戻す ----------
+   o.delResult: 保存した完成動画を消す / o.delMain: 保存した元動画を消す /
+   o.delSave: 作業データ（範囲・字幕・設定）を消す / o.hideResult: 完成動画の表示だけ消す */
+async function resetWorkAndResult(o) {
+  o = Object.assign({ delResult: false, delMain: false, delSave: false, hideResult: false }, o || {});
   setStick(false);
   stopPlayAll();
   stopBgmPreview();
-  try { await idbDel("resultVideo"); } catch (e) {}
-  try { await idbDel("mainVideo"); } catch (e) {}
+  if (o.delResult) { try { await idbDel("resultVideo"); } catch (e) {} }
+  if (o.delMain) { try { await idbDel("mainVideo"); } catch (e) {} }
   if (els.savedVideoNote) els.savedVideoNote.style.display = "none";
   state.inserts.forEach((ins) => {
     try { URL.revokeObjectURL(ins.url); } catch (e) {}
@@ -3610,9 +3628,15 @@ async function doDeleteSavedVideo() {
   els.fileInput.value = "";
   els.fileName.textContent = "まだ選ばれていません";
   if (els.srcThumbRow) els.srcThumbRow.style.display = "none";
-  els.resultCard.style.display = "none";
-  state.resultDownloaded = false;
-  updDownloadBtn();
+  if (o.delResult || o.hideResult) {
+    els.resultCard.style.display = "none";
+    state.resultDownloaded = false;
+    updDownloadBtn();
+    if (state.resultUrl) { URL.revokeObjectURL(state.resultUrl); state.resultUrl = null; }
+    if (state.srtUrl) { URL.revokeObjectURL(state.srtUrl); state.srtUrl = null; }
+    els.resultVideo.removeAttribute("src"); try { els.resultVideo.load(); } catch (e) {}
+    els.srtLink.style.display = "none";
+  }
   state.topText = ""; state.topMarks = {};
   els.topText.value = "";
   renderTopChips();
@@ -3620,16 +3644,58 @@ async function doDeleteSavedVideo() {
   renderBgmList();
   state.bgMode = "blur";
   els.bgSelect.value = "blur";
-  if (state.resultUrl) { URL.revokeObjectURL(state.resultUrl); state.resultUrl = null; }
-  if (state.srtUrl) { URL.revokeObjectURL(state.srtUrl); state.srtUrl = null; }
-  els.resultVideo.removeAttribute("src"); try { els.resultVideo.load(); } catch (e) {}
-  els.srtLink.style.display = "none";
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  if (o.delSave) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
   els.restoreBar.style.display = "none";
   renderRanges(); renderSegList(); renderInserts(); updateActionButtons();
+}
+/* ---------- 選択した動画を消す ---------- */
+async function doDeleteSavedVideo() {
+  await resetWorkAndResult({ delResult: true, delMain: true, delSave: true });
   setStatus(els.rangeStatus, "動画を消しました。新しい動画を選んでください。", "ok");
   setStatus(els.asrStatus, "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。");
   setStatus(els.exportStatus, "選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。");
+}
+/* ---------- 保存した完成動画だけを消す（トップのボタンと「完成！」のボタン共通） ---------- */
+async function deleteSavedResult() {
+  if (!window.confirm("保存した完成動画を削除しますか？\n（ダウンロード済みのファイルは消えません）")) return;
+  try { await idbDel("resultVideo"); } catch (e) {}
+  if (state.resultUrl) { URL.revokeObjectURL(state.resultUrl); state.resultUrl = null; }
+  els.resultVideo.removeAttribute("src"); try { els.resultVideo.load(); } catch (e) {}
+  els.resultCard.style.display = "none";
+  state.resultDownloaded = false;
+  updDownloadBtn();
+  await refreshSavedBar();
+}
+/* ---------- トップの保存データ表示（作業データ／完成動画／スタート） ---------- */
+async function refreshSavedBar() {
+  const d = loadSave();
+  const hasWork = !!(d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid")));
+  let hasMain = false;
+  try { const mv = await idbGet("mainVideo"); hasMain = !!(mv && mv.blob); } catch (e) {}
+  let rec = null;
+  try { rec = await idbGet("resultVideo"); } catch (e) {}
+  const hasResult = !!(rec && rec.blob);
+  if (hasWork || hasMain) {
+    els.savedWorkRow.style.display = "block";
+    if (hasWork) {
+      const when = d.savedAt ? new Date(d.savedAt) : null;
+      els.restoreInfo.textContent = "動画：" + (d.fileName || "不明") + "／範囲 " + (d.ranges ? d.ranges.length : 0) + " か所・字幕 " + (d.segments ? d.segments.length : 0) + " 件" + (when ? "／" + when.toLocaleString("ja-JP") + " 保存" : "");
+      els.restoreBtn.style.display = "";
+    } else {
+      els.restoreInfo.textContent = "保存した動画があります";
+      els.restoreBtn.style.display = "none";
+    }
+  } else {
+    els.savedWorkRow.style.display = "none";
+  }
+  if (hasResult) {
+    els.savedResultRow.style.display = "block";
+    const t = rec.type || (rec.blob && rec.blob.type) || "video/mp4";
+    els.savedResultInfo.textContent = "完成動画：形式 " + t + "／サイズ " + (rec.blob.size / 1024 / 1024).toFixed(1) + " MB";
+  } else {
+    els.savedResultRow.style.display = "none";
+  }
+  els.restoreBar.style.display = (hasWork || hasMain || hasResult) ? "block" : "none";
 }
 els.delYesBtn.addEventListener("click", async () => { els.delConfirm.style.display = "none"; await doDeleteSavedVideo(); });
 els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "none"; });
@@ -3717,25 +3783,30 @@ async function restoreSave() {
   }
 }
 els.restoreBtn.addEventListener("click", () => { restoreSave(); });
-els.discardSaveBtn.addEventListener("click", () => {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  els.restoreBar.style.display = "none";
+els.discardSaveBtn.addEventListener("click", async () => {
+  if (!window.confirm("作業データ（範囲・字幕・設定と、保存した元の動画）を削除しますか？\n（完成動画は残ります）")) return;
+  await resetWorkAndResult({ delMain: true, delSave: true });
+  setStatus(els.rangeStatus, "作業データを消しました。新しい動画を選んでください。", "ok");
+  await refreshSavedBar();
+});
+els.delResultTopBtn.addEventListener("click", () => { deleteSavedResult(); });
+els.delResultBtn.addEventListener("click", () => { deleteSavedResult(); });
+els.startFreshBtn.addEventListener("click", async () => {
+  // 保存データは消さずに、画面だけまっさらな初期状態に戻して最初から始める
+  await resetWorkAndResult({ hideResult: true });
+  setStatus(els.rangeStatus, "まっさらな状態から始めます。動画を選んでください。", "ok");
+  const s1 = document.querySelector(".s1");
+  if (s1) s1.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 (async function initRestore() {
-  const d = loadSave();
-  const hasWork = d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid"));
   // 保存しておいた動画本体があれば、開いた時点で映像ごと戻す
   const bf = await loadStoredMainVideo();
   if (bf) {
     await setupVideoFile(bf, { preserve: true, skipPersist: true });
     showSavedVideoNote(true);
   }
-  if (hasWork) {
-    const when = d.savedAt ? new Date(d.savedAt) : null;
-    els.restoreInfo.textContent = "動画：" + (d.fileName || "不明") + "／範囲 " + (d.ranges ? d.ranges.length : 0) + " か所・字幕 " + (d.segments ? d.segments.length : 0) + " 件" + (when ? "／" + when.toLocaleString("ja-JP") + " 保存" : "");
-    els.restoreBar.style.display = "block";
-  }
   await restoreResultVideo();
+  await refreshSavedBar();
 })();
 
 /* ---------- アプリとして使う（PWA） ---------- */
