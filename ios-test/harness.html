@@ -178,6 +178,40 @@
       if (!ended) note("制限時間内に終わらず");
       try { fl.segments = JSON.parse(W.eval("JSON.stringify((state.segments||[]).slice(0,5))")); } catch (e) { fl.segments = "err " + e.message; }
       fl.result = lastStatus;
+      try { note("使った方式: " + W.eval("state.asrEngine || '?'") + " / 範囲: " + W.eval("JSON.stringify(state.ranges.map(r=>[+r.start.toFixed(2),+r.end.toFixed(2)]))") + " / 選択モデル: " + $("modelSelect").value); } catch (e) {}
+      if (P.get("export") === "1") {
+        if (P.get("bgm")) { try { W.eval("state.bgmId = '" + P.get("bgm") + "'; renderBgmList();"); } catch (e) {} }
+        const expect = W.eval("(state.items ? state.items.reduce((a,it)=>a+(it.ranges||[]).reduce((b,r)=>b+r.end-r.start,0),0) : state.ranges.reduce((a,r)=>a+r.end-r.start,0))");
+        note("書き出し開始（予定の長さ " + expect.toFixed(1) + "秒）");
+        $("exportBtn").click();
+        const lim2 = performance.now() + 12 * 60 * 1000;
+        let es = "";
+        while (performance.now() < lim2) {
+          await sleep(2000);
+          const t = $("exportStatus").textContent.trim();
+          if (t !== es) { es = t; if (!/書き出し中… \d+%/.test(t) || /(0|50|100)%/.test(t)) note("書き出し: " + t.slice(0, 90)); }
+          if (W.eval("!!state.resultUrl")) break;
+          if (/エラー|失敗|できませんでした/.test(t)) break;
+        }
+        if (W.eval("!!state.resultUrl")) {
+          const rb = await (await W.fetch(W.eval("state.resultUrl"))).blob();
+          note("完成動画: " + (rb.size / 1048576).toFixed(1) + "MB " + rb.type);
+          try {
+            const pcm = await W.decodeAudioTo16kMono(rb);
+            let sq = 0; for (let k = 0; k < pcm.length; k += 4) sq += pcm[k] * pcm[k];
+            const head = pcm.subarray(0, Math.min(pcm.length, 16000 * 3)); let hq = 0; for (let k = 0; k < head.length; k += 4) hq += head[k] * head[k];
+            const tail = pcm.subarray(Math.max(0, pcm.length - 16000 * 3)); let tq = 0; for (let k = 0; k < tail.length; k += 4) tq += tail[k] * tail[k];
+            note("完成動画の音: 長さ " + (pcm.length / 16000).toFixed(1) + "秒 / 音量 " + Math.sqrt(sq / (pcm.length / 4)).toFixed(4) + " / 最初の3秒 " + Math.sqrt(hq / (head.length / 4)).toFixed(4) + " / 最後の3秒 " + Math.sqrt(tq / (tail.length / 4)).toFixed(4));
+          } catch (e) { note("完成動画の音を読めず: " + e.message); }
+          try {
+            const vv = W.document.createElement("video"); vv.preload = "metadata"; vv.muted = true; vv.src = W.eval("state.resultUrl");
+            await new Promise((r) => { vv.onloadedmetadata = r; vv.onerror = r; setTimeout(r, 8000); });
+            let d = vv.duration;
+            if (!isFinite(d)) { vv.currentTime = 1e9; await new Promise((r) => { vv.ontimeupdate = r; setTimeout(r, 5000); }); d = vv.duration; }
+            note("完成動画の長さ: " + (isFinite(d) ? d.toFixed(1) : d) + "秒 / 大きさ " + vv.videoWidth + "x" + vv.videoHeight);
+          } catch (e) { note("完成動画の長さを読めず: " + e.message); }
+        }
+      }
       await send(false);
     }
     // ---- 3) 保存・復元・選び直し（restore=動画A,動画B） ----

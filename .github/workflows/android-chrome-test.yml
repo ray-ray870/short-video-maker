@@ -1,0 +1,39 @@
+# Android版Chromeに近い条件（Google Chrome＋Pixelの画面・UA）で、プレビュー版を検証する。
+# ios-sim-test ブランチ専用。公開ページ（mainブランチ）には影響しない。
+name: Android Chrome test
+on:
+  push:
+    branches: [ios-sim-test]
+    paths: [".github/workflows/android-chrome-test.yml", "ios-test/**", "preview/**"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          google-chrome --version
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q gTTS playwright
+      - name: Make test videos
+        run: bash ios-test/make_videos_linux.sh
+      - name: Start local server
+        run: |
+          nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
+          sleep 2
+      - name: "かんたん: 読み方テスト＋文字起こし＋書き出し（BGMあり）"
+        run: python3 ios-test/run_chrome.py and_easy 1500 "mode=auto&reset=1&app=/preview/easy.html&decode=plain.mp4,frag_dash.mp4,screen_big.mp4&files=plain.mp4&ranges=0-12,15-27&export=1&bgm=daily"
+      - name: "かんたん: 300MB超の画面録画風（新しい読み方）＋書き出し"
+        if: always()
+        run: python3 ios-test/run_chrome.py and_easy_big 1500 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=screen_big.mp4&ranges=60-75,200-212&export=1"
+      - name: "こだわり: 文字起こし＋書き出し"
+        if: always()
+        run: python3 ios-test/run_chrome.py and_pro 1500 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=plain.mp4&ranges=0-12,15-27&export=1"
+      - name: "GPU速度テストページ（ソフトのGPU：動くかだけ）"
+        if: always()
+        run: python3 ios-test/run_chrome.py and_gpu 1500 "gpu=1&gsec=15&gfile=plain.mp4"
+      - name: Server log
+        if: always()
+        run: tail -40 server.log || true
