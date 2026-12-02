@@ -235,7 +235,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v140・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v141・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -246,18 +246,31 @@
     <p class="status" id="restoreInfo"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" id="restoreBtn">復元する</button>
-      <button type="button" id="discardSaveBtn" class="mini danger">保存を消す</button>
+      <button type="button" id="discardSaveBtn" class="mini danger">前回の続きを消す</button>
     </div>
     <p class="hint">復元したら、ステップ1で同じ動画を選び直してください。範囲・字幕・設定がそのまま使えます。（動画が端末に保存されている場合は、開いたときに自動で復元されます）</p>
   </section>
   <section class="card" id="saveCtlBar" style="display:none">
     <h2>💾 保存データ</h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" id="restoreBtn2">↩ 復元する</button>
-      <button type="button" id="discardSaveBtn2" class="mini danger">保存を消す</button>
-      <button type="button" id="deleteVideoBtn2" class="mini danger">動画を消す</button>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div>
+        <button type="button" id="manualSaveBtn">💾 今の状態を保存</button>
+        <p class="hint" style="margin:4px 0 0">今の作業を保存して、あとでここに戻れるようにします</p>
+      </div>
+      <div>
+        <button type="button" id="restoreBtn2">↩ 保存した状態に戻す</button>
+        <p class="hint" style="margin:4px 0 0">今の作業は置き換わります</p>
+      </div>
+      <div>
+        <button type="button" id="discardSaveBtn2" class="mini danger">前回の続きを消す</button>
+        <p class="hint" style="margin:4px 0 0">今の作業は残ります</p>
+      </div>
+      <div>
+        <button type="button" id="deleteVideoBtn2" class="mini danger">全部消して最初から</button>
+        <p class="hint" style="margin:4px 0 0">動画・範囲・字幕が全部消えます</p>
+      </div>
     </div>
-    <p class="hint">「復元する」は、保存しておいた状態（範囲・字幕・設定）に戻します。今の作業は置き換わります。「保存を消す」は、保存しておいた作業データだけを消します（今の画面の作業はそのまま）。「動画を消す」は、読み込んだ動画と作業を全部消して、最初の状態に戻します。</p>
+    <p class="status" id="manualSaveInfo" style="margin-top:8px"></p>
   </section>
   <div class="layout">
     <div class="col-preview">
@@ -298,7 +311,7 @@
     </div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
-        <p>動画を削除しますか？<br><span class="modal-note">※削除すると②の字幕なども一緒に削除されます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
+        <p>全部消して最初からにしますか？<br><span class="modal-note">※動画・範囲・字幕が全部消えます。保存データ（前回の続き・手動保存）と完成動画も消えます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
         <div class="mode-row">
           <button type="button" id="delYesBtn">はい</button>
           <button type="button" class="secondary" id="delNoBtn">いいえ</button>
@@ -519,7 +532,7 @@ const els = {
   resultCard: $("resultCard"), resultVideo: $("resultVideo"),
   mimeInfo: $("mimeInfo"), downloadLink: $("downloadLink"), srtLink: $("srtLink"), dlConfirm: $("dlConfirm"), dlYesBtn: $("dlYesBtn"), dlNoBtn: $("dlNoBtn"), delConfirm: $("delConfirm"), delYesBtn: $("delYesBtn"), delNoBtn: $("delNoBtn"),
   restoreBar: $("restoreBar"), restoreInfo: $("restoreInfo"), restoreBtn: $("restoreBtn"), discardSaveBtn: $("discardSaveBtn"),
-  saveCtlBar: $("saveCtlBar"), restoreBtn2: $("restoreBtn2"), discardSaveBtn2: $("discardSaveBtn2"), deleteVideoBtn2: $("deleteVideoBtn2"), delResultBtn: $("delResultBtn"),
+  saveCtlBar: $("saveCtlBar"), manualSaveBtn: $("manualSaveBtn"), manualSaveInfo: $("manualSaveInfo"), restoreBtn2: $("restoreBtn2"), discardSaveBtn2: $("discardSaveBtn2"), deleteVideoBtn2: $("deleteVideoBtn2"), delResultBtn: $("delResultBtn"),
   installCard: $("installCard"), installBtn: $("installBtn"), installHint: $("installHint"),
   exportVideo: $("exportVideo"),
   modeAsrBtn: $("modeAsrBtn"), modeNarrBtn: $("modeNarrBtn"),
@@ -1363,6 +1376,7 @@ async function doDeleteSavedVideo() {
   renderRanges(); renderSegList(); renderBoxes(); renderInserts(); renderItems(); renderBand();
   syncNarrationSegments(); updateActionButtons();
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try { localStorage.removeItem(MANUAL_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
   setStatus(els.rangeStatus, "動画を消しました。新しい動画を選んでください。", "ok");
   setStatus(els.asrStatus, "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。");
@@ -4694,34 +4708,39 @@ els.exportBtn.addEventListener("click", async () => {
 /* ---------- 作業の保存・復元 ---------- */
 const SAVE_KEY = "svm-save-preview-v1";
 let saveTimer = null;
+/* 保存データ（範囲・字幕・設定）を作る。自動保存と手動保存の共通処理 */
+function buildSaveData() {
+    const itemsHaveWork = (state.items || []).some((it) => (it.ranges || []).length || (it.segments || []).length);
+    const hasPrefs = (state.bgmId && state.bgmId !== "none") || state.bgmVol !== "mid";
+    if (!itemsHaveWork && !state.ranges.length && !state.segments.length && !(state.topText || "").trim() && !(state.boxes || []).some((b) => (b.text || "").trim()) && !hasPrefs) return null;
+  return {
+      savedAt: new Date().toISOString(),
+      fileName: state.fileName || "",
+      items: (state.items || []).map((it) => ({ kind: it.kind, name: it.name, size: it.blob ? it.blob.size : 0, dur: it.dur || 0, stored: !((it.blob && it.blob.size || 0) > BIG_VIDEO_BYTES), photoSec: it.photoSec || 3, ranges: it.ranges || [], asrDone: it.asrDone || [], segments: (it.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })) })),
+      currentItem: Math.max(0, (state.items || []).indexOf(state.currentItem)),
+      ranges: state.ranges,
+      segments: state.segments.map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })),
+      mode: state.mode || "asr",
+      narrVoice: state.narrVoice || "female",
+      readingDict: state.readingDict || "",
+      narrNoSub: state.narrNoSub || false,
+      narrMixOrig: state.narrMixOrig || false,
+      bgmId: state.bgmId || "none",
+      bgmVol: state.bgmVol || "mid",
+      boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, genKey: b.genKey || "" })),
+      bgMode: state.bgMode || "blur",
+      topText: state.topText || "",
+      topColor: state.topColor || "white",
+      topMarks: state.topMarks || {},
+      matInserts: (state.inserts || []).filter((i) => i.fromBox).map((i) => ({ name: i.name, src: i.url, kind: i.kind, dur: i.dur, pos: i.pos })),
+  };
+}
 function saveState(immediate) {
   clearTimeout(saveTimer);
   const run = () => {
     try {
-      const itemsHaveWork = (state.items || []).some((it) => (it.ranges || []).length || (it.segments || []).length);
-      const hasPrefs = (state.bgmId && state.bgmId !== "none") || state.bgmVol !== "mid";
-      if (!itemsHaveWork && !state.ranges.length && !state.segments.length && !(state.topText || "").trim() && !(state.boxes || []).some((b) => (b.text || "").trim()) && !hasPrefs) return;
-      const data = {
-        savedAt: new Date().toISOString(),
-        fileName: state.fileName || "",
-        items: (state.items || []).map((it) => ({ kind: it.kind, name: it.name, size: it.blob ? it.blob.size : 0, dur: it.dur || 0, stored: !((it.blob && it.blob.size || 0) > BIG_VIDEO_BYTES), photoSec: it.photoSec || 3, ranges: it.ranges || [], asrDone: it.asrDone || [], segments: (it.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })) })),
-        currentItem: Math.max(0, (state.items || []).indexOf(state.currentItem)),
-        ranges: state.ranges,
-        segments: state.segments.map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })),
-        mode: state.mode || "asr",
-        narrVoice: state.narrVoice || "female",
-        readingDict: state.readingDict || "",
-        narrNoSub: state.narrNoSub || false,
-        narrMixOrig: state.narrMixOrig || false,
-        bgmId: state.bgmId || "none",
-        bgmVol: state.bgmVol || "mid",
-        boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, genKey: b.genKey || "" })),
-        bgMode: state.bgMode || "blur",
-        topText: state.topText || "",
-        topColor: state.topColor || "white",
-        topMarks: state.topMarks || {},
-        matInserts: (state.inserts || []).filter((i) => i.fromBox).map((i) => ({ name: i.name, src: i.url, kind: i.kind, dur: i.dur, pos: i.pos })),
-      };
+      const data = buildSaveData();
+      if (!data) return;
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
       try { refreshSaveCtl(); } catch (e) {}
     } catch (e) {}
@@ -4737,8 +4756,38 @@ function loadSave() {
     return d;
   } catch (e) { return null; }
 }
-async function restoreSave(withVideo) {
-  const d = loadSave();
+/* ---------- 手動保存（復元ポイント。自動保存とは別の枠） ---------- */
+const MANUAL_KEY = SAVE_KEY + "-manual";
+function loadManualSave() {
+  try {
+    const raw = localStorage.getItem(MANUAL_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || (!d.ranges && !d.segments && !d.items)) return null;
+    return d;
+  } catch (e) { return null; }
+}
+function fmtSaveTime(iso) {
+  if (!iso) return "";
+  const dt = new Date(iso);
+  if (isNaN(dt.getTime())) return "";
+  return (dt.getMonth() + 1) + "/" + dt.getDate() + " " + dt.getHours() + ":" + String(dt.getMinutes()).padStart(2, "0");
+}
+function saveManual() {
+  let data = null;
+  try { data = buildSaveData(); } catch (e) {}
+  if (!data) {
+    setStatus(els.rangeStatus, "まだ保存できる作業がありません。範囲や字幕を作ってから保存してください。", "warn");
+    return;
+  }
+  try { localStorage.setItem(MANUAL_KEY, JSON.stringify(data)); } catch (e) {}
+  refreshSaveCtl();
+  setStatus(els.rangeStatus, "今の状態を保存しました（" + fmtSaveTime(data.savedAt) + "）。「保存した状態に戻す」でここに戻れます。", "ok");
+}
+els.manualSaveBtn.addEventListener("click", () => { saveManual(); });
+
+async function restoreSave(withVideo, d) {
+  if (!d) d = loadSave();
   if (!d) return;
   state.mode = d.mode === "narr" ? "narr" : "asr";
   els.modeAsrBtn.classList.toggle("sel", state.mode === "asr");
@@ -4824,7 +4873,7 @@ async function restoreSave(withVideo) {
   }
   await restoreNarrAudio();
 }
-/* ---------- 「保存データ」バー（復元する／保存を消す／動画を消す）の表示管理 ---------- */
+/* ---------- 「保存データ」バー（今の状態を保存／保存した状態に戻す／前回の続きを消す／全部消して最初から）の表示管理 ---------- */
 function hasSavedWork() {
   const d = loadSave();
   return !!(d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.items && d.items.length) || (d.boxes || []).some((b) => (b.text || "").trim()) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid")));
@@ -4832,21 +4881,23 @@ function hasSavedWork() {
 function refreshSaveCtl() {
   if (!els.saveCtlBar) return;
   const has = hasSavedWork();
-  els.restoreBtn2.style.display = has ? "" : "none";
+  const md = loadManualSave();
+  els.restoreBtn2.style.display = (has || md) ? "" : "none";
   els.discardSaveBtn2.style.display = has ? "" : "none";
   els.deleteVideoBtn2.style.display = (state.items && state.items.length) ? "" : "none";
-  els.saveCtlBar.style.display = (has || (state.items && state.items.length)) ? "block" : "none";
+  if (els.manualSaveInfo) els.manualSaveInfo.textContent = md ? ("手動保存：" + fmtSaveTime(md.savedAt) + "（「保存した状態に戻す」でここに戻れます）") : "手動保存はまだありません";
+  els.saveCtlBar.style.display = (has || md || (state.items && state.items.length)) ? "block" : "none";
 }
 /* 保存した作業データだけを消す（今の画面の作業と完成動画は残る） */
 async function discardSavedWork() {
-  if (!window.confirm("保存した作業データ（範囲・字幕・設定と、保存した素材）を削除しますか？\n（完成動画と、今の画面の作業は残ります）")) return;
+  if (!window.confirm("前回の続きを消しますか？\n保存した作業データ（範囲・字幕・設定と、保存した素材）が消えます。\n（完成動画と、今の画面の作業、手動保存は残ります）")) return;
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   try { await idbDel("items"); } catch (e) {}
   try { await idbDel("mainVideo"); } catch (e) {}
   try { await idbDel("narrAudio"); } catch (e) {}
   els.restoreBar.style.display = "none";
   refreshSaveCtl();
-  setStatus(els.rangeStatus, "保存した作業データを消しました。", "ok");
+  setStatus(els.rangeStatus, "前回の続きを消しました。", "ok");
 }
 /* 保存した完成動画だけを消す */
 async function deleteSavedResult() {
@@ -4862,9 +4913,12 @@ els.restoreBtn.addEventListener("click", () => { restoreSave(); });
 els.discardSaveBtn.addEventListener("click", () => { discardSavedWork(); });
 els.discardSaveBtn2.addEventListener("click", () => { discardSavedWork(); });
 els.restoreBtn2.addEventListener("click", () => {
+  const md = loadManualSave();
+  const d = md || loadSave();
+  if (!d) return;
   const curHasWork = (state.items || []).some((it) => (it.ranges || []).length || (it.segments || []).length) || (state.ranges && state.ranges.length) || (state.segments && state.segments.length);
-  if (curHasWork && !window.confirm("今の作業は、保存しておいた状態に置き換わります。復元しますか？")) return;
-  restoreSave();
+  if (curHasWork && !window.confirm(md ? ("今の作業は、手動で保存した状態（" + fmtSaveTime(md.savedAt) + "）に置き換わります。戻しますか？") : "今の作業は、自動保存（前回の続き）の状態に置き換わります。戻しますか？\n（手動保存はまだありません）")) return;
+  restoreSave(false, d);
   refreshSaveCtl();
 });
 els.deleteVideoBtn2.addEventListener("click", () => { els.delConfirm.style.display = "flex"; });
