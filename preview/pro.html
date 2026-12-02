@@ -235,7 +235,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v138・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v139・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -4340,6 +4340,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
 const ownedWorkNames = new Set();
 const ownedPageStart = Date.now();
 async function ownedCopy(file) {
+  // 3分以上の切り抜きで写したものが読めなくなる問題が出たため、写さずにもとの動画をそのまま使う
+  return file;
   if (isIOSDevice() || (file.size || 0) > BIG_VIDEO_BYTES) return file;
   try {
     if (navigator.storage && navigator.storage.getDirectory) {
@@ -4401,7 +4403,8 @@ function previewNote(t) { if (els.playAllMsg) els.playAllMsg.textContent = t; }
     if (playAll.idx !== lastIdx) { lastIdx = playAll.idx; nudges = 0; lastT = -1; lastAt = Date.now(); }
     const t = v.currentTime;
     if (t !== lastT) { lastT = t; lastAt = Date.now(); return; }
-    if (Date.now() - lastAt < 3000) return;
+    // 読み込み待ち（場面の切り替え直後など）は少し長めに待つ
+    if (Date.now() - lastAt < (v.readyState < 3 ? 6000 : 3000)) return;
     lastAt = Date.now();
     if (nudges < 2) {
       nudges++;
