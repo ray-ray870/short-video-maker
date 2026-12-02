@@ -2242,6 +2242,8 @@ function seekTo(v, t) {
       if (Math.abs(v.currentTime - t) < 1.0) finish(true);
       else finish(false);
     }, 20000);
+    // すでにその位置にいて映像も準備できていれば、合図を待たずにすぐ次へ（Safariは同じ位置への移動で合図を出さないことがある）
+    if (Math.abs((v.currentTime || 0) - t) < 0.05 && v.readyState >= 2) { finish(true); return; }
     v.addEventListener("seeked", onSeeked);
     try { v.currentTime = t; } catch (e) { finish(false, e); }
   });
@@ -2357,7 +2359,8 @@ function buildSrt(ranges) {
 
 async function seekAndWaitFrame(v, t) {
   await seekTo(v, t);
-  await new Promise((r) => requestAnimationFrame(() => r()));
+  // 画面の描き替えを待つ（画面が隠れている時などは描き替えが来ないので、0.12秒で先へ進む）
+  await Promise.race([new Promise((r) => requestAnimationFrame(() => r())), new Promise((r) => setTimeout(r, 120))]);
 }
 function srcDims(src) {
   return [src.videoWidth || src.naturalWidth || 0, src.videoHeight || src.naturalHeight || 0];
@@ -2522,7 +2525,7 @@ function playMediaItem(el, from, to, onFrame) {
     if (!el.requestVideoFrameCallback) { reject(new Error("realtime capture unsupported")); return; }
     let done = false, frameCount = 0;
     let lastMedia = -1, lastAdvanceAt = performance.now();
-    const startAt = performance.now();
+    let startAt = Infinity; // 位置合わせが終わって再生を指示した時から数える
     const finish = (err) => {
       if (done) return;
       done = true;
@@ -2551,7 +2554,7 @@ function playMediaItem(el, from, to, onFrame) {
       if (!done) el.requestVideoFrameCallback(cb);
     };
     seekTo(el, from)
-      .then(async () => { await playWithRetry(el); el.requestVideoFrameCallback(cb); })
+      .then(async () => { startAt = performance.now(); lastAdvanceAt = startAt; await playWithRetry(el); el.requestVideoFrameCallback(cb); })
       .catch((e) => finish(e));
   });
 }
@@ -3113,10 +3116,11 @@ els.exportBtn.addEventListener("click", async () => {
   els.exportProgress.style.display = "block";
   els.exportProgress.value = 0;
   setStatus(els.exportStatus, "書き出し中… 0%");
-  // 書き出しが止まったままにならないよう見張る（進み具合や表示が30秒変わらなければ、止まったとみなす）
+  // 書き出しが止まったままにならないよう見張る（進み具合の％が30秒変わらなければ、止まったとみなす）
   const exportWd = { last: "", at: Date.now(), dead: false };
   exportWd.timer = setInterval(() => {
-    const sig = els.exportProgress.value + "|" + els.exportStatus.textContent;
+    // 文字の表示が切り替わっても、％が進んでいなければ止まっているとみなす
+    const sig = String(els.exportProgress.value);
     if (sig !== exportWd.last) { exportWd.last = sig; exportWd.at = Date.now(); return; }
     if (Date.now() - exportWd.at > 30000) {
       clearInterval(exportWd.timer); exportWd.dead = true;
