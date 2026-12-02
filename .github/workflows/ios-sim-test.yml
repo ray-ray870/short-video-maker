@@ -4,6 +4,7 @@ name: iPhone simulator test
 on:
   push:
     branches: [ios-sim-test]
+    paths: [".github/workflows/ios-sim-test.yml"]
   workflow_dispatch:
 jobs:
   test:
@@ -44,11 +45,11 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "v133 かんたん: 文字起こし（繰り返し防止の設定込み）"
-        run: bash ios-test/run_target.sh v134_easy 900 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=frag_dash.mp4&ranges=0-12,15-27"
-      - name: "v133 こだわり: 文字起こし"
+      - name: "iPhone かんたん: 書き出し（音が入るか）"
+        run: bash ios-test/run_target.sh ios_easy_export 1200 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27&export=1&bgm=daily"
+      - name: "iPhone こだわり: 書き出し（音が入るか）"
         if: always()
-        run: bash ios-test/run_target.sh v134_pro 900 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27"
+        run: bash ios-test/run_target.sh ios_pro_export 1200 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27&export=1"
       - name: Server log
         if: always()
         run: tail -80 server.log || true

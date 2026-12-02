@@ -4,7 +4,7 @@ name: Android Chrome test
 on:
   push:
     branches: [ios-sim-test]
-    paths: [".github/workflows/android-chrome-test.yml", "ios-test/**", "preview/**"]
+    paths: [".github/workflows/android-chrome-test.yml"]
   workflow_dispatch:
 jobs:
   test:
