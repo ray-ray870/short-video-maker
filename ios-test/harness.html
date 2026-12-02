@@ -197,7 +197,7 @@
           const t = $("exportStatus").textContent.trim();
           if (t !== es) { es = t; if (!/書き出し中… \d+%/.test(t) || /(0|50|100)%/.test(t)) note("書き出し: " + t.slice(0, 90)); }
           if (W.eval("!!state.resultUrl")) break;
-          if (/エラー|失敗|できませんでした/.test(t)) break;
+          if (/エラー|失敗|できませんでした|止まってしまいました/.test(t)) break;
         }
         if (W.eval("!!state.resultUrl")) {
           const rb = await (await W.fetch(W.eval("state.resultUrl"))).blob();

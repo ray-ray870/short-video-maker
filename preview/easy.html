@@ -200,7 +200,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v134・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v135・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -3057,7 +3057,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     });
     if (state.bgmId && state.bgmId !== "none") {
       const track = BGM_TRACKS.find((t) => t.id === state.bgmId);
-      const loop = track ? await getBgmPcm(track).catch(() => null) : null;
+      const loop = track ? await Promise.race([getBgmPcm(track).catch(() => null), new Promise((r) => setTimeout(() => r(null), 15000))]) : null;
+      if (track && !loop) els.exportLog.textContent += "BGMを読み込めなかったので、BGMなしで作りました。\n";
       if (loop) {
         const g = BGM_GAIN[state.bgmVol] || 0.16, fadeIn = Math.floor(48000 * 0.5), fadeOut = Math.floor(48000 * 1.0);
         for (let i = 0; i < pcm.length; i++) {
@@ -3092,6 +3093,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
 }
 
 els.exportBtn.addEventListener("click", async () => {
+  // iPhone：書き出しは動画を再生しながら作るので、タップした瞬間に再生の許可を取っておく
+  if (isIOSDevice()) primeAudioInGesture();
   stopBgmPreview();
   if (playAll) stopPlayAll(true);
   if (!state.url || !state.ranges.length) { setStatus(els.exportStatus, "先に動画と切り抜き範囲を指定してください。", "warn"); return; }
@@ -3110,6 +3113,20 @@ els.exportBtn.addEventListener("click", async () => {
   els.exportProgress.style.display = "block";
   els.exportProgress.value = 0;
   setStatus(els.exportStatus, "書き出し中… 0%");
+  // 書き出しが止まったままにならないよう見張る（進み具合や表示が30秒変わらなければ、止まったとみなす）
+  const exportWd = { last: "", at: Date.now(), dead: false };
+  exportWd.timer = setInterval(() => {
+    const sig = els.exportProgress.value + "|" + els.exportStatus.textContent;
+    if (sig !== exportWd.last) { exportWd.last = sig; exportWd.at = Date.now(); return; }
+    if (Date.now() - exportWd.at > 30000) {
+      clearInterval(exportWd.timer); exportWd.dead = true;
+      try { els.srcVideo.muted = prevMuted; } catch (e) {}
+      try { v.pause(); } catch (e) {}
+      els.exportProgress.style.display = "none";
+      setStatus(els.exportStatus, "書き出しが途中で止まってしまいました。もう一度「ショート動画を作る」をタップしてください。" + (isIOSDevice() ? "（iPhoneは、タップした直後でないと動画を再生できないことがあります）" : ""), "warn");
+      updateActionButtons();
+    }
+  }, 1000);
   try {
     // 書き出しは必ずプレビューの動画を使う。隠し動画は端末によって再生が止まってしまうため、もう使わない
     // 新方式では音声は読み込み済みの音声データから作るので、動画は消音のまま再生する（消音再生は端末に止められにくい）
@@ -3266,8 +3283,11 @@ els.exportBtn.addEventListener("click", async () => {
     els.resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     console.error(e);
+    if (exportWd.dead) return;
     setStatus(els.exportStatus, "書き出しでエラーが起きました：" + (e && e.message ? e.message : e), "warn");
   } finally {
+    clearInterval(exportWd.timer);
+    if (exportWd.dead) return;
     try { els.srcVideo.muted = prevMuted; } catch (e) {}
     try { v.pause(); } catch (e) {}
     els.exportProgress.style.display = "none";
