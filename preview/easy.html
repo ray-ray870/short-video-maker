@@ -149,10 +149,14 @@
   .preview-box{ position:relative; }
   details.adv{ border:1px solid var(--line); border-radius:10px; padding:4px 10px 10px; margin-top:12px; background:#fbf9ff; }
   details.adv > summary{ font-weight:700; font-size:15px; cursor:pointer; padding:10px 12px; list-style-position:inside; background:#f1eafc; color:var(--accent); border-radius:8px; }
-  .bgm-row{ display:flex; align-items:center; gap:8px; padding:10px 12px; border:2px solid var(--line); border-radius:12px; margin-top:8px; background:#fff; cursor:pointer; }
-  .bgm-row.sel{ border-color:var(--accent); background:#f3eafd; }
-  .bgm-name{ flex:1; font-weight:700; }
-  .bgm-play{ width:auto; min-height:40px; padding:6px 16px; border-radius:999px; background:#EDE4FA; color:var(--accent); font-weight:700; box-shadow:none; }
+  .bgm-row{ display:flex; align-items:stretch; gap:8px; margin-top:8px; }
+  .bgm-pick{ flex:1; min-width:0; display:flex; align-items:center; gap:8px; text-align:left; min-height:48px; padding:10px 12px; border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); font-weight:700; box-shadow:0 2px 6px rgba(59,33,99,.08); cursor:pointer; }
+  .bgm-pick.sel{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .bgm-mark{ font-size:16px; flex:none; }
+  .bgm-name{ flex:1; min-width:0; }
+  .bgm-selnote{ flex:none; font-size:13px; background:rgba(255,255,255,.22); border-radius:999px; padding:2px 8px; }
+  .bgm-play{ flex:none; width:auto; min-height:48px; padding:6px 14px; border-radius:12px; border:2px solid #d9c9f2; background:#EDE4FA; color:var(--accent); font-weight:700; box-shadow:none; }
+  .bgm-play-space{ flex:none; width:92px; }
   .mode-row{ display:flex; gap:8px; margin-bottom:12px; }
   .mode-row button{ flex:1; background:#efe8fa; color:var(--ink); font-size:16px; }
   .mode-row button.sel{ background:var(--accent); color:#fff; }
@@ -2839,10 +2843,19 @@ els.bgmVolHighBtn.addEventListener("click", () => { state.bgmVol = "high"; updBg
 function renderBgmList() {
   if (!els.bgmList) return;
   if (state.bgmId !== "none" && !BGM_TRACKS.some((t) => t.id === state.bgmId)) state.bgmId = "none";
-  const rows = [{ id: "none", name: "なし（BGMなし）" }].concat(BGM_TRACKS);
+  const rows = [{ id: "none", name: "BGMなし" }].concat(BGM_TRACKS);
   if (els.bgmNow) { const cur = rows.find((t) => t.id === state.bgmId); els.bgmNow.textContent = cur ? cur.name : "なし（BGMなし）"; }
-  els.bgmList.innerHTML = rows.map((t) => '<div class="bgm-row' + (state.bgmId === t.id ? ' sel' : '') + '" data-bgm="' + t.id + '"><span class="bgm-name">' + t.name + '</span>' + (t.id !== "none" ? '<button type="button" class="bgm-play" data-play="' + t.id + '">' + (bgmPlayingId === t.id ? "⏸ 止める" : "▶️ 視聴") + '</button>' : '') + '</div>').join("");
-  els.bgmList.querySelectorAll("[data-bgm]").forEach((row) => row.addEventListener("click", () => { state.bgmId = row.getAttribute("data-bgm"); saveState(); if (els.bgmDetails) els.bgmDetails.open = false; renderBgmList(); }));
+  // 題名のボタン＝その曲を選ぶ／右の「試聴」ボタン＝聞くだけ（選ばない）
+  els.bgmList.innerHTML = rows.map((t) => {
+    const sel = state.bgmId === t.id;
+    return '<div class="bgm-row">'
+      + '<button type="button" class="bgm-pick' + (sel ? ' sel' : '') + '" data-bgm="' + t.id + '" aria-pressed="' + (sel ? 'true' : 'false') + '">'
+      + '<span class="bgm-mark">' + (sel ? '●' : '◯') + '</span><span class="bgm-name">' + t.name + '</span>' + (sel ? '<span class="bgm-selnote">✓ 選択中</span>' : '')
+      + '</button>'
+      + (t.id !== "none" ? '<button type="button" class="bgm-play" data-play="' + t.id + '">' + (bgmPlayingId === t.id ? "⏸ 止める" : "▶️ 試聴") + '</button>' : '<span class="bgm-play-space"></span>')
+      + '</div>';
+  }).join("");
+  els.bgmList.querySelectorAll("[data-bgm]").forEach((b) => b.addEventListener("click", () => { state.bgmId = b.getAttribute("data-bgm"); saveState(); if (els.bgmDetails) els.bgmDetails.open = false; renderBgmList(); }));
   els.bgmList.querySelectorAll("[data-play]").forEach((btn) => btn.addEventListener("click", (ev) => { ev.stopPropagation(); const id = btn.getAttribute("data-play"); if (bgmPlayingId === id) stopBgmPreview(); else playBgmPreview(id); }));
 }
 function stopBgmPreview() {
@@ -3509,10 +3522,16 @@ renderRanges();
 renderSegList();
 </script>
 <script>
-/* iPhone・iPadは「速さ優先」を最初に選んでおく（精度優先も選べる）。目安の時間を表示 */
+/* 字幕の精度の初期設定：GPUで速く処理できる端末は「精度優先」、それ以外（iPhone・iPad・GPUが使えない端末）は「速さ優先」。目安の時間を表示 */
 (function () {
   try {
+    let touched = false;
+    if (els.modelSelect) els.modelSelect.addEventListener("change", () => { touched = true; });
     if (isIOSDevice() && els.modelSelect) els.modelSelect.value = "Xenova/whisper-base";
+    checkGpuForAsr().then((gpu) => {
+      if (!touched && els.modelSelect) els.modelSelect.value = gpu ? "Xenova/whisper-small" : "Xenova/whisper-base";
+      updateModelEstimates();
+    });
     updateModelEstimates();
   } catch (e) {}
 })();
