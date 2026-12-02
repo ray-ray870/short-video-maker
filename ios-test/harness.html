@@ -153,15 +153,16 @@
       const ms = $("modelSelect"); ms.value = "Xenova/whisper-base"; ms.dispatchEvent(new W.Event("change", { bubbles: true }));
       note("transcribeBtn.disabled=" + $("transcribeBtn").disabled);
       let taps = 0;
-      const requestTap = async () => {
+      const requestTap = async (btnId) => {
+        btnId = btnId || "transcribeBtn";
         taps++;
         f.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;border:0";
         // ボタンを一番上（body直下）に移してから大きくする（親の作りによっては前に出てこないため）
-        const btn = $("transcribeBtn");
+        const btn = $(btnId);
         const home = { parent: btn.parentNode, next: btn.nextSibling };
         D.body.appendChild(btn);
         const st = D.createElement("style");
-        st.textContent = "#transcribeBtn{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;opacity:.7!important}";
+        st.textContent = "#" + btnId + "{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;opacity:.7!important}";
         D.head.appendChild(st);
         btn.addEventListener("click", () => { note("ボタンが押された"); st.remove(); f.style.cssText = ""; try { home.parent.insertBefore(btn, home.next); } catch (e) {} }, { once: true });
         await fetch("/ready?target=" + target, { method: "POST" });
@@ -188,7 +189,7 @@
         if (P.get("bgm")) { try { W.eval("state.bgmId = '" + P.get("bgm") + "'; renderBgmList();"); } catch (e) {} }
         const expect = W.eval("(state.items ? state.items.reduce((a,it)=>a+(it.ranges||[]).reduce((b,r)=>b+r.end-r.start,0),0) : state.ranges.reduce((a,r)=>a+r.end-r.start,0))");
         note("書き出し開始（予定の長さ " + expect.toFixed(1) + "秒）");
-        $("exportBtn").click();
+        if (mode === "tap") { await requestTap("exportBtn"); } else $("exportBtn").click();
         const lim2 = performance.now() + 12 * 60 * 1000;
         let es = "";
         while (performance.now() < lim2) {

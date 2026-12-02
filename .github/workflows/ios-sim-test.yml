@@ -45,11 +45,11 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "iPhone かんたん: 書き出し（音が入るか）"
-        run: bash ios-test/run_target.sh ios_easy_export 1200 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27&export=1&bgm=daily"
-      - name: "iPhone こだわり: 書き出し（音が入るか）"
+      - name: "iPhone かんたん: 実タップで文字起こし＋書き出し"
+        run: bash ios-test/run_target.sh ios_easy_export 1500 "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27&export=1&bgm=daily"
+      - name: "iPhone こだわり: 実タップで文字起こし＋書き出し"
         if: always()
-        run: bash ios-test/run_target.sh ios_pro_export 1200 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27&export=1"
+        run: bash ios-test/run_target.sh ios_pro_export 1500 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27&export=1"
       - name: Server log
         if: always()
         run: tail -80 server.log || true
