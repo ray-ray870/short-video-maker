@@ -200,7 +200,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v135・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v136・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -343,6 +343,7 @@
         </select>
         <p class="hint" id="asrEstNote" style="margin-top:4px"></p>
         <button id="transcribeBtn" disabled>🎙 文字起こしする</button>
+        <button type="button" class="secondary" id="asrRestartBtn" style="display:none;margin-top:8px">最初から文字起こしし直す</button>
         <progress id="asrProgress" max="100" value="0"></progress>
         <p class="status" id="asrStatus">範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。</p>
         <p class="hint">文字起こしの結果は、そのままここでタップして直せます（誤字の修正用）。直した内容が書き出しに反映されます。</p>
@@ -1400,6 +1401,7 @@ function renderRanges() {
     : "";
   els.rangeTotal.style.display = state.ranges.length ? "block" : "none";
   updateModelEstimates();
+  updateAsrResumeUi();
   renderInserts();
   saveState();
 }
@@ -1639,6 +1641,7 @@ async function transcribeWithWorker(audio, model, onProgress) {
       if (state.asrWorkers) delete state.asrWorkers.gpu;
       if (onProgress) onProgress({ phase: "fallback" });
       updateModelEstimates();
+  updateAsrResumeUi();
     }
   }
   state.asrEngine = "cpu";
@@ -1717,6 +1720,73 @@ async function updateModelEstimates() {
       + "初回だけ、モデルのダウンロード時間（数分）が足されます。";
   }
 }
+
+/* ---------- 処理中は画面を暗くしない・作業中の注意書き ---------- */
+let wakeSentinel = null;
+const busyJobs = new Set();
+let busySeq = 0;
+async function requestWakeLock() {
+  if (!busyJobs.size || wakeSentinel || document.visibilityState !== "visible") return;
+  try {
+    if (navigator.wakeLock && navigator.wakeLock.request) {
+      wakeSentinel = await navigator.wakeLock.request("screen");
+      wakeSentinel.addEventListener("release", () => { wakeSentinel = null; });
+      if (!busyJobs.size) { try { wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
+    }
+  } catch (e) { wakeSentinel = null; }
+}
+function showBusyNote(label) {
+  let el = document.getElementById("busyNote");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "busyNote";
+    el.setAttribute("role", "status");
+    el.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:90;background:#2e1a47;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.3);text-align:center;";
+    document.body.appendChild(el);
+  }
+  el.textContent = "⏳ " + label + "：この画面を開いたままにしてください。ほかのアプリに切り替えると止まることがあります。";
+  el.style.display = "block";
+}
+/* 長い処理を始める時に呼ぶ（戻り値の番号を、終わった時に endBusy に渡す） */
+function beginBusy(label) {
+  const id = ++busySeq;
+  busyJobs.add(id);
+  showBusyNote(label);
+  requestWakeLock();
+  return id;
+}
+function endBusy(id) {
+  if (!busyJobs.has(id)) return;
+  busyJobs.delete(id);
+  if (!busyJobs.size) {
+    const el = document.getElementById("busyNote");
+    if (el) el.style.display = "none";
+    if (wakeSentinel) { try { wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
+  }
+}
+// ほかのアプリから戻ってきた時は、もう一度「画面を暗くしない」を頼み直す
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") requestWakeLock(); });
+
+/* ---------- 文字起こしの続きから再開 ----------
+   範囲ごとに、終わったら字幕と「終わった範囲」を保存する。途中で止まっても、残りの範囲だけやり直せる */
+function rangeKey(r) { return r.start.toFixed(2) + "-" + r.end.toFixed(2); }
+let asrForceFull = false;
+function asrPendingCount() {
+  const h = asrHolder();
+  const done = new Set((h && h.asrDone) || []);
+  if (!done.size) return 0;
+  const pend = state.ranges.filter((r) => !done.has(rangeKey(r))).length;
+  const any = state.ranges.some((r) => done.has(rangeKey(r)));
+  return any ? pend : 0;
+}
+function updateAsrResumeUi() {
+  const btn = els.transcribeBtn, rb = document.getElementById("asrRestartBtn");
+  if (!btn) return;
+  const pend = asrPendingCount();
+  btn.textContent = pend > 0 ? "▶ 続きから文字起こし（残り " + pend + " か所）" : "🎙 文字起こしする";
+  if (rb) rb.style.display = pend > 0 ? "" : "none";
+}
+function asrHolder() { return state; }
 
 /* ---------- 範囲を再生して音を拾う（iPhone用／デコードできないときの保険） ---------- */
 async function captureRangeAudio16k(range, onPct) {
@@ -1803,8 +1873,14 @@ function primeAudioInGesture() {
   } catch (e) {}
 }
 
+(function () {
+  const rb = document.getElementById("asrRestartBtn");
+  if (rb) rb.addEventListener("click", () => { asrForceFull = true; els.transcribeBtn.click(); });
+})();
 els.transcribeBtn.addEventListener("click", async () => {
   if (!state.file || !state.ranges.length) return;
+  const busyId = beginBusy("文字起こし中");
+  const forceFull = asrForceFull; asrForceFull = false;
   // iPhone：タップした瞬間に音の許可を取っておく（範囲の音が読めず、再生して拾う方法になった時のため）
   if (isIOSDevice()) primeAudioInGesture();
   els.transcribeBtn.disabled = true;
@@ -1822,9 +1898,17 @@ els.transcribeBtn.addEventListener("click", async () => {
     const model = els.modelSelect.value;
     const totalSec = totalRangeSec();
     let doneSec = 0;
-    const allSegments = [];
+    // 続きから：前回終わった範囲の字幕はそのまま使い、残りの範囲だけ文字起こしする
+    const hold = asrHolder();
+    const doneKeys = new Set((!forceFull && hold.asrDone) || []);
+    const resume = asrPendingCount() > 0 && !forceFull;
+    const allSegments = resume
+      ? (state.segments || []).filter((sg) => state.ranges.some((r) => doneKeys.has(rangeKey(r)) && sg.start >= r.start - 0.05 && sg.start < r.end))
+      : [];
+    if (!resume) hold.asrDone = [];
     for (let i = 0; i < state.ranges.length; i++) {
       const r = state.ranges[i];
+      if (resume && doneKeys.has(rangeKey(r))) { doneSec += r.end - r.start; continue; }
       let slice = null;
       if (track) {
         // 選んだ範囲の音だけをデコードする
@@ -1872,14 +1956,16 @@ els.transcribeBtn.addEventListener("click", async () => {
         splitLongSegment({ start: r.start + s0, end: r.start + s1, text, range: i }).forEach((sg) => allSegments.push(sg));
       });
       doneSec += (r.end - r.start);
-      if (i < state.ranges.length - 1) {
-        // 終わった範囲の字幕から先に表示する（残りの範囲は続けて文字起こし中）
-        state.segments = allSegments.slice().sort((a, b) => a.start - b.start);
-        renderSegList();
-      }
+      // 終わった範囲を記録して保存（途中で止まっても、ここまでの字幕は残る）
+      hold.asrDone = (hold.asrDone || []).concat([rangeKey(r)]);
+      state.segments = allSegments.slice().sort((a, b) => a.start - b.start);
+      if (state.currentItem) state.currentItem.segments = state.segments;
+      saveState(true);
+      if (i < state.ranges.length - 1) renderSegList();
     }
     allSegments.sort((a, b) => a.start - b.start);
     state.segments = allSegments;
+    hold.asrDone = [];
     if (state.segments.length === 0) {
       setStatus(els.asrStatus, "セリフを検出できませんでした。音声のある範囲でお試しください。", "warn");
     } else {
@@ -1909,8 +1995,11 @@ els.transcribeBtn.addEventListener("click", async () => {
     }
     setStatus(els.asrStatus, "文字起こしでエラーが起きました：" + jpMsg, "warn");
   } finally {
+    endBusy(busyId);
     els.asrProgress.style.display = "none";
     updateActionButtons();
+    updateAsrResumeUi();
+    saveState();
   }
 });
 
@@ -3140,6 +3229,7 @@ els.exportBtn.addEventListener("click", async () => {
   els.exportProgress.style.display = "block";
   els.exportProgress.value = 0;
   setStatus(els.exportStatus, "書き出し中… 0%");
+  const busyId = beginBusy("書き出し中");
   // 書き出しが止まったままにならないよう見張る（進み具合の％が30秒変わらなければ、止まったとみなす）
   const exportWd = { last: "", at: Date.now(), dead: false };
   exportWd.timer = setInterval(() => {
@@ -3147,7 +3237,7 @@ els.exportBtn.addEventListener("click", async () => {
     const sig = String(els.exportProgress.value) + "|" + (els.exportLog ? els.exportLog.textContent.length : 0);
     if (sig !== exportWd.last) { exportWd.last = sig; exportWd.at = Date.now(); return; }
     if (Date.now() - exportWd.at > 30000) {
-      clearInterval(exportWd.timer); exportWd.dead = true;
+      clearInterval(exportWd.timer); exportWd.dead = true; endBusy(busyId);
       try { els.srcVideo.muted = prevMuted; } catch (e) {}
       try { v.pause(); } catch (e) {}
       els.exportProgress.style.display = "none";
@@ -3315,6 +3405,7 @@ els.exportBtn.addEventListener("click", async () => {
     setStatus(els.exportStatus, "書き出しでエラーが起きました：" + (e && e.message ? e.message : e), "warn");
   } finally {
     clearInterval(exportWd.timer);
+    endBusy(busyId);
     if (exportWd.dead) return;
     try { els.srcVideo.muted = prevMuted; } catch (e) {}
     try { v.pause(); } catch (e) {}
@@ -3447,9 +3538,9 @@ els.deleteVideoBtn.addEventListener("click", () => { els.delConfirm.style.displa
 /* ---------- 作業の保存・復元 ---------- */
 const SAVE_KEY = "svm-save-easy-v1";
 let saveTimer = null;
-function saveState() {
+function saveState(immediate) {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
+  const run = () => {
     try {
       if (!state.ranges.length && !state.segments.length && !(state.topText || "").trim() && !(state.bgmId && state.bgmId !== "none") && state.bgmVol === "mid") return;
       const data = {
@@ -3460,6 +3551,7 @@ function saveState() {
         videoStored: !!state.videoStored,
         ranges: state.ranges,
         segments: state.segments.map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })),
+        asrDone: state.asrDone || [],
         bgMode: state.bgMode || "blur",
         topText: state.topText || "",
         topColor: state.topColor || "white",
@@ -3470,7 +3562,8 @@ function saveState() {
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     } catch (e) {}
-  }, 400);
+  };
+  if (immediate === true) run(); else saveTimer = setTimeout(run, 400);
 }
 function loadSave() {
   try {
@@ -3491,6 +3584,7 @@ async function restoreSave() {
   }
   state.ranges = (d.ranges || []).filter((r) => r && r.end > r.start);
   state.segments = (d.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text || "", range: s.range || 0, marks: s.marks || {} }));
+  state.asrDone = Array.isArray(d.asrDone) ? d.asrDone : [];
   state.bgMode = d.bgMode || "blur";
   els.bgSelect.value = state.bgMode;
   state.topText = d.topText || "";
@@ -3579,8 +3673,10 @@ renderSegList();
     checkGpuForAsr().then((gpu) => {
       if (!touched && els.modelSelect) els.modelSelect.value = gpu ? "Xenova/whisper-small" : "Xenova/whisper-base";
       updateModelEstimates();
+  updateAsrResumeUi();
     });
     updateModelEstimates();
+  updateAsrResumeUi();
   } catch (e) {}
 })();
 </script>
