@@ -59,6 +59,11 @@
     }
     let W = await loadApp();
     out.appTitle = W.document.title;
+    // 書き出しに使える音の形式（AAC／Opus）
+    try {
+      const chk = async (codec) => { try { return typeof W.AudioEncoder !== "undefined" && (await W.AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 1, bitrate: 96000 })).supported; } catch (e) { return "err " + e.message; } };
+      out.audioEncoder = { aac: await chk("mp4a.40.2"), opus: await chk("opus"), videoEncoder: typeof W.VideoEncoder !== "undefined", mediaRecorder: typeof W.MediaRecorder !== "undefined" ? ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp8,opus"].filter((t) => W.MediaRecorder.isTypeSupported(t)).join(" | ") : "なし" };
+    } catch (e) { out.audioEncoder = "err " + e.message; }
     try { out.isIOS = W.eval("typeof isIOSDevice === 'function' ? isIOSDevice() : 'n/a'"); } catch (e) { out.isIOS = "err " + e.message; }
     log("app: " + out.appTitle + " isIOS=" + out.isIOS);
 
