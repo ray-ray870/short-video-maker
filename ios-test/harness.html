@@ -175,6 +175,18 @@
         for (let k = 0; k < 3 && !trClicked; k++) { await requestTap(); const tw = performance.now() + 25000; while (!trClicked && performance.now() < tw) await sleep(300); }
       } else $("transcribeBtn").click();
       note("文字起こし開始");
+      if (P.get("diag") === "1") {
+        const diagT = setInterval(async () => {
+          try {
+            const r = await W.eval(`(async () => { let ok = "-"; const f = state.file || (state.currentItem && state.currentItem.blob); try { await f.slice(0, 16).arrayBuffer(); ok = "読める"; } catch (e) { ok = "読めない " + e.name; }
+              let names = []; try { const d = await navigator.storage.getDirectory(); for await (const [n] of d.entries()) names.push(n); } catch (e) {}
+              let est = ""; try { const e = await navigator.storage.estimate(); est = Math.round(e.usage / 1048576) + "MB/" + Math.round(e.quota / 1048576) + "MB"; } catch (e) {}
+              let per = ""; try { per = await navigator.storage.persisted(); } catch (e) {}
+              return ok + " / 保存場所 " + JSON.stringify(names) + " / 使用量 " + est + " / 永続 " + per + " / rs=" + els.srcVideo.readyState; })()`);
+            note("診断: " + r);
+          } catch (e) { note("診断失敗 " + e.message); }
+        }, 10000);
+      }
       const limit = performance.now() + 25 * 60 * 1000;
       let ended = false;
       while (performance.now() < limit) {

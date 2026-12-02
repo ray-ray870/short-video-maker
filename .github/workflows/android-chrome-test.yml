@@ -23,11 +23,11 @@ jobs:
         run: |
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
-      - name: "v138 3分 かんたん"
-        run: python3 ios-test/run_chrome.py and3_easy 3000 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&playall=1&export=1&bgm=daily"
-      - name: "v138 3分 こだわり"
+      - name: "診断 GPU"
+        run: python3 ios-test/run_chrome.py dg_gpu 1500 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&diag=1&playall=1"
+      - name: "診断 CPU"
         if: always()
-        run: python3 ios-test/run_chrome.py and3_pro 3000 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&playall=1&export=1"
+        run: python3 ios-test/run_chrome.py dg_cpu 1500 "mode=auto&reset=1&cpu=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&diag=1&playall=1"
       - name: Server log
         if: always()
         run: tail -40 server.log || true
