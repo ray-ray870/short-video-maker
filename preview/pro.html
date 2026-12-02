@@ -4002,6 +4002,14 @@ function mixPcm16(a, b) {
   }
   return out;
 }
+/* 動画・音の書き出し部品の処理待ちが詰まったら（10秒進まなければ）エラーにして、別の方式に切り替える */
+async function waitEncoderQueue(enc) {
+  const t0 = Date.now();
+  while (enc.encodeQueueSize > 8) {
+    if (Date.now() - t0 > 10000) throw new Error("encoder stalled");
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
 async function exportWithWebCodecs(v, items, totalDur, mode) {
   const mod = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs");
   const Muxer = mod.Muxer, ArrayBufferTarget = mod.ArrayBufferTarget;
@@ -4122,7 +4130,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           vf.close();
           frameIdx++;
           setPct(doneBase + (k + 1) / SFPS);
-          while (videoEncoder.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 20));
+          await waitEncoderQueue(videoEncoder);
         }
       } else {
         const el = itemEl(it), from = itemFrom(it);
@@ -4137,13 +4145,13 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           vf.close();
           frameIdx++;
           setPct(doneBase + (k + 1) / SFPS);
-          while (videoEncoder.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 20));
+          await waitEncoderQueue(videoEncoder);
         }
       }
       doneBase += it.dur;
     }
   }
-  await videoEncoder.flush();
+  await Promise.race([videoEncoder.flush(), new Promise((_, rej) => setTimeout(() => rej(new Error("encoder stalled")), 20000))]);
   if (encErr) throw encErr;
   if (audioEncoder) {
     const pieces = [];
@@ -4230,9 +4238,9 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       });
       audioEncoder.encode(ad);
       ad.close();
-      while (audioEncoder.encodeQueueSize > 8) await new Promise((r2) => setTimeout(r2, 20));
+      await waitEncoderQueue(audioEncoder);
     }
-    await audioEncoder.flush();
+    await Promise.race([audioEncoder.flush(), new Promise((_, rej) => setTimeout(() => rej(new Error("encoder stalled")), 20000))]);
     if (encErr) throw encErr;
   }
   muxer.finalize();
