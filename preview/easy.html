@@ -200,7 +200,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v137・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v138・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -1166,8 +1166,7 @@ async function setupVideoFile(f, opts) {
     const prevNames = new Set(ownedWorkNames);
     f = await ownedCopy(f);
     // 前に選んでいた動画の作業用コピーは消す
-    prevNames.forEach((n) => ownedWorkNames.delete(n));
-    cleanupWorkCopies(true);
+    cleanupWorkCopies(Array.from(prevNames));
   }
   state.file = f;
   if (!preserve) {
@@ -3195,21 +3194,28 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
    メモリに丸ごと持たないので、大きめの動画でも再生や書き出しが止まりにくい。
    （端末から直接渡されたファイルは、Androidでは時間がたつと読めなくなることがあるための対策も兼ねる） */
 const ownedWorkNames = new Set();
+const ownedPageStart = Date.now();
 async function ownedCopy(file) {
   if (isIOSDevice() || (file.size || 0) > BIG_VIDEO_BYTES) return file;
   try {
     if (navigator.storage && navigator.storage.getDirectory) {
       const dir = await navigator.storage.getDirectory();
       const name = "svm-work-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+      ownedWorkNames.add(name); // 写している途中に片付けで消されないよう、先に登録する
       const fh = await dir.getFileHandle(name, { create: true });
       if (fh.createWritable) {
         const w = await fh.createWritable();
         await file.stream().pipeTo(w);
         const out = await fh.getFile();
+        let readable = false;
         if (out.size === file.size) {
-          ownedWorkNames.add(name);
+          // 写したものが本当に読めるか、最初と最後を少し読んで確かめる
+          try { await out.slice(0, 64).arrayBuffer(); await out.slice(Math.max(0, out.size - 64)).arrayBuffer(); readable = true; } catch (e) {}
+        }
+        if (readable) {
           return new File([out], file.name || "video.mp4", { type: file.type || out.type || "video/mp4", lastModified: file.lastModified });
         }
+        ownedWorkNames.delete(name);
         try { await dir.removeEntry(name); } catch (e) {}
       }
     }
@@ -3220,20 +3226,24 @@ async function ownedCopy(file) {
     return new File([buf], file.name || "video.mp4", { type: file.type || "video/mp4", lastModified: file.lastModified });
   } catch (e) { return file; }
 }
-/* 使い終わった作業用コピーを消す（keep に入っているものは残す） */
-async function cleanupWorkCopies(keepAll) {
+/* 作業用コピーを消す。names を渡したらその名前だけ、渡さなければ「この画面を開く前に作られたもの」だけ */
+async function cleanupWorkCopies(names) {
   try {
     if (!navigator.storage || !navigator.storage.getDirectory) return;
     const dir = await navigator.storage.getDirectory();
-    for await (const [name] of dir.entries()) {
+    const targets = [];
+    if (names) names.forEach((n) => targets.push(n));
+    else for await (const [name] of dir.entries()) {
       if (name.indexOf("svm-work-") !== 0) continue;
-      if (keepAll && ownedWorkNames.has(name)) continue;
-      try { await dir.removeEntry(name); } catch (e) {}
+      const made = parseInt(name.split("-")[2], 10);
+      if (ownedWorkNames.has(name) || !(made < ownedPageStart)) continue;
+      targets.push(name);
     }
+    for (const n of targets) { ownedWorkNames.delete(n); try { await dir.removeEntry(n); } catch (e) {} }
   } catch (e) {}
 }
 // 開いた時に、前回の作業用コピーを消しておく（作業は別の場所に保存されているので消しても大丈夫）
-setTimeout(() => cleanupWorkCopies(true), 3000);
+setTimeout(() => cleanupWorkCopies(), 3000);
 
 /* ---------- 編集プレビューが固まった時の自動回復・動画の読み込み直し ---------- */
 function previewNote(t) { if (els.playAllMsg) els.playAllMsg.textContent = t; }
