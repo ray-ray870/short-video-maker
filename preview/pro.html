@@ -185,7 +185,7 @@
   .fit-line.fit-over{ background:#ffe0e0; color:#c62828; }
   .fit-line.fit-short{ background:#e8f1fb; color:#33608f; }
   #stickyBar{ position:fixed; top:0; left:0; right:0; z-index:70; background:rgba(46,26,71,.94); padding:6px 12px; display:none; align-items:center; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,.3); flex-wrap:wrap; }
-  #stickyBar .preview-box{ width:auto; height:118px; aspect-ratio:9/16; margin:0; flex:none; }
+  #stickyBar .preview-box{ width:auto; height:240px; aspect-ratio:9/16; margin:0; flex:none; }
   #stickyBar .preview-clock{ color:#fff; margin:0; order:1; }
   .item-thumb{ width:46px; height:46px; object-fit:cover; border-radius:9px; flex:none; background:#e5dcf5; }
   #pvCanvas{ position:absolute; inset:0; width:100%; height:100%; display:none; z-index:2; }
@@ -235,7 +235,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v141・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v142・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -333,7 +333,7 @@
       <section class="card" id="previewCard" style="display:none">
         <h2>プレビュー</h2>
         <div class="preview-box">
-          <video id="srcVideo" controls playsinline></video>
+          <video id="srcVideo" playsinline></video>
           <img id="srcImage" alt="" style="display:none">
           <canvas id="pvCanvas" width="720" height="1280"></canvas>
         </div>

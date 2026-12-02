@@ -166,7 +166,7 @@
   .modal-box .mode-row{ margin-bottom:0; }
   .modal-note{ color:var(--sub); font-size:14px; font-weight:400; }
   #stickyBar{ position:fixed; top:0; left:0; right:0; z-index:70; background:rgba(46,26,71,.94); padding:6px 12px; display:none; align-items:center; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,.3); flex-wrap:wrap; }
-  #stickyBar .preview-box{ width:auto; height:118px; aspect-ratio:9/16; margin:0; flex:none; max-height:none; }
+  #stickyBar .preview-box{ width:auto; height:240px; aspect-ratio:9/16; margin:0; flex:none; max-height:none; }
   .sb-ctrls{ order:2; margin-left:auto; display:flex; align-items:center; gap:6px; flex:none; }
   .sb-label{ color:#fff; font-weight:700; font-size:14px; margin-right:2px; }
   .sb-ctrls button{ width:auto; min-height:44px; padding:8px 12px; border:none; border-radius:999px; background:#fff; color:var(--accent); font-weight:700; font-size:14px; white-space:nowrap; }
@@ -200,7 +200,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v141・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v142・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -295,7 +295,7 @@
       <section class="card" id="previewCard">
         <h2>プレビュー</h2>
         <div class="preview-box">
-          <video id="srcVideo" controls playsinline></video>
+          <video id="srcVideo" playsinline></video>
           <canvas id="pvCanvas" width="720" height="1280"></canvas>
         </div>
         <p class="preview-cap">選んだ動画（音は書き出し時に元の音声を使います）</p>
