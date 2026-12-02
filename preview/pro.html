@@ -4239,9 +4239,25 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   return new Blob([muxer.target.buffer], { type: "video/mp4" });
 }
 
+/* iPhone用：書き出しで使う動画（素材・差し込み動画）を、タップした瞬間に一度だけ消音で再生→すぐ戻して、読み込みと再生の許可を取る */
+function primeVideosInGesture() {
+  const list = [];
+  try { (state.items || []).forEach((it) => { if (it.el && it.el.tagName === "VIDEO") list.push(it.el); }); } catch (e) {}
+  try { (state.inserts || []).forEach((ins) => { if (ins.el && ins.el.tagName === "VIDEO") list.push(ins.el); }); } catch (e) {}
+  list.forEach((v) => {
+    try {
+      if (v === els.srcVideo || !v.paused) return;
+      const t = v.currentTime, wasMuted = v.muted;
+      v.muted = true;
+      const back = () => { try { v.pause(); v.currentTime = t; } catch (e) {} v.muted = wasMuted; };
+      const pr = v.play();
+      if (pr && pr.then) pr.then(back, back); else back();
+    } catch (e) {}
+  });
+}
 els.exportBtn.addEventListener("click", async () => {
-  // iPhone：書き出しは動画を再生しながら作るので、タップした瞬間に再生の許可を取っておく
-  if (isIOSDevice()) primeAudioInGesture();
+  // iPhone：書き出しは動画を再生しながら作るので、タップした瞬間に、使う動画すべての再生の許可を取っておく
+  if (isIOSDevice()) { primeAudioInGesture(); primeVideosInGesture(); }
   stopBgmPreview();
   if (!state.items.length || totalOutputSec() <= 0) { setStatus(els.exportStatus, "先に動画・写真と切り抜き範囲を指定してください。", "warn"); return; }
   if (state.mode === "narr" && !state.narrReady) {
@@ -4275,7 +4291,7 @@ els.exportBtn.addEventListener("click", async () => {
   const exportWd = { last: "", at: Date.now(), dead: false };
   exportWd.timer = setInterval(() => {
     // 文字の表示が切り替わっても、％が進んでいなければ止まっているとみなす
-    const sig = String(els.exportProgress.value);
+    const sig = String(els.exportProgress.value) + "|" + (els.exportLog ? els.exportLog.textContent.length : 0);
     if (sig !== exportWd.last) { exportWd.last = sig; exportWd.at = Date.now(); return; }
     if (Date.now() - exportWd.at > 30000) {
       clearInterval(exportWd.timer); exportWd.dead = true;
