@@ -221,6 +221,7 @@
     .preview-box{ width:min(100%, 380px, calc(78dvh * 9 / 16)); }
     header h1{ font-size:26px; }
   }
+  .total-box{ margin:14px 0 4px; padding:10px 14px; border-radius:12px; background:#fff6d6; border:2px solid #f0c94a; color:#5a4300; font-size:17px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; }
 </style>
 </head>
 <body>
@@ -230,7 +231,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v133・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v134・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -341,8 +342,8 @@
         </div>
         <button id="addRangeBtn" style="margin-top:14px;" disabled>＋ この範囲を追加する</button>
         <p class="status" id="rangeStatus">動画を選ぶと範囲を指定できます。</p>
+        <p class="total-box" id="rangeTotal" style="display:none"></p>
         <div class="seg-list" id="rangeList"></div>
-        <p class="hint" id="rangeTotal"></p>
       </section>
 
       <section class="card s3">
@@ -358,6 +359,7 @@
           <option value="Xenova/whisper-small" selected>精度優先（時間がかかります）</option>
           <option value="Xenova/whisper-base">速さ優先（軽い・精度は低め）</option>
         </select>
+        <p class="hint" id="asrEstNote" style="margin-top:4px"></p>
         <button id="transcribeBtn" disabled>🎙 文字起こしする</button>
         <progress id="asrProgress" max="100" value="0"></progress>
         <p class="status" id="asrStatus">範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。</p>
@@ -1737,8 +1739,10 @@ function renderRanges() {
   let allCount = 0, allSec = 0;
   state.items.forEach((it) => { if (it.kind === "photo") allSec += it.photoSec || 3; else (it.ranges || []).forEach((r) => { allCount++; allSec += r.end - r.start; }); });
   els.rangeTotal.textContent = (allCount > 0 || allSec > 0)
-    ? "合計 " + allCount + " か所・" + allSec.toFixed(1) + " 秒のショートになります。"
+    ? "合計 " + allCount + " か所・" + fmtJaDur(allSec) + "のショートになります"
     : "";
+  els.rangeTotal.style.display = (allCount > 0 || allSec > 0) ? "block" : "none";
+  updateModelEstimates();
   if (state.mode === "narr") syncNarrationSegments();
   renderInserts();
   renderItems();
@@ -2103,23 +2107,48 @@ async function loadMaterialBox() {
 loadMaterialBox();
 
 /* ---------- 3. 文字起こし（範囲だけ・Worker） ---------- */
-function getAsrWorker() {
-  if (state.asrWorker) return state.asrWorker;
+/* ---------- 文字起こしの仕組み ----------
+   ・GPUが使える端末（Androidなど）：重い所（エンコーダ）だけGPU、文字を作る所はCPU（速くて精度も同じ）
+   ・それ以外（iPhone・iPadを含む）：今までどおりCPUだけ
+   ・GPU版でエラーが出たら、自動でCPU版に切り替えて続ける */
+let gpuCheckPromise = null;
+function checkGpuForAsr() {
+  if (gpuCheckPromise) return gpuCheckPromise;
+  gpuCheckPromise = (async () => {
+    try {
+      if (isIOSDevice()) return null; // iPhone・iPadは今までどおりCPU（実機で確かめられないため）
+      if (!navigator.gpu) return null;
+      const ad = await navigator.gpu.requestAdapter();
+      if (!ad) return null;
+      return { f16: ad.features.has("shader-f16") };
+    } catch (e) { return null; }
+  })();
+  return gpuCheckPromise;
+}
+const ASR_LIBS = {
+  cpu: "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+  gpu: "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js",
+};
+function getAsrWorker(kind) {
+  kind = kind || "cpu";
+  state.asrWorkers = state.asrWorkers || {};
+  if (state.asrWorkers[kind]) return state.asrWorkers[kind];
   const code = [
-    'import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js";',
+    'import { pipeline, env } from "' + ASR_LIBS[kind] + '";',
     "env.allowLocalModels = false;",
     "let transcriber = null;",
-    "let transcriberModel = '';",
+    "let transcriberKey = '';",
     "self.onmessage = async (e) => {",
     "  const audio = e.data.audio;",
     "  const model = e.data.model || 'Xenova/whisper-base';",
+    "  const opts = e.data.opts || {};",
     "  try {",
-    "    if (!transcriber || transcriberModel !== model) {",
-    '      transcriber = await pipeline("automatic-speech-recognition", model, {',
-    "        quantized: true,",
+    "    const key = model + JSON.stringify(opts);",
+    "    if (!transcriber || transcriberKey !== key) {",
+    "      transcriber = await pipeline('automatic-speech-recognition', model, Object.assign({}, opts, {",
     "        progress_callback: (p) => self.postMessage({ type: 'progress', data: p }),",
-    "      });",
-    "      transcriberModel = model;",
+    "      }));",
+    "      transcriberKey = key;",
     "    }",
     "    self.postMessage({ type: 'ready' });",
     '    const out = await transcriber(audio, { language: "japanese", task: "transcribe", return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, no_repeat_ngram_size: 8 });',
@@ -2130,18 +2159,45 @@ function getAsrWorker() {
     "};",
   ].join("\n");
   const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-  state.asrWorker = new Worker(url, { type: "module" });
-  return state.asrWorker;
+  const w = new Worker(url, { type: "module" });
+  state.asrWorkers[kind] = w;
+  return w;
 }
-
-function transcribeWithWorker(audio, model, onProgress) {
+/* 音声1秒あたりにかかる時間（秒）の目安：Pixel・iPhoneシミュレーターでの実測から */
+function asrRate(model, engine) {
+  const small = model && model.indexOf("small") >= 0;
+  if (engine === "gpu") return small ? 0.7 : 0.6;
+  if (isIOSDevice()) return small ? 3.0 : 0.6;
+  return small ? 3.6 : 0.6;
+}
+async function transcribeWithWorker(audio, model, onProgress) {
+  const gpu = state.gpuFailed ? null : await checkGpuForAsr();
+  if (gpu) {
+    const gModel = model.replace("Xenova/", "onnx-community/");
+    const opts = { device: { encoder_model: "webgpu", decoder_model_merged: "wasm" }, dtype: { encoder_model: gpu.f16 ? "fp16" : "fp32", decoder_model_merged: "q8" } };
+    try {
+      const out = await runAsrWorker("gpu", audio, gModel, opts, model, onProgress);
+      state.asrEngine = "gpu";
+      return out;
+    } catch (e) {
+      console.warn("GPU ASR failed, switching to CPU:", e && e.message ? e.message : e);
+      state.gpuFailed = true;
+      try { state.asrWorkers.gpu.terminate(); } catch (e2) {}
+      if (state.asrWorkers) delete state.asrWorkers.gpu;
+      if (onProgress) onProgress({ phase: "fallback" });
+      updateModelEstimates();
+    }
+  }
+  state.asrEngine = "cpu";
+  return runAsrWorker("cpu", audio, model, { quantized: true }, model, onProgress);
+}
+function runAsrWorker(kind, audio, model, opts, baseModel, onProgress) {
   return new Promise((resolve, reject) => {
     let worker;
-    try { worker = getAsrWorker(); }
+    try { worker = getAsrWorker(kind); }
     catch (e) { reject(e); return; }
     const audioSec = audio.length / 16000;
-    const factor = (model && model.indexOf("small") >= 0) ? 2.5 : 1.2;
-    const estRunSec = Math.max(10, audioSec * factor);
+    const estRunSec = Math.max(8, audioSec * asrRate(baseModel, kind));
     let runStartedAt = 0;
     const timer = setInterval(() => {
       if (state.asrPhase === "run" && runStartedAt) {
@@ -2174,8 +2230,39 @@ function transcribeWithWorker(audio, model, onProgress) {
     worker.addEventListener("error", onErr);
     state.asrPhase = "model";
     const copy = new Float32Array(audio);
-    worker.postMessage({ audio: copy, model: model }, [copy.buffer]);
+    worker.postMessage({ audio: copy, model: model, opts: opts }, [copy.buffer]);
   });
+}
+/* ---------- 精度優先・速さ優先の目安の時間 ---------- */
+function fmtJaDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  if (!m) return s + "秒";
+  return m + "分" + String(s).padStart(2, "0") + "秒";
+}
+function fmtEstRange(a, b) {
+  if (b < 60) return "約" + Math.max(5, Math.round(b / 5) * 5) + "秒";
+  const ma = Math.max(1, Math.round(a / 60)), mb = Math.max(ma, Math.round(b / 60));
+  return ma === mb ? "約" + ma + "分" : "約" + ma + "〜" + mb + "分";
+}
+async function updateModelEstimates() {
+  const sel = els.modelSelect;
+  if (!sel) return;
+  const gpu = state.gpuFailed ? null : await checkGpuForAsr();
+  const engine = gpu ? "gpu" : "cpu";
+  const total = (state.ranges || []).reduce((a, r) => a + Math.max(0, r.end - r.start), 0);
+  const base = total > 0 ? total : 180;
+  Array.from(sel.options).forEach((o) => {
+    const small = o.value.indexOf("small") >= 0;
+    const rate = asrRate(o.value, engine);
+    o.textContent = (small ? "精度優先" : "速さ優先") + "（目安 " + fmtEstRange(base * rate * 0.8, base * rate * 1.3) + "）";
+  });
+  const note = $("asrEstNote");
+  if (note) {
+    note.textContent = (total > 0 ? "目安は、今の範囲の合計（" + fmtJaDur(total) + "）で計算しています。" : "目安は、3分の範囲を文字起こしした場合です。")
+      + (engine === "gpu" ? "この端末はGPUを使って速く処理します。" : "")
+      + "初回だけ、モデルのダウンロード時間（数分）が足されます。";
+  }
 }
 
 /* ---------- 範囲を再生して音を拾う（iPhone用／デコードできないときの保険） ---------- */
@@ -2311,6 +2398,10 @@ els.transcribeBtn.addEventListener("click", async () => {
         if (!slice || !slice.length) throw new Error("音声を拾えませんでした");
       }
       const out = await transcribeWithWorker(slice, model, (p) => {
+        if (p.phase === "fallback") {
+          setStatus(els.asrStatus, "GPUでの文字起こしがうまくいかなかったので、いつもの方法に切り替えて続けます…");
+          return;
+        }
         if (p.phase === "model") {
           els.asrProgress.value = p.pct;
           setStatus(els.asrStatus, "モデルをダウンロード中：" + p.file + " " + Math.round(p.pct) + "%");
@@ -2327,6 +2418,11 @@ els.transcribeBtn.addEventListener("click", async () => {
         splitLongSegment({ start: r.start + s0, end: r.start + s1, text, range: i }).forEach((sg) => allSegments.push(sg));
       });
       doneSec += (r.end - r.start);
+      if (i < state.ranges.length - 1) {
+        // 終わった範囲の字幕から先に表示する（残りの範囲は続けて文字起こし中）
+        state.segments = allSegments.slice().sort((a, b) => a.start - b.start);
+        renderSegList();
+      }
     }
     allSegments.sort((a, b) => a.start - b.start);
     state.segments = allSegments;
@@ -4568,6 +4664,15 @@ if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches
 
 renderRanges();
 renderSegList();
+</script>
+<script>
+/* iPhone・iPadは「速さ優先」を最初に選んでおく（精度優先も選べる）。目安の時間を表示 */
+(function () {
+  try {
+    if (isIOSDevice() && els.modelSelect) els.modelSelect.value = "Xenova/whisper-base";
+    updateModelEstimates();
+  } catch (e) {}
+})();
 </script>
 <script>
 /* トップの「前回の続きを開く」から来たときは、保存していた作業をそのまま復元する */
