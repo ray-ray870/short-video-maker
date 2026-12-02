@@ -189,6 +189,29 @@
         if (P.get("bgm")) { try { W.eval("state.bgmId = '" + P.get("bgm") + "'; renderBgmList();"); } catch (e) {} }
         const expect = W.eval("(state.items ? state.items.reduce((a,it)=>a+(it.ranges||[]).reduce((b,r)=>b+r.end-r.start,0),0) : state.ranges.reduce((a,r)=>a+r.end-r.start,0))");
         note("書き出し開始（予定の長さ " + expect.toFixed(1) + "秒）");
+        // 書き出しの中の主な処理に記録用の見張りを付ける（どこで止まったか分かるように）
+        fl.exportTrace = [];
+        const tr0 = performance.now();
+        const tnote = (t) => fl.exportTrace.push(((performance.now() - tr0) / 1000).toFixed(1) + "s " + t);
+        ["probeReady", "seekTo", "testCanvasClean", "exportWithWebCodecs", "playMediaItem", "seekAndWaitFrame", "playWithRetry", "getBgmPcm", "decodeAudioRange16k", "pickMimeType", "waitImg"].forEach((name) => {
+          const orig = W[name];
+          if (typeof orig !== "function") return;
+          let count = 0;
+          W[name] = function () {
+            const n = ++count;
+            const show = n <= 3 || n % 50 === 0;
+            const argText = Array.from(arguments).map((a) => typeof a === "number" ? a.toFixed(2) : (typeof a === "string" ? a : (a && a.tagName) || typeof a)).join(",");
+            if (show) tnote(name + "#" + n + "(" + argText + ") 開始");
+            let r;
+            try { r = orig.apply(this, arguments); } catch (e) { tnote(name + "#" + n + " 例外 " + e.message); throw e; }
+            if (r && typeof r.then === "function") {
+              r.then((v) => { if (show) tnote(name + "#" + n + " 完了 " + (typeof v === "boolean" ? v : (v && v.size ? (v.size / 1048576).toFixed(1) + "MB" : ""))); }, (e) => tnote(name + "#" + n + " 失敗 " + (e && e.message)));
+            } else if (show) tnote(name + "#" + n + " 戻り " + (typeof r === "boolean" ? r : typeof r));
+            return r;
+          };
+        });
+        const ve = W.document.getElementById("srcVideo");
+        ["play", "pause", "seeking", "seeked", "waiting", "stalled", "error", "playing"].forEach((ev) => ve.addEventListener(ev, () => { if (fl.exportTrace.length < 400) tnote("video:" + ev + " t=" + ve.currentTime.toFixed(2) + " rs=" + ve.readyState); }));
         if (mode === "tap") { await requestTap("exportBtn"); } else $("exportBtn").click();
         const lim2 = performance.now() + 12 * 60 * 1000;
         let es = "";
@@ -199,6 +222,7 @@
           if (W.eval("!!state.resultUrl")) break;
           if (/エラー|失敗|できませんでした|止まってしまいました/.test(t)) break;
         }
+        try { fl.exportLog = W.document.getElementById("exportLog").textContent; fl.exportStatus = W.document.getElementById("exportStatus").textContent; } catch (e) {}
         if (W.eval("!!state.resultUrl")) {
           const rb = await (await W.fetch(W.eval("state.resultUrl"))).blob();
           note("完成動画: " + (rb.size / 1048576).toFixed(1) + "MB " + rb.type);
