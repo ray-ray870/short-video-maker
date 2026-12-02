@@ -9,7 +9,7 @@ on:
 jobs:
   test:
     runs-on: macos-15
-    timeout-minutes: 50
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Tools
@@ -45,11 +45,11 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "v136 かんたん: 文字起こし（2か所）"
-        run: bash ios-test/run_target.sh v136_easy 900 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27"
-      - name: "v136 こだわり: 文字起こし（2か所）"
+      - name: "3分 かんたん: 文字起こし→編集プレビュー→書き出し"
+        run: bash ios-test/run_target.sh ios3_easy 3000 "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real5.mov&ranges=0-60,90-150,200-260&playall=1&export=1&bgm=daily"
+      - name: "3分 こだわり: 文字起こし→編集プレビュー→書き出し"
         if: always()
-        run: bash ios-test/run_target.sh v136_pro 900 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27"
+        run: bash ios-test/run_target.sh ios3_pro 3000 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&ranges=0-60,90-150,200-260&playall=1&export=1"
       - name: Server log
         if: always()
         run: tail -80 server.log || true

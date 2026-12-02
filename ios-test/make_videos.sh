@@ -37,3 +37,9 @@ rm -f big1.mov
 ls -la
 ffprobe -v error -show_entries format=duration,size -of csv=p=0 big.mov
 for f in *.mov *.mp4 *.webm; do echo "$f: $(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$f" | tr '\n' ' ')"; done
+
+# 5分・縦1080x1920・約5Mbps（iPhoneで撮った動画に近い .mov）
+rm -f list5.txt; for i in $(seq 1 35); do echo "file 'part.aiff'" >> list5.txt; done
+ffmpeg -y -loglevel error -f concat -safe 0 -i list5.txt -c copy speech5.aiff
+ffmpeg -y -loglevel error -f lavfi -i testsrc2=size=1080x1920:rate=30 -i speech5.aiff -t 300 -map 0:v -map 1:a -af apad -c:v libx264 -preset ultrafast -b:v 5M -minrate 5M -maxrate 5M -bufsize 3M -pix_fmt yuv420p -c:a aac -ar 48000 -ac 2 -f mov real5.mov
+ls -la real5.mov

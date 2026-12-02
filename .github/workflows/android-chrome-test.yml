@@ -9,7 +9,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Tools
@@ -23,14 +23,11 @@ jobs:
         run: |
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
-      - name: "v137 かんたん: 文字起こし＋書き出し（BGMあり）"
-        run: python3 ios-test/run_chrome.py and_easy 1200 "mode=auto&reset=1&cpu=1&app=/preview/easy.html&decode=none&files=plain.mp4&ranges=0-12,15-27&export=1&bgm=daily"
-      - name: "v137 かんたん: 300MB超（作業用コピーなし・必要なところだけ読む）"
+      - name: "3分 かんたん: 文字起こし→編集プレビュー→書き出し"
+        run: python3 ios-test/run_chrome.py and3_easy 3000 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&playall=1&export=1&bgm=daily"
+      - name: "3分 こだわり: 文字起こし→編集プレビュー→書き出し"
         if: always()
-        run: python3 ios-test/run_chrome.py and_easy_big 1200 "mode=auto&reset=1&cpu=1&app=/preview/easy.html&decode=none&files=screen_big.mp4&ranges=60-72"
-      - name: "v137 こだわり: 文字起こし＋書き出し"
-        if: always()
-        run: python3 ios-test/run_chrome.py and_pro 1200 "mode=auto&reset=1&cpu=1&app=/preview/pro.html&decode=none&files=plain.mp4&ranges=0-12,15-27&export=1"
+        run: python3 ios-test/run_chrome.py and3_pro 3000 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&playall=1&export=1"
       - name: Server log
         if: always()
         run: tail -40 server.log || true

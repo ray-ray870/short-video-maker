@@ -19,3 +19,9 @@ rm -f biglist.txt; for i in 1 2 3 4 5 6; do echo "file 'big1.mp4'" >> biglist.tx
 ffmpeg -y -loglevel error -f concat -safe 0 -i biglist.txt -c copy screen_big.mp4
 rm -f big1.mp4
 ls -la
+
+# 5分・縦1080x1920・約5Mbps（スマホで撮った動画に近い。300MB以下）
+rm -f list5.txt; for i in $(seq 1 40); do echo "file 'part.mp3'" >> list5.txt; done
+ffmpeg -y -loglevel error -f concat -safe 0 -i list5.txt -c:a pcm_s16le speech5.wav
+ffmpeg -y -loglevel error -f lavfi -i testsrc2=size=1080x1920:rate=30 -i speech5.wav -t 300 -map 0:v -map 1:a -af apad -c:v libx264 -preset ultrafast -b:v 5M -minrate 5M -maxrate 5M -bufsize 3M -pix_fmt yuv420p -c:a aac -ar 44100 -ac 2 -movflags +faststart real5.mp4
+ls -la real5.mp4

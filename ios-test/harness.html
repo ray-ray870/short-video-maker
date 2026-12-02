@@ -172,7 +172,7 @@
       };
       if (mode === "tap") await requestTap(); else $("transcribeBtn").click();
       note("文字起こし開始");
-      const limit = performance.now() + 9 * 60 * 1000;
+      const limit = performance.now() + 25 * 60 * 1000;
       let ended = false;
       while (performance.now() < limit) {
         await sleep(1000); watch();
@@ -187,6 +187,31 @@
       try { fl.segments = JSON.parse(W.eval("JSON.stringify((state.segments||[]).slice(0,5))")); } catch (e) { fl.segments = "err " + e.message; }
       fl.result = lastStatus;
       try { note("使った方式: " + W.eval("state.asrEngine || '?'") + " / 範囲: " + W.eval("JSON.stringify(state.ranges.map(r=>[+r.start.toFixed(2),+r.end.toFixed(2)]))") + " / 選択モデル: " + $("modelSelect").value); } catch (e) {}
+      if (P.get("playall") === "1") {
+        // 編集プレビューを最初から最後まで再生して、止まったり固まったりしないか見る
+        const total = W.eval("(state.items ? state.items.reduce((a,it)=>a+(it.ranges||[]).reduce((b,r)=>b+r.end-r.start,0),0) : state.ranges.reduce((a,r)=>a+r.end-r.start,0))");
+        note("編集プレビュー開始（長さ " + total.toFixed(1) + "秒）");
+        const pv = W.document.getElementById("srcVideo");
+        let errs = 0; pv.addEventListener("error", () => { errs++; note("動画エラー t=" + pv.currentTime.toFixed(2)); });
+        if (mode === "tap") await requestTap("playAllBtn"); else $("playAllBtn").click();
+        const t0 = performance.now(); let lastMsg = "", lastCt = -1, still = 0, maxStill = 0, lastIdx = -1;
+        while (performance.now() - t0 < (total * 3 + 120) * 1000) {
+          await sleep(1000);
+          const on = W.eval("!!playAll"); if (!on && performance.now() - t0 > 5000) break;
+          const m = (W.document.getElementById("playAllMsg") || {}).textContent || "";
+          if (m !== lastMsg) { lastMsg = m; note("表示: " + m.slice(0, 60)); }
+          const idx = W.eval("playAll ? playAll.idx : -1");
+          if (idx !== lastIdx) { lastIdx = idx; note("場面 " + (idx + 1) + " 開始 t=" + pv.currentTime.toFixed(1)); }
+          const ct = pv.currentTime;
+          if (ct === lastCt && !pv.paused) { still++; maxStill = Math.max(maxStill, still); } else still = 0;
+          lastCt = ct;
+          if (Math.round((performance.now() - t0) / 1000) % 30 === 0) { note("経過 " + Math.round((performance.now() - t0) / 1000) + "秒 映像t=" + ct.toFixed(1) + " rs=" + pv.readyState); await send(false); }
+        }
+        const took = (performance.now() - t0) / 1000;
+        note("編集プレビュー終了: かかった時間 " + took.toFixed(1) + "秒（本来 " + total.toFixed(1) + "秒）/ 最長の固まり " + maxStill + "秒 / 動画エラー " + errs + "回 / まだ再生中=" + W.eval("!!playAll"));
+        try { W.eval("playAll && stopPlayAll(true)"); } catch (e) {}
+        await send(false);
+      }
       if (P.get("export") === "1") {
         if (P.get("bgm")) { try { W.eval("state.bgmId = '" + P.get("bgm") + "'; renderBgmList();"); } catch (e) {} }
         const expect = W.eval("(state.items ? state.items.reduce((a,it)=>a+(it.ranges||[]).reduce((b,r)=>b+r.end-r.start,0),0) : state.ranges.reduce((a,r)=>a+r.end-r.start,0))");
@@ -216,7 +241,7 @@
         const ve = W.document.getElementById("srcVideo");
         ["play", "pause", "seeking", "seeked", "waiting", "stalled", "error", "playing"].forEach((ev) => ve.addEventListener(ev, () => { if (fl.exportTrace.length < 400) tnote("video:" + ev + " t=" + ve.currentTime.toFixed(2) + " rs=" + ve.readyState); }));
         if (mode === "tap") { await requestTap("exportBtn"); } else $("exportBtn").click();
-        const lim2 = performance.now() + 12 * 60 * 1000;
+        const lim2 = performance.now() + 30 * 60 * 1000;
         let es = "";
         while (performance.now() < lim2) {
           await sleep(2000);
