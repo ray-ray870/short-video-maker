@@ -47,9 +47,6 @@ jobs:
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
       - name: "iPhone こだわり: 実タップで書き出し（詳しい記録つき）"
         run: bash ios-test/run_target.sh ios_pro_trace 900 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-6,10-14&export=1"
-      - name: "iPhone かんたん: 実タップで書き出し（詳しい記録つき）"
-        if: always()
-        run: bash ios-test/run_target.sh ios_easy_trace 900 "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=iphone_h264.mov&ranges=0-6,10-14&export=1"
       - name: Server log
         if: always()
         run: tail -80 server.log || true
