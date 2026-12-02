@@ -170,7 +170,10 @@
         await fetch("/ready?target=" + target, { method: "POST" });
         note("タップ要求 " + taps + "回目");
       };
-      if (mode === "tap") await requestTap(); else $("transcribeBtn").click();
+      let trClicked = false; $("transcribeBtn").addEventListener("click", () => { trClicked = true; });
+      if (mode === "tap") {
+        for (let k = 0; k < 3 && !trClicked; k++) { await requestTap(); const tw = performance.now() + 25000; while (!trClicked && performance.now() < tw) await sleep(300); }
+      } else $("transcribeBtn").click();
       note("文字起こし開始");
       const limit = performance.now() + 25 * 60 * 1000;
       let ended = false;
@@ -193,7 +196,11 @@
         note("編集プレビュー開始（長さ " + total.toFixed(1) + "秒）");
         const pv = W.document.getElementById("srcVideo");
         let errs = 0; pv.addEventListener("error", () => { errs++; note("動画エラー t=" + pv.currentTime.toFixed(2)); });
+        let paClicked = false; $("playAllBtn").addEventListener("click", () => { paClicked = true; }, { once: true });
         if (mode === "tap") await requestTap("playAllBtn"); else $("playAllBtn").click();
+        const tw = performance.now() + 60000; while (!paClicked && performance.now() < tw) await sleep(300);
+        if (!paClicked) note("編集プレビューのボタンが押されなかった");
+        await sleep(1500);
         const t0 = performance.now(); let lastMsg = "", lastCt = -1, still = 0, maxStill = 0, lastIdx = -1;
         while (performance.now() - t0 < (total * 3 + 120) * 1000) {
           await sleep(1000);
