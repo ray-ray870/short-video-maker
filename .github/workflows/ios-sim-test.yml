@@ -45,13 +45,10 @@ jobs:
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
       - name: "v133 かんたん: 文字起こし（繰り返し防止の設定込み）"
-        run: bash ios-test/run_target.sh v133_easy 900 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=frag_dash.mp4&ranges=0-25"
+        run: bash ios-test/run_target.sh v134_easy 900 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=frag_dash.mp4&ranges=0-12,15-27"
       - name: "v133 こだわり: 文字起こし"
         if: always()
-        run: bash ios-test/run_target.sh v133_pro 900 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-25"
-      - name: "GPU速度テスト（iPhoneシミュレーター）"
-        if: always()
-        run: bash ios-test/run_target.sh v133_gpu 1500 "gpu=1&gsec=20"
+        run: bash ios-test/run_target.sh v134_pro 900 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=iphone_h264.mov&ranges=0-12,15-27"
       - name: Server log
         if: always()
         run: tail -80 server.log || true

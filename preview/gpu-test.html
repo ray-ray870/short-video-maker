@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字起こしの速さテスト（Clip工房・テスト用）</title>
+<title>文字起こしの速さ・精度テスト（Clip工房・テスト用）</title>
 <meta name="robots" content="noindex">
 <style>
   body{ margin:0; padding:16px; background:#f2edfa; color:#2e1a47; font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; font-size:15px; line-height:1.6; }
@@ -18,8 +18,8 @@
 </style>
 </head>
 <body>
-<h1>⚡ 文字起こしの速さテスト（テスト用ページ）</h1>
-<p>同じ音声を「今の方式（CPU）」と「GPUを使う方式」で文字起こしして、かかった時間を比べます。動画はこの端末の中だけで使い、どこにも送りません。<br>※初回は方式ごとにモデルのダウンロードがあります（合計で数百MB。Wi-Fiがおすすめです）。</p>
+<h1>⚡ 文字起こしの速さ・精度テスト（テスト用ページ）</h1>
+<p>同じ音声を、方式とモデル（精度優先・速さ優先）を変えて文字起こしして、かかった時間と結果の文章を比べます。アプリと同じ空回り対策を入れています。動画はこの端末の中だけで使い、どこにも送りません。<br>※初回は方式ごとにモデルのダウンロードがあります（合計で数百MB。Wi-Fiがおすすめです）。</p>
 <div class="card">
   <div id="gpuInfo">GPUを調べています…</div>
 </div>
@@ -29,9 +29,11 @@
   <label>② 範囲（秒）</label>
   開始 <input type="number" id="start" value="0" min="0" step="1"> 〜 終了 <input type="number" id="end" value="30" min="1" step="1">
   <label>③ 試す方式</label>
-  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mA" checked> A. 今の方式（CPU・精度優先）</label></div>
-  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mB" checked> B. GPU（全部GPU・精度優先）</label></div>
-  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mC" checked> C. GPU＋CPU（重い所だけGPU・精度優先）</label></div>
+  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mA"> A. 精度優先・CPU（今の方式）</label></div>
+  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mC" checked> C. 精度優先・GPU＋CPU（Android向けの新方式）</label></div>
+  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mD" checked> D. 速さ優先・CPU（iPhoneで使う方式）</label></div>
+  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mE"> E. 速さ優先・GPU＋CPU</label></div>
+  <div class="row"><label style="display:inline;font-weight:400"><input type="checkbox" id="mB"> B. 精度優先・GPUだけ（参考）</label></div>
   <div><button id="run">④ 測る</button></div>
   <p id="status"></p>
 </div>
@@ -486,6 +488,12 @@ function buildAdtsHeader(sampleLen, asc) {
   return h;
 }
 
+function collapseRepeats(text) {
+  let t = text.replace(/\s+/g, " ").trim();
+  // 1〜10文字のかたまりが4回以上続いたら1回にする（例：「さゆさん さゆさん さゆさん…」「ささささ…」）
+  t = t.replace(/(.{1,10}?)(?:[\s、。]*\1){3,}/g, "$1");
+  return t.trim();
+}
 (function () {
   const $ = (id) => document.getElementById(id);
   const lines = [];
@@ -494,9 +502,9 @@ function buildAdtsHeader(sampleLen, asc) {
   let f16 = false, gpuOk = false;
   (async () => {
     try {
-      if (!navigator.gpu) { $("gpuInfo").textContent = "この端末・ブラウザではGPU（WebGPU）が使えません。Aだけ測れます。"; $("mB").checked = $("mC").checked = false; return; }
+      if (!navigator.gpu) { $("gpuInfo").textContent = "この端末・ブラウザではGPU（WebGPU）が使えません。CPUの方式（A・D）だけ測れます。"; $("mB").checked = $("mC").checked = $("mE").checked = false; return; }
       const ad = await navigator.gpu.requestAdapter();
-      if (!ad) { $("gpuInfo").textContent = "GPUが見つかりませんでした。Aだけ測れます。"; $("mB").checked = $("mC").checked = false; return; }
+      if (!ad) { $("gpuInfo").textContent = "GPUが見つかりませんでした。CPUの方式（A・D）だけ測れます。"; $("mB").checked = $("mC").checked = $("mE").checked = false; return; }
       gpuOk = true; f16 = ad.features.has("shader-f16");
       let name = "";
       try { const info = ad.info || (ad.requestAdapterInfo ? await ad.requestAdapterInfo() : {}); name = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" "); } catch (e) {}
@@ -518,7 +526,7 @@ function buildAdtsHeader(sampleLen, asc) {
       "    const tr = await pipeline('automatic-speech-recognition', model, Object.assign({}, opts, { progress_callback: (p) => { if (p.status === 'progress') self.postMessage({ type: 'progress', file: p.file, pct: p.progress }); } }));",
       "    const t1 = performance.now();",
       "    self.postMessage({ type: 'loaded', sec: (t1 - t0) / 1000 });",
-      "    const out = await tr(audio, { language: 'japanese', task: 'transcribe', return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });",
+      "    const out = await tr(audio, { language: 'japanese', task: 'transcribe', return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, no_repeat_ngram_size: 8 });",
       "    const t2 = performance.now();",
       "    self.postMessage({ type: 'done', sec: (t2 - t1) / 1000, text: out.text || (out.chunks || []).map((c) => c.text).join('') });",
       "  } catch (err) { self.postMessage({ type: 'error', message: String((err && err.message) || err) }); }",
@@ -534,7 +542,7 @@ function buildAdtsHeader(sampleLen, asc) {
         const m = e.data;
         if (m.type === "progress") status(label + "：モデルをダウンロード中 " + (m.file || "") + " " + Math.round(m.pct || 0) + "%");
         else if (m.type === "loaded") { loadSec = m.sec; status(label + "：文字起こし中…"); }
-        else if (m.type === "done") { log(label + "：文字起こし " + m.sec.toFixed(1) + "秒（準備 " + loadSec.toFixed(1) + "秒）\n  → " + m.text.trim().slice(0, 120)); w.terminate(); resolve(m.sec); }
+        else if (m.type === "done") { log("■ " + label + "\n  文字起こし " + m.sec.toFixed(1) + "秒（準備 " + loadSec.toFixed(1) + "秒）\n  " + collapseRepeats(m.text.trim()) + "\n"); w.terminate(); resolve(m.sec); }
         else if (m.type === "error") { log(label + "：失敗 " + m.message); w.terminate(); resolve(null); }
       };
       w.onerror = (e) => { log(label + "：失敗 " + (e.message || "読み込めませんでした")); w.terminate(); resolve(null); };
@@ -560,9 +568,12 @@ function buildAdtsHeader(sampleLen, asc) {
       try { const whole = await decodeAudioTo16kMono(f); audio = whole.slice(Math.floor(a * 16000), Math.ceil(b * 16000)); }
       catch (e2) { log("音を読めませんでした：" + e2.message); $("run").disabled = false; return; }
     }
-    if ($("mA").checked) await runOne("A", "A. 今の方式（CPU）", "Xenova/whisper-small", { quantized: true }, audio);
-    if ($("mB").checked && gpuOk) await runOne("B", "B. GPU", "onnx-community/whisper-small", { device: "webgpu", dtype: { encoder_model: f16 ? "fp16" : "fp32", decoder_model_merged: "q4" } }, audio);
-    if ($("mC").checked && gpuOk) await runOne("C", "C. GPU＋CPU", "onnx-community/whisper-small", { device: { encoder_model: "webgpu", decoder_model_merged: "wasm" }, dtype: { encoder_model: f16 ? "fp16" : "fp32", decoder_model_merged: "q8" } }, audio);
+    const gpuMix = (name) => ({ device: { encoder_model: "webgpu", decoder_model_merged: "wasm" }, dtype: { encoder_model: f16 ? "fp16" : "fp32", decoder_model_merged: "q8" } });
+    if ($("mA").checked) await runOne("A", "A. 精度優先・CPU（今の方式）", "Xenova/whisper-small", { quantized: true }, audio);
+    if ($("mC").checked && gpuOk) await runOne("C", "C. 精度優先・GPU＋CPU", "onnx-community/whisper-small", gpuMix(), audio);
+    if ($("mD").checked) await runOne("A", "D. 速さ優先・CPU（iPhoneで使う方式）", "Xenova/whisper-base", { quantized: true }, audio);
+    if ($("mE").checked && gpuOk) await runOne("C", "E. 速さ優先・GPU＋CPU", "onnx-community/whisper-base", gpuMix(), audio);
+    if ($("mB").checked && gpuOk) await runOne("B", "B. 精度優先・GPUだけ", "onnx-community/whisper-small", { device: "webgpu", dtype: { encoder_model: f16 ? "fp16" : "fp32", decoder_model_merged: "q4" } }, audio);
     status("終わりました。「結果をコピー」で、このページの結果を送ってください。");
     $("run").disabled = false;
   });
