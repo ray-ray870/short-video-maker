@@ -151,6 +151,8 @@
       try { note("範囲数=" + W.eval("state.ranges.length")); } catch (e) { note("範囲数取得失敗 " + e.message); }
 
       const ms = $("modelSelect"); ms.value = "Xenova/whisper-base"; ms.dispatchEvent(new W.Event("change", { bubbles: true }));
+      if (P.get("cpu") === "1") { try { W.eval("state.gpuFailed = true"); } catch (e) {} }
+      try { note("作業用コピー: " + W.eval("JSON.stringify(Array.from(ownedWorkNames||[]))") + " / 音: track=" + W.eval("!!(state.audioTrack || (state.currentItem && state.currentItem.audioTrack))") + " data=" + W.eval("!!(state.audioData || (state.currentItem && state.currentItem.audioData))")); } catch (e) { note("作業用コピー確認失敗 " + e.message); }
       note("transcribeBtn.disabled=" + $("transcribeBtn").disabled);
       let taps = 0;
       const requestTap = async (btnId) => {
