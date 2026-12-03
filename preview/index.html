@@ -99,7 +99,7 @@
     追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
   </div>
 
-  <div class="ver">プレビュー版 v142</div>
+  <div class="ver">プレビュー版 v143</div>
 </main>
 <script>
 (function () {
@@ -156,6 +156,11 @@
         var tx = db.transaction("files", "readwrite");
         var store = tx.objectStore("files");
         keys.forEach(function (key) { try { store.delete(key); } catch (e) {} });
+        // こだわり編集で写した動画（blob-…）も一緒に消す
+        try {
+          var kr = store.getAllKeys();
+          kr.onsuccess = function () { (kr.result || []).forEach(function (k) { if (typeof k === "string" && k.indexOf("blob-") === 0) { try { store.delete(k); } catch (e) {} } }); };
+        } catch (e) {}
         tx.oncomplete = function () { try { db.close(); } catch (e) {} resolve(); };
         tx.onerror = function () { try { db.close(); } catch (e) {} resolve(); };
       };
