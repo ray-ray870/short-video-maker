@@ -1,6 +1,9 @@
 # 声えらび用のサンプルを作る（ios-sim-test ブランチ専用。公開ページには影響しない）
 name: Voice samples
 on:
+  push:
+    branches: [ios-sim-test]
+    paths: [".github/workflows/voice-samples.yml", "ios-test/voice/**"]
   workflow_dispatch:
 jobs:
   make:
