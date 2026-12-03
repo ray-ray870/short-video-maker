@@ -293,6 +293,29 @@
             if (!isFinite(d)) { vv.currentTime = 1e9; await new Promise((r) => { vv.ontimeupdate = r; setTimeout(r, 5000); }); d = vv.duration; }
             note("完成動画の長さ: " + (isFinite(d) ? d.toFixed(1) : d) + "秒 / 大きさ " + vv.videoWidth + "x" + vv.videoHeight);
           } catch (e) { note("完成動画の長さを読めず: " + e.message); }
+          if (P.get("reexport") === "1") {
+            // 最後の字幕を1つだけ直して、もう一度書き出す（直した場面だけ作り直されるか）
+            await send(false);
+            W.eval("(() => { const segs = (state.currentItem && state.currentItem.segments) || state.segments; const s = segs[segs.length - 1]; s.text = 'なおしたじまく'; state.segments = segs; renderSegList(); saveState(true); })()");
+            const oldUrl = W.eval("state.resultUrl");
+            W.document.getElementById("exportLog").textContent = "";
+            note("2回目の書き出し開始（最後の字幕だけ直した）");
+            const r0 = performance.now();
+            if (mode === "tap") { await requestTap("exportBtn"); } else $("exportBtn").click();
+            const lim3 = performance.now() + 20 * 60 * 1000;
+            while (performance.now() < lim3) {
+              await sleep(1000);
+              const t = $("exportStatus").textContent.trim();
+              if (W.eval("state.resultUrl") && W.eval("state.resultUrl") !== oldUrl) break;
+              if (/エラー|失敗|できませんでした|止まってしまいました/.test(t)) { note("2回目: " + t); break; }
+            }
+            note("2回目の書き出し: " + ((performance.now() - r0) / 1000).toFixed(1) + "秒 / 記録: " + W.document.getElementById("exportLog").textContent.replace(/\n/g, " / ").slice(0, 160));
+            if (W.eval("state.resultUrl") !== oldUrl) {
+              const vv2 = W.document.createElement("video"); vv2.preload = "metadata"; vv2.muted = true; vv2.src = W.eval("state.resultUrl");
+              await new Promise((r) => { vv2.onloadedmetadata = r; vv2.onerror = r; setTimeout(r, 8000); });
+              note("2回目の完成動画の長さ: " + (isFinite(vv2.duration) ? vv2.duration.toFixed(1) : vv2.duration) + "秒 / 大きさ " + vv2.videoWidth + "x" + vv2.videoHeight + " / エラー " + (vv2.error ? vv2.error.code : "なし"));
+            }
+          }
         }
       }
       await send(false);

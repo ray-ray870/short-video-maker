@@ -23,14 +23,11 @@ jobs:
         run: |
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
-      - name: "v143 かんたん 17分470MB 3分切り抜き"
-        run: python3 ios-test/run_chrome.py a_easy17 3000 "mode=auto&reset=1&cpu=1&app=/preview/easy.html&decode=none&files=screen17.mp4&ranges=60-120,500-560,900-960&diag=1&playall=1&export=1&bgm=daily"
-      - name: "v143 こだわり 5分 3分切り抜き"
+      - name: "v145 かんたん 書き出し2回（直した場面だけ）"
+        run: python3 ios-test/run_chrome.py a_easy_re 3000 "mode=auto&reset=1&cpu=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&export=1&reexport=1&bgm=daily"
+      - name: "v145 こだわり 書き出し2回（直した場面だけ）"
         if: always()
-        run: python3 ios-test/run_chrome.py a_pro5 3000 "mode=auto&reset=1&cpu=1&app=/preview/pro.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&diag=1&playall=1&export=1"
-      - name: "v143 かんたん 音を拾う方法"
-        if: always()
-        run: python3 ios-test/run_chrome.py a_easycap 3000 "mode=auto&reset=1&cpu=1&forcecap=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-30,200-230&playall=1"
+        run: python3 ios-test/run_chrome.py a_pro_re 3000 "mode=auto&reset=1&cpu=1&app=/preview/pro.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&export=1&reexport=1"
       - name: Server log
         if: always()
         run: tail -40 server.log || true
