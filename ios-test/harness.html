@@ -37,6 +37,22 @@
     }
     W.addEventListener("error", (e) => out.errors.push("onerror: " + e.message));
     W.addEventListener("unhandledrejection", (e) => out.errors.push("rejection: " + (e.reason && e.reason.message || e.reason)));
+    // 端末の情報（直し方を考えるための材料）
+    (async () => {
+      const e = {};
+      try {
+        e.ua = W.navigator.userAgent; e.mem = W.navigator.deviceMemory || null; e.cores = W.navigator.hardwareConcurrency || null;
+        e.screen = W.screen.width + "x" + W.screen.height + "@" + W.devicePixelRatio;
+        e.VideoEncoder = typeof W.VideoEncoder; e.AudioEncoder = typeof W.AudioEncoder;
+        if (W.VideoEncoder) { try { e.h264 = (await W.VideoEncoder.isConfigSupported({ codec: "avc1.64001f", width: 720, height: 1280, bitrate: 3000000, framerate: 20, avc: { format: "avc" } })).supported; } catch (x) { e.h264 = "err " + x.message; } }
+        if (W.AudioEncoder) { try { e.aac = (await W.AudioEncoder.isConfigSupported({ codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 1, bitrate: 96000 })).supported; } catch (x) { e.aac = "err " + x.message; } }
+        e.recAac = W.MediaRecorder ? [W.MediaRecorder.isTypeSupported("audio/mp4"), W.MediaRecorder.isTypeSupported("audio/mp4;codecs=mp4a.40.2")] : null;
+        e.rvfc = "requestVideoFrameCallback" in W.HTMLVideoElement.prototype;
+        e.wakeLock = !!W.navigator.wakeLock; e.webgpu = !!W.navigator.gpu;
+        try { const st = await W.navigator.storage.estimate(); e.quotaMB = Math.round(st.quota / 1048576); e.usageMB = Math.round(st.usage / 1048576); } catch (x) {}
+      } catch (x) { e.err = x.message; }
+      out.env = e;
+    })();
     return W;
   }
 

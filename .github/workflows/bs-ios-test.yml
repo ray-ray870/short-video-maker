@@ -45,6 +45,30 @@ jobs:
         run: |
           python3 ios-test/bs/run_bs.py r_audio17 600 "iPhone 15:17|iPhone 14:17|iPhone 15:18|iPhone 14:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=plain.mp4&audiotest=1"
           python3 ios-test/bs/run_bs.py r_easy17 1800 "iPhone 15:17|iPhone 14:17|iPhone 15:18|iPhone 14:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&export=1&bgm=peaksun"
+      - name: "BrowserStackの記録（端末・時間・録画のリンク）"
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, base64
+          u, k = os.environ["BROWSERSTACK_USERNAME"], os.environ["BROWSERSTACK_ACCESS_KEY"]
+          auth = "Basic " + base64.b64encode(f"{u}:{k}".encode()).decode()
+          def get(url):
+              req = urllib.request.Request(url, headers={"Authorization": auth})
+              return json.load(urllib.request.urlopen(req, timeout=30))
+          try:
+              plan = get("https://api.browserstack.com/automate/plan.json")
+              print("プラン:", {k2: plan.get(k2) for k2 in ("automate_plan", "parallel_sessions_running", "parallel_sessions_max_allowed")})
+          except Exception as e: print("プラン取得失敗", e)
+          try:
+              builds = get("https://api.browserstack.com/automate/builds.json?limit=5")
+              b = next((x["automation_build"] for x in builds if x["automation_build"]["name"] == os.environ["BS_BUILD"]), None)
+              if b:
+                  ss = get(f"https://api.browserstack.com/automate/builds/{b['hashed_id']}/sessions.json")
+                  for x in ss:
+                      s0 = x["automation_session"]
+                      print(s0.get("name"), "|", s0.get("device"), s0.get("os_version"), "|", s0.get("status"), "|", s0.get("duration"), "秒 |", s0.get("reason"), "|", s0.get("public_url"))
+          except Exception as e: print("記録取得失敗", e)
+          PY
       - name: Stop BrowserStack Local
         if: always()
         run: ./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon stop || true
