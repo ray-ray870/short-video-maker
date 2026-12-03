@@ -1107,21 +1107,6 @@ function parseMp4AudioIndex(bytes, moov, deadline) {
   }
   throw new Error("対応できる音声トラックがありません");
 }
-/* ファイル全体のバイト列から音声トラックを取り出す（テスト・小さいファイル用） */
-function parseMp4AudioTrack(bytes, deadline) {
-  if (bytes.length < 16 || boxTypeAt(bytes, 4) !== "ftyp") throw new Error("MP4/MOVではありません");
-  const moov = findBox(bytes, 0, bytes.length, "moov", deadline);
-  if (!moov) throw new Error("moovが見つかりません");
-  const idx = parseMp4AudioIndex(bytes, moov, deadline);
-  if (idx.fragmented) throw new Error("分割型MP4はこの方法では読めません");
-  const samples = [];
-  for (let i = 0; i < idx.sampleCount; i++) {
-    const off = idx.offsets[i], sz = idx.sizes[i];
-    if (off + sz > bytes.length) throw new Error("サンプルの位置が不正です");
-    samples.push(bytes.subarray(off, off + sz));
-  }
-  return { codec: idx.codec, asc: idx.asc, samples, durationSec: idx.durationSec };
-}
 /* ファイルを丸ごと読まずに、先頭から箱（ボックス）の見出しだけをたどって moov（目次）だけを読む */
 async function readMp4AudioIndexFromFile(file, deadline) {
   const size = file.size;
@@ -1342,7 +1327,7 @@ async function enoughSpaceFor(bytes) {
   } catch (e) {}
   return true;
 }
-try { window.__proTest = { isIOSDevice, prepareAudioTrack, decodeAudioRange16k, parseMp4AudioTrack }; } catch (e) {}
+try { window.__proTest = { isIOSDevice, prepareAudioTrack, decodeAudioRange16k }; } catch (e) {}
 
 /* ---------- 動画ファイルの保存（IndexedDB：端末の中だけ） ---------- */
 function idbOpen() {
@@ -1538,10 +1523,6 @@ els.delYesBtn.addEventListener("click", async () => { els.delConfirm.style.displ
 els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "none"; });
 /* ---------- 1. 素材（動画・写真を複数） ---------- */
 function makeItemId() { return "it" + (++state.itemSeq) + "_" + Date.now().toString(36); }
-async function pageOwnedUrl(blob) {
-  // 動画はメモリに丸ごとコピーせず、そのまま使う（Androidは addItemFromBlob で端末の中に写してある）
-  return URL.createObjectURL(blob);
-}
 function captureThumb(item) {
   if (item.kind !== "video" || item.thumb || !item.el) return;
   const el = item.el;
@@ -1566,7 +1547,7 @@ async function addItemFromBlob(blob, name) {
   const kind = (blob.type || "").indexOf("image/") === 0 ? "photo" : "video";
   const item = {
     id: makeItemId(), kind, name: name || (kind === "photo" ? "写真" : "動画"), blob,
-    url: await pageOwnedUrl(blob), dur: 0, photoSec: 3,
+    url: URL.createObjectURL(blob), dur: 0, photoSec: 3,
     ranges: [], segments: [], audioData: null, audioPromise: null, el: null, img: null,
   };
   if (kind === "photo") {
@@ -1756,12 +1737,6 @@ function renderBand() {
     b.addEventListener("click", () => selectItem(item));
     els.tlBand.appendChild(b);
   });
-}
-async function loadVideoFile(blob, name) {
-  // 旧形式（動画1本）からの読み込み用：素材として追加して選択する
-  const it = await addItemFromBlob(blob, name);
-  selectItem(it);
-  return it;
 }
 els.fileInput.addEventListener("change", async () => {
   const files = Array.from(els.fileInput.files || []);
@@ -4830,7 +4805,6 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
 /* ---------- Android：選んだ動画を端末の中（アプリ専用の保存場所）に少しずつ写して、そこから使う ----------
    メモリに丸ごと持たないので、大きめの動画でも再生や書き出しが止まりにくい。
    （端末から直接渡されたファイルは、Androidでは時間がたつと読めなくなることがあるための対策も兼ねる） */
-const ownedWorkNames = new Set();
 const ownedPageStart = Date.now();
 async function ownedCopy(file, key) {
   // Android：選んだ動画を、アプリの保存場所（IndexedDB）に写してから使う。
@@ -4855,23 +4829,16 @@ async function ownedCopy(file, key) {
   try { await idbDel(key); } catch (e) {}
   return file;
 }
-/* 作業用コピーを消す。names を渡したらその名前だけ、渡さなければ「この画面を開く前に作られたもの」だけ */
-async function cleanupWorkCopies(names) {
+/* v137〜138で作った作業用コピー（端末の保存場所の svm-work-…）が残っていたら消す */
+async function cleanupWorkCopies() {
   try {
     if (!navigator.storage || !navigator.storage.getDirectory) return;
     const dir = await navigator.storage.getDirectory();
     const targets = [];
-    if (names) names.forEach((n) => targets.push(n));
-    else for await (const [name] of dir.entries()) {
-      if (name.indexOf("svm-work-") !== 0) continue;
-      const made = parseInt(name.split("-")[2], 10);
-      if (ownedWorkNames.has(name) || !(made < ownedPageStart)) continue;
-      targets.push(name);
-    }
-    for (const n of targets) { ownedWorkNames.delete(n); try { await dir.removeEntry(n); } catch (e) {} }
+    for await (const [name] of dir.entries()) if (name.indexOf("svm-work-") === 0) targets.push(name);
+    for (const n of targets) { try { await dir.removeEntry(n); } catch (e) {} }
   } catch (e) {}
 }
-// 開いた時に、前回の作業用コピーを消しておく（作業は別の場所に保存されているので消しても大丈夫）
 setTimeout(() => cleanupWorkCopies(), 3000);
 
 /* ---------- 編集プレビューが固まった時の自動回復・動画の読み込み直し ---------- */

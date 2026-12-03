@@ -907,21 +907,6 @@ function parseMp4AudioIndex(bytes, moov, deadline) {
   }
   throw new Error("対応できる音声トラックがありません");
 }
-/* ファイル全体のバイト列から音声トラックを取り出す（テスト・小さいファイル用） */
-function parseMp4AudioTrack(bytes, deadline) {
-  if (bytes.length < 16 || boxTypeAt(bytes, 4) !== "ftyp") throw new Error("MP4/MOVではありません");
-  const moov = findBox(bytes, 0, bytes.length, "moov", deadline);
-  if (!moov) throw new Error("moovが見つかりません");
-  const idx = parseMp4AudioIndex(bytes, moov, deadline);
-  if (idx.fragmented) throw new Error("分割型MP4はこの方法では読めません");
-  const samples = [];
-  for (let i = 0; i < idx.sampleCount; i++) {
-    const off = idx.offsets[i], sz = idx.sizes[i];
-    if (off + sz > bytes.length) throw new Error("サンプルの位置が不正です");
-    samples.push(bytes.subarray(off, off + sz));
-  }
-  return { codec: idx.codec, asc: idx.asc, samples, durationSec: idx.durationSec };
-}
 /* ファイルを丸ごと読まずに、先頭から箱（ボックス）の見出しだけをたどって moov（目次）だけを読む */
 async function readMp4AudioIndexFromFile(file, deadline) {
   const size = file.size;
@@ -1132,46 +1117,7 @@ function buildAdtsHeader(sampleLen, asc) {
   h[6] = 0xfc;
   return h;
 }
-/* バイト列から音声を取り出して16kHzモノラル化する。失敗時は throw（時間制限つき） */
-async function extractAudio16kFromBytes(buf, expectedSec) {
-  const deadline = Date.now() + 10000;
-  const bytes = new Uint8Array(buf);
-  const track = parseMp4AudioTrack(bytes, deadline);
-  let audioBlob;
-  if (track.codec === "mp3") {
-    audioBlob = new Blob(track.samples, { type: "audio/mpeg" });
-  } else {
-    const parts = [];
-    for (const s of track.samples) { parts.push(buildAdtsHeader(s.length, track.asc)); parts.push(s); }
-    audioBlob = new Blob(parts, { type: "audio/aac" });
-  }
-  const decodeWork = decodeAudioTo16kMono(audioBlob);
-  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("取り出しが時間内に終わりませんでした")), 12000));
-  const mono = await Promise.race([decodeWork, timeout]);
-  const gotSec = mono.length / 16000;
-  const wantSec = expectedSec || track.durationSec || 0;
-  if (!gotSec || (wantSec && Math.abs(gotSec - wantSec) > 3)) {
-    throw new Error("取り出した音の長さが合いません");
-  }
-  return { mono, codec: track.codec, durationSec: gotSec };
-}
-/* iPhone用：速い取り出しを1回だけ試す。成功したら state.audioData に保持する */
-async function tryFastExtractAudio() {
-  if (state.audioData) return true;
-  if (!state.file || state.fastExtractTriedFor === state.file) return false;
-  state.fastExtractTriedFor = state.file;
-  try {
-    const buf = await state.file.arrayBuffer();
-    const expected = (els.srcVideo && els.srcVideo.duration && isFinite(els.srcVideo.duration)) ? els.srcVideo.duration : 0;
-    const r = await extractAudio16kFromBytes(buf, expected);
-    state.audioData = r.mono;
-    return true;
-  } catch (e) {
-    console.warn("fast extract failed:", e && e.message ? e.message : e);
-    return false;
-  }
-}
-try { window.__easyTest = Object.assign(window.__easyTest || {}, { parseMp4AudioTrack, buildAdtsHeader, extractAudio16kFromBytes, readMp4AudioIndexFromFile, prepareAudioTrack, decodeAudioRange16k }); } catch (e) {}
+try { window.__easyTest = Object.assign(window.__easyTest || {}, { buildAdtsHeader, readMp4AudioIndexFromFile, prepareAudioTrack, decodeAudioRange16k }); } catch (e) {}
 
 /* ---------- 元の動画ファイルの保存（IndexedDB：端末の中だけ・イージー専用） ---------- */
 function showSavedVideoNote(ok) {
@@ -1291,7 +1237,6 @@ async function setupVideoFile(f, opts) {
   // 文字起こしのときに、選んだ範囲を再生して音を拾う方式にする
   state.audioData = null;
   state.audioTrack = null;
-  state.fastExtractTriedFor = null;
   const ios = isIOSDevice();
   const myFile = f;
   const readyMsg = "音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。";
@@ -3543,8 +3488,6 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
 /* ---------- Android：選んだ動画を端末の中（アプリ専用の保存場所）に少しずつ写して、そこから使う ----------
    メモリに丸ごと持たないので、大きめの動画でも再生や書き出しが止まりにくい。
    （端末から直接渡されたファイルは、Androidでは時間がたつと読めなくなることがあるための対策も兼ねる） */
-const ownedWorkNames = new Set();
-const ownedPageStart = Date.now();
 async function ownedCopy(file, key) {
   // Android：選んだ動画を、アプリの保存場所（IndexedDB）に写してから使う。
   // 端末から渡されたファイルは、Androidでは時間がたつと読めなくなることがあるため。メモリには丸ごと持たない。
@@ -3568,23 +3511,16 @@ async function ownedCopy(file, key) {
   try { await idbDel(key); } catch (e) {}
   return file;
 }
-/* 作業用コピーを消す。names を渡したらその名前だけ、渡さなければ「この画面を開く前に作られたもの」だけ */
-async function cleanupWorkCopies(names) {
+/* v137〜138で作った作業用コピー（端末の保存場所の svm-work-…）が残っていたら消す */
+async function cleanupWorkCopies() {
   try {
     if (!navigator.storage || !navigator.storage.getDirectory) return;
     const dir = await navigator.storage.getDirectory();
     const targets = [];
-    if (names) names.forEach((n) => targets.push(n));
-    else for await (const [name] of dir.entries()) {
-      if (name.indexOf("svm-work-") !== 0) continue;
-      const made = parseInt(name.split("-")[2], 10);
-      if (ownedWorkNames.has(name) || !(made < ownedPageStart)) continue;
-      targets.push(name);
-    }
-    for (const n of targets) { ownedWorkNames.delete(n); try { await dir.removeEntry(n); } catch (e) {} }
+    for await (const [name] of dir.entries()) if (name.indexOf("svm-work-") === 0) targets.push(name);
+    for (const n of targets) { try { await dir.removeEntry(n); } catch (e) {} }
   } catch (e) {}
 }
-// 開いた時に、前回の作業用コピーを消しておく（作業は別の場所に保存されているので消しても大丈夫）
 setTimeout(() => cleanupWorkCopies(), 3000);
 
 /* ---------- 編集プレビューが固まった時の自動回復・動画の読み込み直し ---------- */
