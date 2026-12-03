@@ -218,7 +218,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v151・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v152・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -683,6 +683,13 @@ function updateActionButtons() {
 
 /* ---------- 1. ファイル選択 ---------- */
 /* ---------- 機種判別（iPhone／iPadは最初から再生キャプチャ方式にする） ---------- */
+/* 区切り文字の「後ろ」で分ける（古いiPhone〔iOS 16.3以前〕は正規表現の後読みが使えず、アプリ全体が動かなくなるため） */
+function splitAfterChars(text, chars) {
+  const out = []; let cur = "";
+  for (const ch of String(text)) { cur += ch; if (chars.indexOf(ch) >= 0) { out.push(cur); cur = ""; } }
+  if (cur) out.push(cur);
+  return out;
+}
 function isIOSDevice(uaArg, platformArg, touchArg) {
   const ua = uaArg != null ? String(uaArg) : (navigator.userAgent || "");
   const platform = platformArg != null ? String(platformArg) : (navigator.platform || "");
@@ -2173,7 +2180,7 @@ function splitTextForSubtitle(text) {
       }
     } catch (e) { atoms = []; }
   }
-  if (!atoms.length) atoms = text.split(/(?<=、|。)/).filter((c) => c.length > 0);
+  if (!atoms.length) atoms = splitAfterChars(text, "、。").filter((c) => c.length > 0);
   const flat = [];
   atoms.forEach((a) => {
     if (a.length <= SUB_HARD) flat.push(a);
@@ -2329,7 +2336,7 @@ function splitChunks(text) {
       if (parts.length) return parts;
     } catch (e) {}
   }
-  return text.split(/(?<=、|。)/).map((c) => c.trim()).filter((c) => c.length > 0);
+  return splitAfterChars(text, "、。").map((c) => c.trim()).filter((c) => c.length > 0);
 }
 function drawCover(ctx, v, W, H, scaleMul) {
   const vw = v.videoWidth, vh = v.videoHeight;
