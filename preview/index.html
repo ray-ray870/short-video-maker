@@ -99,7 +99,7 @@
     追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
   </div>
 
-  <div class="ver">プレビュー版 v144</div>
+  <div class="ver">プレビュー版 v145</div>
 </main>
 <script>
 (function () {
@@ -107,10 +107,10 @@
   var MODES = {
     easy: { page: "easy.html", saveKey: "svm-save-easy-v1", name: "かんたん編集",
             desc: "切り抜き＋字幕＋BGMで、サクッと1本",
-            idb: { db: "svm-files-easy", keys: ["mainVideo", "resultVideo"] } },
+            idb: { db: "svm-files-easy", keys: ["mainVideo", "resultVideo", "exportCache"] } },
     pro:  { page: "pro.html",  saveKey: "svm-save-preview-v1", name: "こだわり編集",
             desc: "複数の素材、ナレーション、BGMまで細かく作れる",
-            idb: { db: "svm-files-preview", keys: ["items", "mainVideo", "resultVideo", "narrAudio"] } }
+            idb: { db: "svm-files-preview", keys: ["items", "mainVideo", "resultVideo", "narrAudio", "exportCache"] } }
   };
   var PREF_KEY = "svm-top-mode";
   var mode = "easy";

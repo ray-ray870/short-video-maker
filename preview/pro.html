@@ -227,6 +227,7 @@
     header h1{ font-size:26px; }
   }
   .total-box{ margin:14px 0 4px; padding:10px 14px; border-radius:12px; background:#fff6d6; border:2px solid #f0c94a; color:#5a4300; font-size:17px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; }
+  .seg .time .seg-play{ margin-left:8px; padding:2px 10px; font-size:12px; border-radius:999px; border:1px solid #7E57C2; background:#fff; color:#5E35B1; font-weight:700; }
 </style>
 </head>
 <body>
@@ -236,7 +237,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v144・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v145・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -1376,6 +1377,7 @@ async function doDeleteSavedVideo() {
   try { await idbDel("items"); } catch (e) {}
   await idbDelBlobs();
   try { await idbDel("resultVideo"); } catch (e) {}
+  try { await idbDel("exportCache"); } catch (e) {}
   // 素材を全部消したら、プレビューも消えて最初の状態に戻る
   state.inserts.forEach((ins) => {
     try { URL.revokeObjectURL(ins.url); } catch (e) {}
@@ -1690,6 +1692,7 @@ els.fileInput.addEventListener("change", async () => {
   }
   // 新しい素材を選んだら、前に作った完成動画の保存は消す
   try { await idbDel("resultVideo"); } catch (e) {}
+  try { await idbDel("exportCache"); } catch (e) {}
   state.resultDownloaded = false;
   updDownloadBtn();
   els.resultCard.style.display = "none";
@@ -1949,7 +1952,7 @@ function startNarrPiece() {
     const src = playAll.narrCtx.createBufferSource();
     src.buffer = playAll.narrBuf;
     src.connect(playAll.narrGain || playAll.narrCtx.destination);
-    const off = Math.min(p.offset, Math.max(0, playAll.narrBuf.duration - 0.05));
+    const off = Math.min(p.offset + (playAll.curInner || 0), Math.max(0, playAll.narrBuf.duration - 0.05));
     src.start(0, off);
     playAll.narrSrc = src;
   } catch (e) {}
@@ -1986,6 +1989,7 @@ async function playAllPiece() {
   playAll.pieceStartedAt = Date.now();
   if (els.playAllMsg) els.playAllMsg.textContent = "編集プレビュー中（" + (playAll.idx + 1) + "／" + playAll.queue.length + "）" + (playAll.narrWarn ? " ※音声なし" : "");
   if (p.kind === "image") {
+    playAll.pieceInner = 0; playAll.curInner = 0;
     try { els.srcVideo.pause(); } catch (e) {}
     els.srcVideo.style.display = "none";
     els.srcImage.style.display = "";
@@ -1995,7 +1999,9 @@ async function playAllPiece() {
     els.srcImage.style.display = "none";
     els.srcVideo.style.display = "";
     const url = p.kind === "range" ? p.item.url : (p.ins && p.ins.el ? p.ins.el.src : "");
-    const from = p.kind === "range" ? p.start : 0;
+    const inner = p.kind === "range" ? (playAll.pieceInner || 0) : 0;
+    playAll.pieceInner = 0; playAll.curInner = inner;
+    const from = p.kind === "range" ? p.start + inner : 0;
     if (url && els.srcVideo.getAttribute("src") !== url) {
       els.srcVideo.src = url;
       await new Promise((r) => { const h = () => { els.srcVideo.removeEventListener("loadedmetadata", h); r(); }; els.srcVideo.addEventListener("loadedmetadata", h); setTimeout(r, 3000); });
@@ -2007,12 +2013,17 @@ async function playAllPiece() {
   startNarrPiece();
   updPlayAllClock();
 }
-function startPlayAll() {
+function startPlayAll(fromSec) {
   if (playAll) { stopPlayAll(true); return; }
   const queue = buildTimeline();
   if (!queue.length) return;
   const last = queue[queue.length - 1];
-  playAll = { queue, idx: 0, total: last.offset + last.dur, timer: null, tick: null, pieceStartedAt: Date.now(), advancing: false, runId: Date.now() };
+  // 途中から始める時は、その位置を含む場面から（字幕の「この字幕から見る」）
+  if (typeof fromSec !== "number" || !isFinite(fromSec)) fromSec = 0;
+  let startIdx = queue.findIndex((q) => fromSec < q.offset + q.dur);
+  if (startIdx < 0) { startIdx = 0; fromSec = 0; }
+  const inner0 = queue[startIdx].kind === "range" ? Math.max(0, fromSec - queue[startIdx].offset) : 0;
+  playAll = { queue, idx: startIdx, total: last.offset + last.dur, timer: null, tick: null, pieceStartedAt: Date.now(), advancing: false, runId: Date.now(), pieceInner: inner0, curInner: 0 };
   stopBgmPreview();
   const wantNarrBuf = state.mode === "narr" && state.narrReady && state.narrPcm16 && state.narrPcm16.length;
   const wantBgm = state.bgmId && state.bgmId !== "none";
@@ -2067,7 +2078,7 @@ function startPlayAll() {
   playAllPiece();
   pvLoop(playAll.runId);
 }
-if (els.playAllBtn) els.playAllBtn.addEventListener("click", startPlayAll);
+if (els.playAllBtn) els.playAllBtn.addEventListener("click", () => startPlayAll());
 els.srcVideo.addEventListener("timeupdate", () => {
   if (!playAll) return;
   const p = playAll.queue[playAll.idx];
@@ -2736,6 +2747,19 @@ function splitLongSegment(sg) {
     return { start: a, end: b, text: p, range: sg.range };
   });
 }
+function playFromSegment(s) {
+  const q = buildTimeline();
+  let pos = null;
+  if (state.mode === "narr") pos = s.start;
+  else {
+    const cur = state.currentItem;
+    for (const p of q) { if (p.kind === "range" && (!cur || p.item === cur) && s.start >= p.start - 0.05 && s.start < p.end) { pos = p.offset + Math.max(0, s.start - p.start); break; } }
+    if (pos == null) { for (const p of q) { if (p.kind === "range" && (!cur || p.item === cur) && s.end > p.start && s.start < p.end) { pos = p.offset; break; } } }
+  }
+  if (pos == null) return;
+  if (playAll) stopPlayAll(true);
+  startPlayAll(Math.max(0, pos - 0.3));
+}
 function renderSegList() {
   els.segList.innerHTML = "";
   state.segments.forEach((s, idx) => {
@@ -2743,6 +2767,11 @@ function renderSegList() {
     div.className = "seg in-range";
     const t = document.createElement("div");
     t.className = "time"; t.textContent = "範囲" + (s.range + 1) + "　" + fmt(s.start) + " 〜 " + fmt(s.end);
+    // この字幕の場面から編集プレビューを見る（書き出す前に字幕を確かめやすくする）
+    const pb = document.createElement("button");
+    pb.type = "button"; pb.className = "mini seg-play"; pb.textContent = "▶ この字幕から見る";
+    pb.addEventListener("click", () => playFromSegment(s));
+    t.appendChild(pb);
     const editBox = document.createElement("div");
     editBox.className = "edit-box";
     const elab = document.createElement("div");
@@ -4189,11 +4218,62 @@ async function waitEncoderQueue(enc) {
     await new Promise((r) => setTimeout(r, 20));
   }
 }
+/* ---------- 書き出しの「場面ごとの覚え」：字幕を直した場面だけ作り直す ----------
+   書き出した映像を場面ごとに覚えておき（この端末の保存場所）、次の書き出しで同じ内容の場面はそのまま使う */
+function segsKey(list, a, b) {
+  return (list || []).filter((s) => s.end > a && s.start < b).map((s) => [+(+s.start).toFixed(3), +(+s.end).toFixed(3), s.text || "", s.marks || {}]);
+}
+function copyDesc(d) {
+  if (!d) return null;
+  try {
+    if (d instanceof ArrayBuffer) return new Uint8Array(d.slice(0));
+    if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength));
+  } catch (e) {}
+  return null;
+}
+function sameBytes(a, b) {
+  if (!a || !b) return !a && !b;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+async function loadExportCache(gKey) {
+  try { const c = await idbGet("exportCache"); if (c && c.g === gKey && c.cfg && c.items) return c; } catch (e) {}
+  return null;
+}
+function exportGlobalKey(mode, W, H, fps) {
+  return JSON.stringify({ v: 1, mode, W, H, fps, nm: state.mode || "", bg: state.bgMode || "blur", top: (els.topText && els.topText.value) || state.topText || "", tc: state.topColor || "white", tm: state.topMarks || {} });
+}
+function exportItemKey(it, off) {
+  const narr = state.mode === "narr";
+  const nseg = narr ? [+off.toFixed(3), segsKey(state.segments, off, off + it.dur)] : null;
+  if (it.kind === "range") {
+    const segs = narr ? nseg : segsKey(it.item ? (it.item.segments || []) : state.segments, it.start, it.end);
+    return JSON.stringify(["r", it.item ? [it.item.name || "", it.item.blob ? it.item.blob.size : 0] : null, +it.start.toFixed(3), +it.end.toFixed(3), segs]);
+  }
+  const nm = (it.item && it.item.name) || (it.ins && it.ins.name) || (it.imgEl && it.imgEl.src) || "";
+  return JSON.stringify([it.kind === "image" ? "i" : "v", nm, +it.dur.toFixed(3), nseg]);
+}
 async function exportWithWebCodecs(v, items, totalDur, mode) {
   const mod = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs");
   const Muxer = mod.Muxer, ArrayBufferTarget = mod.ArrayBufferTarget;
   if (!Muxer || !ArrayBufferTarget) throw new Error("muxer unavailable");
   const W = 720, H = 1280, FPS = 20;
+  // 場面ごとの覚え：前回と同じ内容の場面は、作り直さずに前回の映像を使う
+  const VFPS = mode === "realtime" ? FPS : 15;
+  const gKey = exportGlobalKey(mode, W, H, VFPS);
+  const offs = []; { let o = 0; items.forEach((it) => { offs.push(o); o += it.dur; }); }
+  const keys = items.map((it, i) => exportItemKey(it, offs[i]));
+  const prevCache = state.noExportCache ? null : await loadExportCache(gKey);
+  const reuse = keys.map((k) => (prevCache && prevCache.items[k]) ? prevCache.items[k] : null);
+  const startTs = mode === "realtime"
+    ? offs.map((o) => Math.round(Math.floor(o * FPS + 1e-6) * 1000000 / FPS))
+    : (() => { let fi = 0; return items.map((it) => { const t = Math.round(fi * 1000000 / 15); fi += Math.max(1, Math.round(it.dur * 15)); return t; }); })();
+  const reusedCount = reuse.filter(Boolean).length;
+  if (reusedCount) els.exportLog.textContent += "前回と同じ場面（" + reusedCount + "／" + items.length + "）は、作り直さずに使います。\n";
+  const newChunks = [];
+  let decCfg = null;
+  let needKey = true;
   const vcfg = { codec: "avc1.64001f", width: W, height: H, bitrate: 3000000, framerate: FPS, avc: { format: "avc" } };
   const vsup = await VideoEncoder.isConfigSupported(vcfg);
   if (!vsup.supported) throw new Error("H.264 encoding not supported");
@@ -4210,7 +4290,12 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   });
   let encErr = null;
   const videoEncoder = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    output: (chunk, meta) => {
+      const d = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(d);
+      newChunks.push({ data: d, type: chunk.type, ts: chunk.timestamp, dur: chunk.duration || Math.round(1000000 / VFPS) });
+      if (meta && meta.decoderConfig && !decCfg) decCfg = { codec: meta.decoderConfig.codec, codedWidth: meta.decoderConfig.codedWidth, codedHeight: meta.decoderConfig.codedHeight, description: copyDesc(meta.decoderConfig.description) };
+    },
     error: (e) => { encErr = e; },
   });
   videoEncoder.configure(vcfg);
@@ -4254,12 +4339,22 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     let outOffset = 0, frameCount = 0, lastSlot = -1;
     const encodeCurrent = (slot) => {
       const vf = new VideoFrame(fresh, { timestamp: Math.round(slot * 1000000 / FPS), duration: Math.round(1000000 / FPS) });
-      videoEncoder.encode(vf, { keyFrame: frameCount % 60 === 0 });
+      videoEncoder.encode(vf, { keyFrame: needKey || frameCount % 60 === 0 });
+      needKey = false;
       vf.close();
       frameCount++;
     };
-    for (const it of items) {
+    for (let ii = 0; ii < items.length; ii++) {
+      const it = items[ii];
       if (encErr) throw encErr;
+      needKey = true;
+      if (reuse[ii]) {
+        // 前回と同じ場面：作り直さない
+        lastSlot = Math.max(lastSlot, Math.floor((outOffset + it.dur) * FPS + 1e-6) - 1);
+        outOffset += it.dur;
+        setPct(outOffset);
+        continue;
+      }
       if (it.kind === "image") {
         await waitImg(it.imgEl);
         let iseg = null;
@@ -4295,8 +4390,11 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     try { v.pause(); } catch (e) {}
     const SFPS = 15;
     let frameIdx = 0, doneBase = 0;
-    for (const it of items) {
+    for (let ii = 0; ii < items.length; ii++) {
+      const it = items[ii];
       const n = Math.max(1, Math.round(it.dur * SFPS));
+      needKey = true;
+      if (reuse[ii]) { frameIdx += n; doneBase += it.dur; setPct(doneBase); continue; }
       if (it.kind === "image") {
         await waitImg(it.imgEl);
         let iseg2 = null;
@@ -4305,7 +4403,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
         for (let k = 0; k < n; k++) {
           if (encErr) throw encErr;
           const vf = new VideoFrame(fresh, { timestamp: Math.round(frameIdx * 1000000 / SFPS), duration: Math.round(1000000 / SFPS) });
-          videoEncoder.encode(vf, { keyFrame: frameIdx % 60 === 0 });
+          videoEncoder.encode(vf, { keyFrame: needKey || frameIdx % 60 === 0 });
+          needKey = false;
           vf.close();
           frameIdx++;
           setPct(doneBase + (k + 1) / SFPS);
@@ -4320,7 +4419,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           await seekAndWaitFrame(el, srcT);
           composeSrc(fctx, W, H, bgCtx, bgCanvas, el, segAt(it, srcT));
           const vf = new VideoFrame(fresh, { timestamp: Math.round(frameIdx * 1000000 / SFPS), duration: Math.round(1000000 / SFPS) });
-          videoEncoder.encode(vf, { keyFrame: frameIdx % 60 === 0 });
+          videoEncoder.encode(vf, { keyFrame: needKey || frameIdx % 60 === 0 });
+          needKey = false;
           vf.close();
           frameIdx++;
           setPct(doneBase + (k + 1) / SFPS);
@@ -4332,6 +4432,43 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   }
   await Promise.race([videoEncoder.flush(), new Promise((_, rej) => setTimeout(() => rej(new Error("encoder stalled")), 20000))]);
   if (encErr) throw encErr;
+  // 前回の映像と今回の映像の作りが違う時（端末の都合など）は、混ぜられないので全部作り直す
+  if (reusedCount && decCfg && !sameBytes(decCfg.description, prevCache.cfg.description)) {
+    try { videoEncoder.close(); } catch (e) {}
+    try { if (audioEncoder) audioEncoder.close(); } catch (e) {}
+    els.exportLog.textContent += "前回の映像と組み合わせられなかったので、全部作り直します。\n";
+    state.noExportCache = true;
+    try { return await exportWithWebCodecs(v, items, totalDur, mode); } finally { state.noExportCache = false; }
+  }
+  {
+    // 場面ごとに並べて、動画に入れる
+    const cfg = decCfg || (prevCache ? prevCache.cfg : null);
+    if (!cfg) throw new Error("映像を作れませんでした");
+    newChunks.sort((a, b) => a.ts - b.ts);
+    const perItem = items.map(() => []);
+    let ci = 0;
+    newChunks.forEach((c) => {
+      while (ci + 1 < items.length && c.ts >= startTs[ci + 1]) ci++;
+      perItem[ci].push({ data: c.data, type: c.type, rel: c.ts - startTs[ci], dur: c.dur });
+    });
+    const cacheItems = {};
+    let lastTs = -1, first = true;
+    items.forEach((it, i) => {
+      const list = reuse[i] ? reuse[i].chunks : perItem[i];
+      if (list.length) cacheItems[keys[i]] = { chunks: list };
+      const endTs = i + 1 < items.length ? startTs[i + 1] : Infinity;
+      list.forEach((c) => {
+        const ts = startTs[i] + c.rel;
+        if (ts <= lastTs || ts >= endTs) return;
+        if (first && c.type !== "key") return;
+        muxer.addVideoChunkRaw(c.data, c.type, ts, c.dur, first ? { decoderConfig: cfg } : undefined);
+        first = false; lastTs = ts;
+      });
+    });
+    newChunks.length = 0;
+    // 次回のために覚えておく（失敗しても書き出しは続ける）
+    try { await idbPut("exportCache", { g: gKey, cfg, items: cacheItems }); } catch (e) { try { await idbDel("exportCache"); } catch (e2) {} }
+  }
   if (audioEncoder) {
     const pieces = [];
     const narrPcm = (state.mode === "narr" && state.narrPcm16) ? state.narrPcm16 : null;
@@ -4985,6 +5122,7 @@ async function discardSavedWork() {
 async function deleteSavedResult() {
   if (!window.confirm("保存した完成動画を削除しますか？\n（ダウンロード済みのファイルは消えません）")) return;
   try { await idbDel("resultVideo"); } catch (e) {}
+  try { await idbDel("exportCache"); } catch (e) {}
   if (state.resultUrl) { URL.revokeObjectURL(state.resultUrl); state.resultUrl = null; }
   els.resultVideo.removeAttribute("src"); try { els.resultVideo.load(); } catch (e) {}
   els.resultCard.style.display = "none";
