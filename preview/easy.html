@@ -201,7 +201,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v143・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v144・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -3328,21 +3328,46 @@ setTimeout(() => cleanupWorkCopies(), 3000);
 /* ---------- 編集プレビューが固まった時の自動回復・動画の読み込み直し ---------- */
 function previewNote(t) { if (els.playAllMsg) els.playAllMsg.textContent = t; }
 (function () {
-  let lastT = -1, lastAt = Date.now(), nudges = 0, lastIdx = -1;
+  let lastT = -1, lastAt = Date.now(), nudges = 0, reloads = 0, lastIdx = -1, goodT = -1, badSince = 0;
   setInterval(() => {
     const v = els.srcVideo;
-    if (typeof playAll === "undefined" || !playAll || !v) { lastT = -1; nudges = 0; lastIdx = -1; return; }
+    if (typeof playAll === "undefined" || !playAll || !v) { lastT = -1; nudges = 0; reloads = 0; lastIdx = -1; badSince = 0; return; }
     const p = playAll.queue[playAll.idx];
-    if (!p || p.kind !== "range") { lastT = -1; nudges = 0; return; }
-    if (playAll.idx !== lastIdx) { lastIdx = playAll.idx; nudges = 0; lastT = -1; lastAt = Date.now(); }
+    if (!p || p.kind !== "range") { lastT = -1; nudges = 0; badSince = 0; return; }
+    if (playAll.idx !== lastIdx) { lastIdx = playAll.idx; nudges = 0; reloads = 0; lastT = -1; goodT = -1; badSince = 0; lastAt = Date.now(); }
     const t = v.currentTime;
-    if (t !== lastT) { lastT = t; lastAt = Date.now(); return; }
+    if (v._svmRecovering) { lastAt = Date.now(); return; }
+    // 映像の部品が空になった・場面の外に飛んだ（端末が動画を手放した等）→ 読み込み直して、止まった所から続ける
+    const bad = v.readyState === 0 || t < p.start - 1 || t > p.end + 1;
+    if (bad) {
+      if (!badSince) { badSince = Date.now(); return; }
+      if (Date.now() - badSince < 3000) return;
+      badSince = 0;
+      if (reloads < 2) {
+        reloads++;
+        const want = goodT >= p.start ? Math.min(goodT, p.end - 0.1) : p.start;
+        v._svmRecovering = true;
+        const go = () => { try { v.currentTime = want; } catch (e) {} v.play().catch(() => {}); v._svmRecovering = false; lastAt = Date.now(); };
+        if (v.readyState === 0) {
+          v.addEventListener("loadedmetadata", go, { once: true });
+          try { v.load(); } catch (e) {}
+          setTimeout(() => { if (v._svmRecovering) go(); }, 8000);
+        } else go();
+        previewNote("映像を読み込み直して、止まった所から続けます");
+      } else {
+        previewNote("この場面を再生できなかったので、次へ進みます");
+        playAllAdvance();
+      }
+      return;
+    }
+    badSince = 0;
+    if (t !== lastT) { if (v.readyState >= 2) goodT = t; lastT = t; lastAt = Date.now(); return; }
     // 読み込み待ち（場面の切り替え直後など）は少し長めに待つ
     if (Date.now() - lastAt < (v.readyState < 3 ? 6000 : 3000)) return;
     lastAt = Date.now();
     if (nudges < 2) {
       nudges++;
-      try { v.currentTime = Math.min(t + 0.3, (p.end || t + 0.3) - 0.05); } catch (e) {}
+      try { v.currentTime = Math.max(p.start, Math.min(t + 0.3, p.end - 0.05)); } catch (e) {}
       v.play().catch(() => {});
       previewNote("再生が止まったので、少し先から再開しました");
     } else {
