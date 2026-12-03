@@ -25,3 +25,9 @@ rm -f list5.txt; for i in $(seq 1 40); do echo "file 'part.mp3'" >> list5.txt; d
 ffmpeg -y -loglevel error -f concat -safe 0 -i list5.txt -c:a pcm_s16le speech5.wav
 ffmpeg -y -loglevel error -f lavfi -i testsrc2=size=1080x1920:rate=30 -i speech5.wav -t 300 -map 0:v -map 1:a -af apad -c:v libx264 -preset ultrafast -b:v 5M -minrate 5M -maxrate 5M -bufsize 3M -pix_fmt yuv420p -c:a aac -ar 44100 -ac 2 -movflags +faststart real5.mp4
 ls -la real5.mp4
+
+# 17分・1080x608・約3.7Mbps・音は1チャンネル44.1kHz・moovは後ろ（Androidの画面録画に近い、約470MB）
+rm -f list17.txt; for i in $(seq 1 120); do echo "file 'part.mp3'" >> list17.txt; done
+ffmpeg -y -loglevel error -f concat -safe 0 -i list17.txt -c:a pcm_s16le speech17.wav
+ffmpeg -y -loglevel error -f lavfi -i testsrc2=size=1080x608:rate=30 -i speech17.wav -t 1020 -map 0:v -map 1:a -af apad -c:v libx264 -preset ultrafast -b:v 3.7M -minrate 3.7M -maxrate 3.7M -bufsize 2M -pix_fmt yuv420p -c:a aac -ar 44100 -ac 1 screen17.mp4
+ls -la screen17.mp4

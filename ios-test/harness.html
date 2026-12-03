@@ -113,6 +113,10 @@
         try { await W.eval("Promise.all(['items','mainVideo','resultVideo','narrAudio'].map((k) => idbDel(k).catch(() => {})))"); } catch (e) {}
         W = await loadApp();
       }
+      if (P.get("forcecap") === "1") {
+        // 速い読み方と前の読み方を、わざと失敗させる（「再生して音を拾う方法」を試すため）
+        try { W.eval("window.prepareAudioTrack = async () => { throw new Error('テストのため失敗'); }; window.decodeAudioTo16kMono = async () => { throw new Error('テストのため失敗'); };"); } catch (e) {}
+      }
       const D = W.document, $ = (id) => D.getElementById(id);
       const fl = { file: name, timeline: [] };
       out.flows.push(fl);
@@ -206,6 +210,7 @@
         // 編集プレビューを最初から最後まで再生して、止まったり固まったりしないか見る
         const total = W.eval("(state.items ? state.items.reduce((a,it)=>a+(it.ranges||[]).reduce((b,r)=>b+r.end-r.start,0),0) : state.ranges.reduce((a,r)=>a+r.end-r.start,0))");
         note("編集プレビュー開始（長さ " + total.toFixed(1) + "秒）");
+        try { note("プレビュー動画が音を拾う仕組みにつながっている=" + W.eval("!!(state.audioGraphs && state.audioGraphs.src)") + " / 拾う用の別動画=" + W.eval("!!(state.audioGraphs && state.audioGraphs.cap)") + " / 動画の保存場所=" + W.eval("(state.file && state.file._svmKey) || (state.currentItem && state.currentItem.blob && state.currentItem.blob._svmKey) || 'なし'")); } catch (e) {}
         const pv = W.document.getElementById("srcVideo");
         let errs = 0; pv.addEventListener("error", () => { errs++; note("動画エラー t=" + pv.currentTime.toFixed(2)); });
         let paClicked = false; $("playAllBtn").addEventListener("click", () => { paClicked = true; }, { once: true });
