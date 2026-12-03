@@ -4,13 +4,9 @@ import numpy as np, wave
 from playwright.sync_api import sync_playwright
 TEXT = "こんにちは、お疲れ様です。みっちー財政カルテで、まちのお財布を見てみよう。"
 CANDS = [
-  ("Y1_kumo_fast_up",   {"mix": {"jm_kumo": 1}, "speed": 1.12}, 1.12),
-  ("Y2_kumo80_fast",    {"mix": {"jm_kumo": 0.8, "jf_tebukuro": 0.2}, "speed": 1.12}, 1.0),
-  ("Y3_kumo_puck",      {"mix": {"jm_kumo": 0.7, "am_puck": 0.3}, "speed": 1.1}, 1.05),
-  ("Y4_kumo_liam",      {"mix": {"jm_kumo": 0.7, "am_liam": 0.3}, "speed": 1.1}, 1.05),
-  ("Y5_kumo_echo",      {"mix": {"jm_kumo": 0.7, "am_echo": 0.3}, "speed": 1.1}, 1.05),
-  ("Y6_kumo_fast_up2",  {"mix": {"jm_kumo": 1}, "speed": 1.15}, 1.22),
-  ("Y7_kumo85_fast_up", {"mix": {"jm_kumo": 0.85, "jf_nezumi": 0.15}, "speed": 1.12}, 1.08),
+  ("D1", {"mix": {"jf_tebukuro": 1}, "speed": 0.87}, 1.15),
+  ("D2", {"mix": {"jf_tebukuro": 1}, "speed": 0.80}, 1.15),
+  ("D3", {"mix": {"jf_tebukuro": 1}, "speed": 0.74}, 1.15),
 ]
 VB = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/"
 def patch(html):
