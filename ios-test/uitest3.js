@@ -27,6 +27,14 @@
     const done = await wait(() => /できました|エラー/.test(els.narrStatus.textContent), 600000);
     ok("読み上げ音声ができる", done && /できました/.test(els.narrStatus.textContent), ((Date.now() - t0) / 1000).toFixed(0) + "秒 / " + els.narrStatus.textContent);
     ok("音声のデータ", !!(state.narrPcm16 && state.narrPcm16.length > 16000), state.narrPcm16 ? (state.narrPcm16.length / 16000).toFixed(1) + "秒" : "なし");
+    if ($("voicePreviewBtn")) {
+      $("narrVoice").value = "high"; $("narrVoice").dispatchEvent(new Event("change"));
+      $("voicePreviewBtn").click();
+      const pv = await wait(() => !!voicePreviewUrls["high"] || /できませんでした/.test($("voicePreviewStatus").textContent), 120000);
+      ok("声の試聴ができる", pv && !!voicePreviewUrls["high"], $("voicePreviewStatus").textContent);
+      await sleep(2500); try { voicePreviewAudio.pause(); } catch (e) {}
+      $("narrVoice").value = "female"; $("narrVoice").dispatchEvent(new Event("change"));
+    }
     $("playAllBtn").click();
     const st = await wait(() => playAll && !V.paused, 6000);
     await sleep(2500);

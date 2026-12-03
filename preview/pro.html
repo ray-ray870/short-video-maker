@@ -285,10 +285,6 @@
         <p class="hint" style="margin:4px 0 0">今の作業は置き換わります</p>
       </div>
       <div>
-        <button type="button" id="discardSaveBtn2" class="mini danger">前回の続きを消す</button>
-        <p class="hint" style="margin:4px 0 0">今の作業は残ります</p>
-      </div>
-      <div>
         <button type="button" id="deleteVideoBtn2" class="mini danger">全部消して最初から</button>
         <p class="hint" style="margin:4px 0 0">動画・範囲・字幕が全部消えます</p>
       </div>
@@ -412,7 +408,7 @@
         <h2><span class="step">3</span>セリフを用意する</h2>
         <div class="mode-row">
           <button type="button" id="modeAsrBtn" class="sel">🎙 動画の音声を使う</button>
-          <button type="button" id="modeNarrBtn">🗣 ナレーションで作る</button>
+          <button type="button" id="modeNarrBtn">🗣 AIナレーションで作る</button>
         </div>
         <div id="asrPanel">
         <p class="hint">選んだ範囲の音声だけを文字起こしするので、動画全体よりずっと早く終わります。終わると、範囲の端は字幕の切れ目に合わせて自動で整えます。</p>
@@ -437,6 +433,10 @@
           <option value="male">男性の声（明るめ）</option>
           <option value="high">女性の声（高め）</option>
         </select>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;">
+          <button type="button" id="voicePreviewBtn" class="secondary" style="width:auto;padding:10px 18px;">▶️ 試聴</button>
+          <span class="hint" id="voicePreviewStatus" style="margin:0;">選んだ声で「こんにちは、お疲れ様です。」と話します</span>
+        </div>
         <span class="fld-label" style="margin-top:12px;">字幕をつける？</span>
         <div class="mode-row">
           <button type="button" id="subOnBtn" class="sel">字幕あり</button>
@@ -451,7 +451,7 @@
         <div class="seg-list" id="boxList"></div>
         <button type="button" class="secondary" id="addBoxBtn" style="margin-top:10px;">＋ BOXを追加する</button>
         <div class="fit-line" id="narrFitTotal" style="display:none"></div>
-        <button id="narrGenBtn" style="margin-top:10px;">🗣 ナレーション音声を作る</button>
+        <button id="narrGenBtn" style="margin-top:10px;">🗣 AIナレーション音声を作る</button>
         <progress id="narrProgress" max="100" value="0"></progress>
         <p class="status" id="narrStatus">範囲を決めてから、BOXに文字を入れてください。初回は読み上げ用のモデル（約95MB）のダウンロードで数分かかることがあります。Wi-Fi推奨です。</p>
         </div>
@@ -482,7 +482,7 @@
             <button type="button" id="bgmVolMidBtn" class="sel">ふつう</button>
             <button type="button" id="bgmVolHighBtn">大きめ</button>
           </div>
-          <p class="hint">「▶️ 視聴」で聞いてから選んでください。試聴の音も、選んだ音量で流れます（聞きながら音量ボタンを押すと、その場で大きさが変わります）。「大きめ」が今までと同じ大きさです。</p>
+          <p class="hint">「▶️ 試聴」で聞いてから選んでください。試聴の音も、選んだ音量で流れます（聞きながら音量ボタンを押すと、その場で大きさが変わります）。「大きめ」が今までと同じ大きさです。</p>
         </div>
         <div class="fld">
           <span class="fld-label">✏️ 上の文字（任意・入力）</span>
@@ -530,7 +530,7 @@
         <ul class="notes">
           <li>処理は<strong>この端末の中だけ</strong>で行われます。動画が外部のサーバーに送られることはありません。</li>
           <li>初回の文字起こしは、音声認識モデル（精度優先は約250MB／速さ優先は約70MB）のダウンロードで数分かかることがあります。Wi-Fi推奨です。</li>
-          <li>ナレーションで作るときは、読み上げ用のモデル（約95MB）を初回だけダウンロードします。読み上げも、この端末の中で行われます。</li>
+          <li>AIナレーションで作るときは、読み上げ用のモデル（約95MB）を初回だけダウンロードします。読み上げも、この端末の中で行われます。</li>
           <li>選んだ動画は<strong>この端末の中に保存</strong>され、アプリを開き直しても作業の続きから始められます（保存先も端末の中だけです）。</li>
           <li>文字起こしは選んだ範囲だけなので、長い動画でも大丈夫です。</li>
           <li>字幕の自動文字起こしには誤字が出ることがあります。文字起こしの結果のところで直してから書き出してください。</li>
@@ -2199,9 +2199,9 @@ function startPlayAll(fromSec) {
   }
   if (state.mode === "narr" && !playAll.narrBuf && state.boxes && state.boxes.some((b) => (b.text || "").trim())) {
     playAll.narrWarn = true;
-    if (els.narrStatus) els.narrStatus.textContent = "プレビューではナレーション音声が流れていません。「ナレーション音声を作る」を押してから、もう一度プレビューしてください。";
+    if (els.narrStatus) els.narrStatus.textContent = "プレビューではナレーション音声が流れていません。「AIナレーション音声を作る」を押してから、もう一度プレビューしてください。";
     const sw = $("sbWarn");
-    if (sw) { sw.textContent = "⚠️ ナレーション音声がありません。「ナレーション音声を作る」を押してね"; sw.style.display = ""; }
+    if (sw) { sw.textContent = "⚠️ ナレーション音声がありません。「AIナレーション音声を作る」を押してね"; sw.style.display = ""; }
   }
   if (els.playAllBtn) els.playAllBtn.textContent = "⏸ 止める";
   updStickPlayBtn();
@@ -3059,6 +3059,50 @@ function setMode(m) {
 els.modeAsrBtn.addEventListener("click", () => setMode("asr"));
 els.modeNarrBtn.addEventListener("click", () => setMode("narr"));
 els.narrVoice.addEventListener("change", () => { state.narrVoice = els.narrVoice.value; state.narrReady = false; saveState(); });
+/* ---------- 声の試聴（選んだ声で短いあいさつを話す。一度作った声は覚えておく） ---------- */
+const VOICE_PREVIEW_TEXT = "こんにちは、お疲れ様です。";
+const voicePreviewUrls = {};
+const voicePreviewAudio = new Audio();
+let voicePreviewBusy = false;
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+function setVoicePreviewBtn(playing) { const b = document.getElementById("voicePreviewBtn"); if (b) b.textContent = playing ? "⏸ 止める" : "▶️ 試聴"; }
+voicePreviewAudio.addEventListener("ended", () => setVoicePreviewBtn(false));
+voicePreviewAudio.addEventListener("pause", () => setVoicePreviewBtn(false));
+voicePreviewAudio.addEventListener("play", () => { if (voicePreviewAudio.src.indexOf("data:") !== 0) setVoicePreviewBtn(true); });
+async function previewVoice() {
+  const st = document.getElementById("voicePreviewStatus");
+  const btn = document.getElementById("voicePreviewBtn");
+  if (!voicePreviewAudio.paused && voicePreviewAudio.src.indexOf("data:") !== 0) { voicePreviewAudio.pause(); return; }
+  if (voicePreviewBusy) return;
+  const voice = els.narrVoice.value || "female";
+  if (!voicePreviewUrls[voice]) {
+    // iPhoneは、タップした直後にしか音を鳴らせないので、先に無音を鳴らして許可をもらっておく
+    try { voicePreviewAudio.src = SILENT_WAV; voicePreviewAudio.play().catch(() => {}); } catch (e) {}
+    voicePreviewBusy = true; btn.disabled = true;
+    st.textContent = "声を準備しています…（初回は読み上げモデルのダウンロードがあります）";
+    try {
+      await ttsInit((m) => {
+        if (m.type === "stage") st.textContent = (m.stage === "dict" ? "日本語の辞書を読み込んでいます" : (m.stage === "session" ? "読み上げエンジンを起動しています" : "読み上げの準備をしています")) + "…";
+        else st.textContent = (m.tag === "model" ? "読み上げモデルをダウンロード中 " : "声データをダウンロード中 ") + Math.round(m.pct || 0) + "%";
+      });
+      st.textContent = "声を作っています…";
+      let pcm = await ttsGen(VOICE_PREVIEW_TEXT, voice === "male" ? "male" : "female");
+      if (voice === "high") pcm = pitchShiftPcm(pcm, HIGH_PITCH);
+      voicePreviewUrls[voice] = URL.createObjectURL(pcmToWavBlob(pcm, 24000));
+    } catch (e) {
+      console.error(e);
+      st.textContent = "声を準備できませんでした。電波のよい所で、もう一度お試しください。";
+      voicePreviewBusy = false; btn.disabled = false;
+      return;
+    }
+    voicePreviewBusy = false; btn.disabled = false;
+  }
+  st.textContent = "選んだ声で「" + VOICE_PREVIEW_TEXT + "」と話します";
+  try { voicePreviewAudio.src = voicePreviewUrls[voice]; await voicePreviewAudio.play(); }
+  catch (e) { st.textContent = "声ができました。もう一度「▶️ 試聴」を押すと流れます。"; }
+}
+document.getElementById("voicePreviewBtn").addEventListener("click", previewVoice);
+els.narrVoice.addEventListener("change", () => { if (!voicePreviewAudio.paused) voicePreviewAudio.pause(); });
 function updSubBtns() { els.subOnBtn.classList.toggle("sel", !state.narrNoSub); els.subOffBtn.classList.toggle("sel", state.narrNoSub); }
 els.subOnBtn.addEventListener("click", () => { state.narrNoSub = false; updSubBtns(); renderBoxes(); syncNarrationSegments(); saveState(); });
 els.subOffBtn.addEventListener("click", () => { state.narrNoSub = true; updSubBtns(); renderBoxes(); syncNarrationSegments(); saveState(); });
@@ -3630,14 +3674,19 @@ function getTtsWorker() {
   state.ttsWorker = w;
   return w;
 }
+let ttsInitPromise = null;
 function ttsInit(onDl) {
   const w = getTtsWorker();
   if (state.ttsReady) return Promise.resolve();
   ttsDlHandler = onDl;
-  return new Promise((resolve, reject) => {
+  // 試聴とナレーション作りが同時に始まっても、準備は1回だけにする
+  if (ttsInitPromise) return ttsInitPromise;
+  ttsInitPromise = new Promise((resolve, reject) => {
     ttsInitState = { resolve: () => { state.ttsReady = true; resolve(); }, reject };
     w.postMessage({ type: "init" });
   });
+  ttsInitPromise.catch(() => { ttsInitPromise = null; });
+  return ttsInitPromise;
 }
 function ttsGen(text, voice) {
   const w = getTtsWorker();
@@ -5426,7 +5475,7 @@ async function restoreSave(withVideo, d) {
   }
   await restoreNarrAudio();
 }
-/* ---------- 「保存データ」バー（今の状態を保存／保存した状態に戻す／前回の続きを消す／全部消して最初から）の表示管理 ---------- */
+/* ---------- 「保存データ」バー（今の状態を保存／保存した状態に戻す／全部消して最初から）の表示管理 ---------- */
 function hasSavedWork() {
   const d = loadSave();
   return !!(d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.items && d.items.length) || (d.boxes || []).some((b) => (b.text || "").trim()) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid")));
@@ -5436,7 +5485,7 @@ function refreshSaveCtl() {
   const has = hasSavedWork();
   const md = loadManualSave();
   els.restoreBtn2.style.display = (has || md) ? "" : "none";
-  els.discardSaveBtn2.style.display = has ? "" : "none";
+  if (els.discardSaveBtn2) els.discardSaveBtn2.style.display = has ? "" : "none";
   els.deleteVideoBtn2.style.display = (state.items && state.items.length) ? "" : "none";
   if (els.manualSaveInfo) els.manualSaveInfo.textContent = md ? ("手動保存：" + fmtSaveTime(md.savedAt) + "（「保存した状態に戻す」でここに戻れます）") : "手動保存はまだありません";
   els.saveCtlBar.style.display = (has || md || (state.items && state.items.length)) ? "block" : "none";
@@ -5466,7 +5515,7 @@ async function deleteSavedResult() {
 }
 els.restoreBtn.addEventListener("click", () => { restoreSave(); });
 els.discardSaveBtn.addEventListener("click", () => { discardSavedWork(); });
-els.discardSaveBtn2.addEventListener("click", () => { discardSavedWork(); });
+if (els.discardSaveBtn2) els.discardSaveBtn2.addEventListener("click", () => { discardSavedWork(); });
 els.restoreBtn2.addEventListener("click", () => {
   const md = loadManualSave();
   const d = md || loadSave();
