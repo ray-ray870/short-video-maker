@@ -32,11 +32,17 @@ jobs:
           curl -sSL -o bsl.zip https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
           unzip -q bsl.zip
           ./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon start
-      - name: "本物のiPhone（iOS 17）文字起こしの部品くらべ"
-        run: python3 ios-test/bs/run_bs.py lab17 2700 "iPhone 15:17|iPhone 14:17" "asrlab=1"
-      - name: "本物のiPhone（iOS 18）文字起こしの部品くらべ"
+      - name: "v150 本物のiPhone（iOS 17）かんたん：文字起こし→編集プレビュー→書き出し×2"
+        run: python3 ios-test/bs/run_bs.py r_easy17 1800 "iPhone 15:17|iPhone 14:17" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "v150 本物のiPhone（iOS 26）こだわり：文字起こし→編集プレビュー→書き出し×2"
         if: always()
-        run: python3 ios-test/bs/run_bs.py lab18 2700 "iPhone 16:18|iPhone 15:18|iPhone 14:18" "asrlab=1"
+        run: python3 ios-test/bs/run_bs.py r_pro26 1800 "iPhone 17:26|iPhone 16 Pro:26|iPhone 16:26" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "v150 本物のiPhone（iOS 26）いろいろな使い方 かんたん"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py u_easy26 1800 "iPhone 17:26|iPhone 16 Pro:26|iPhone 16:26" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&uitest=1"
+      - name: "v150 本物のiPhone（iOS 18）いろいろな使い方 こだわり"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py u_pro18 1800 "iPhone 16:18|iPhone 15:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&uitest=1"
       - name: "BrowserStackの記録（端末・時間・録画のリンク）"
         if: always()
         run: |
