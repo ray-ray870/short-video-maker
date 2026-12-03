@@ -223,6 +223,7 @@
         await send(false);
         continue;
       }
+      if (P.get("asrlight") === "1") { try { W.localStorage.setItem("svm-asr-light", "1"); note("最初から軽いモデルで文字起こし"); } catch (e) {} }
       let trClicked = false; $("transcribeBtn").addEventListener("click", () => { trClicked = true; });
       if (mode === "tap") {
         for (let k = 0; k < 3 && !trClicked; k++) { await requestTap(); const tw = performance.now() + 25000; while (!trClicked && performance.now() < tw) await sleep(300); }
