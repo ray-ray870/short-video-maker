@@ -258,7 +258,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v149・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v150・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -1849,7 +1849,16 @@ els.markEndBtn.addEventListener("click", () => {
 });
 els.addRangeBtn.addEventListener("click", () => {
   const a = getPair(els.rangeStartM, els.rangeStartS);
-  const b = getPair(els.rangeEndM, els.rangeEndS);
+  let b = getPair(els.rangeEndM, els.rangeEndS);
+  // 動画の長さを超えないようにする（終わりは動画の最後にそろえる）
+  const vdur = els.srcVideo && isFinite(els.srcVideo.duration) ? els.srcVideo.duration : 0;
+  if (vdur > 0 && !isNaN(a) && !isNaN(b)) {
+    if (Math.min(a, b) >= vdur - 0.5) {
+      setStatus(els.rangeStatus, "開始が動画の長さ（" + fmt(vdur) + "）を超えています。動画の長さより前の時間を指定してください。", "warn");
+      return;
+    }
+    if (b > vdur) b = vdur;
+  }
   if (isNaN(a) || isNaN(b) || b - a < 0.5) {
     setStatus(els.rangeStatus, "開始と終了を正しく指定してください（0.5秒以上の長さが必要です）。", "warn");
     return;
@@ -2386,7 +2395,30 @@ async function transcribeWithWorker(audio, model, onProgress) {
     }
   }
   state.asrEngine = "cpu";
-  return runAsrWorker("cpu", audio, model, { quantized: true }, model, onProgress);
+  // メモリが少ない端末（iOS 17など）は、今のモデルだと失敗する。その時は一番軽いモデル（tiny）に切り替えて続ける
+  let light = false;
+  try { light = state.asrLightOnly || localStorage.getItem("svm-asr-light") === "1"; } catch (e) { light = !!state.asrLightOnly; }
+  const LIGHT_MODEL = "Xenova/whisper-tiny";
+  if (light && model !== LIGHT_MODEL) {
+    if (onProgress) onProgress({ phase: "light" });
+    state.asrEngine = "cpu-light";
+    return runAsrWorker("cpu", audio, LIGHT_MODEL, { quantized: true }, model, onProgress);
+  }
+  try {
+    return await runAsrWorker("cpu", audio, model, { quantized: true }, model, onProgress);
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    if (model === LIGHT_MODEL || !/OrtRun|out of memory|memory|backend/i.test(msg)) throw e;
+    console.warn("ASR failed (memory?), switching to light model:", msg);
+    state.asrLightOnly = true;
+    // iPhoneは端末の性能が変わらないので覚えておく（ほかの端末は、この画面を開いている間だけ）
+    if (isIOSDevice()) { try { localStorage.setItem("svm-asr-light", "1"); } catch (e2) {} }
+    try { state.asrWorkers.cpu.terminate(); } catch (e2) {}
+    if (state.asrWorkers) delete state.asrWorkers.cpu;
+    if (onProgress) onProgress({ phase: "light" });
+    state.asrEngine = "cpu-light";
+    return runAsrWorker("cpu", audio, LIGHT_MODEL, { quantized: true }, model, onProgress);
+  }
 }
 function runAsrWorker(kind, audio, model, opts, baseModel, onProgress) {
   return new Promise((resolve, reject) => {
@@ -2705,6 +2737,11 @@ els.transcribeBtn.addEventListener("click", async () => {
           setStatus(els.asrStatus, "GPUでの文字起こしがうまくいかなかったので、いつもの方法に切り替えて続けます…");
           return;
         }
+        if (p.phase === "light") {
+          state.asrLightNoted = true;
+          setStatus(els.asrStatus, "この端末では軽いモデルで文字起こしします（誤字が少し増えるので、字幕を確認してください）…");
+          return;
+        }
         if (p.phase === "model") {
           els.asrProgress.value = p.pct;
           setStatus(els.asrStatus, "モデルをダウンロード中：" + p.file + " " + Math.round(p.pct) + "%");
@@ -2737,7 +2774,7 @@ els.transcribeBtn.addEventListener("click", async () => {
     } else {
       snapRangesToSegments();
       renderRanges();
-      setStatus(els.asrStatus, "文字起こし完了：" + state.segments.length + " 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。", "ok");
+      setStatus(els.asrStatus, "文字起こし完了：" + state.segments.length + " 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。" + (state.asrEngine === "cpu-light" ? "（この端末では軽いモデルを使ったので、誤字がないか字幕を確認してください）" : ""), "ok");
     }
     renderSegList();
     renderSegList();
