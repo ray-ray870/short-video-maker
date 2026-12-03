@@ -113,6 +113,7 @@
         try { await W.eval("Promise.all(['items','mainVideo','resultVideo','narrAudio'].map((k) => idbDel(k).catch(() => {})))"); } catch (e) {}
         W = await loadApp();
       }
+      if (P.get("ctrl") === "1") { try { W.eval("els.srcVideo.setAttribute('controls', '')"); } catch (e) {} }
       if (P.get("forcecap") === "1") {
         // 速い読み方と前の読み方を、わざと失敗させる（「再生して音を拾う方法」を試すため）
         try { W.eval("window.prepareAudioTrack = async () => { throw new Error('テストのため失敗'); }; window.decodeAudioTo16kMono = async () => { throw new Error('テストのため失敗'); };"); } catch (e) {}

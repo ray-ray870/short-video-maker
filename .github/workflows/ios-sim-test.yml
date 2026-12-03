@@ -45,11 +45,11 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
-      - name: "v143 こだわり 3分 再1"
-        run: bash ios-test/run_target.sh i_pro_a 3000 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&ranges=0-60,90-150,200-260&playall=1"
-      - name: "v143 こだわり 3分 再2"
+      - name: "v143 こだわり 3分 バーあり"
+        run: bash ios-test/run_target.sh i_pro_ctrl 3000 "mode=tap&reset=1&ctrl=1&app=/preview/pro.html&decode=none&files=real5.mov&ranges=0-60,90-150,200-260&playall=1"
+      - name: "v143 こだわり 3分 バーなし"
         if: always()
-        run: bash ios-test/run_target.sh i_pro_b 3000 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&ranges=0-60,90-150,200-260&playall=1"
+        run: bash ios-test/run_target.sh i_pro_noctrl 3000 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&ranges=0-60,90-150,200-260&playall=1"
       - name: Server log
         if: always()
         run: tail -80 server.log || true
