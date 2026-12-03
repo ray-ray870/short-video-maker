@@ -258,7 +258,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v151・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v152・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -904,6 +904,13 @@ async function decodeAudioTo16kMono(file) {
 }
 
 /* ---------- iPhone対策（かんたん編集と共通の仕組み）：機種判別・目次と音の部分だけを読む ---------- */
+/* 区切り文字の「後ろ」で分ける（古いiPhone〔iOS 16.3以前〕は正規表現の後読みが使えず、アプリ全体が動かなくなるため） */
+function splitAfterChars(text, chars) {
+  const out = []; let cur = "";
+  for (const ch of String(text)) { cur += ch; if (chars.indexOf(ch) >= 0) { out.push(cur); cur = ""; } }
+  if (cur) out.push(cur);
+  return out;
+}
 function isIOSDevice(uaArg, platformArg, touchArg) {
   const ua = uaArg != null ? String(uaArg) : (navigator.userAgent || "");
   const platform = platformArg != null ? String(platformArg) : (navigator.platform || "");
@@ -2879,7 +2886,7 @@ function splitTextForSubtitle(text) {
       }
     } catch (e) { atoms = []; }
   }
-  if (!atoms.length) atoms = text.split(/(?<=、|。)/).filter((c) => c.length > 0);
+  if (!atoms.length) atoms = splitAfterChars(text, "、。").filter((c) => c.length > 0);
   const flat = [];
   atoms.forEach((a) => {
     if (a.length <= SUB_HARD) flat.push(a);
@@ -3529,7 +3536,7 @@ self.onmessage = async (e) => {
       }
       self.postMessage({ type: "ready" });
     } else if (d.type === "gen") {
-      const parts = String(d.text).split(/(?<=[。！？])/).map((t) => t.trim()).filter((t) => t.length);
+      const parts = splitAfterChars(String(d.text), "。！？").map((t) => t.trim()).filter((t) => t.length);
       const chunks = [];
       let cur = "";
       for (const p of parts) {
@@ -3804,7 +3811,7 @@ function splitChunks(text) {
       if (parts.length) return parts;
     } catch (e) {}
   }
-  return text.split(/(?<=、|。)/).map((c) => c.trim()).filter((c) => c.length > 0);
+  return splitAfterChars(text, "、。").map((c) => c.trim()).filter((c) => c.length > 0);
 }
 function drawCover(ctx, v, W, H, scaleMul) {
   const vw = v.videoWidth, vh = v.videoHeight;
