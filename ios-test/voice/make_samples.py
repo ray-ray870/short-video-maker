@@ -4,24 +4,19 @@ import numpy as np, wave
 from playwright.sync_api import sync_playwright
 TEXT = "こんにちは、お疲れ様です。みっちー財政カルテで、まちのお財布を見てみよう。"
 CANDS = [
-  ("F1_alpha",      {"mix": {"jf_alpha": 1}}, 1.0),
-  ("F2_gongitsune", {"mix": {"jf_gongitsune": 1}}, 1.0),
-  ("F3_nezumi",     {"mix": {"jf_nezumi": 1}}, 1.0),
-  ("F4_tebukuro_up",{"mix": {"jf_tebukuro": 1}}, 1.15),
-  ("F5_nezumi_up",  {"mix": {"jf_nezumi": 1}}, 1.1),
-  ("F0_now_high",   {"mix": {"jf_tebukuro": 1}}, 1.52),
-  ("M1_kumo",       {"mix": {"jm_kumo": 1}}, 1.0),
-  ("M2_kumo_slow",  {"mix": {"jm_kumo": 1}, "speed": 0.92}, 1.0),
-  ("M3_kumo_low",   {"mix": {"jm_kumo": 1}}, 0.92),
-  ("M4_kumo80",     {"mix": {"jm_kumo": 0.8, "jf_tebukuro": 0.2}}, 1.0),
-  ("M5_kumo_up",    {"mix": {"jm_kumo": 1}}, 1.15),
-  ("M0_now_male",   {"mix": {"jm_kumo": 0.6, "jf_tebukuro": 0.4}}, 1.0),
+  ("Y1_kumo_fast_up",   {"mix": {"jm_kumo": 1}, "speed": 1.12}, 1.12),
+  ("Y2_kumo80_fast",    {"mix": {"jm_kumo": 0.8, "jf_tebukuro": 0.2}, "speed": 1.12}, 1.0),
+  ("Y3_kumo_puck",      {"mix": {"jm_kumo": 0.7, "am_puck": 0.3}, "speed": 1.1}, 1.05),
+  ("Y4_kumo_liam",      {"mix": {"jm_kumo": 0.7, "am_liam": 0.3}, "speed": 1.1}, 1.05),
+  ("Y5_kumo_echo",      {"mix": {"jm_kumo": 0.7, "am_echo": 0.3}, "speed": 1.1}, 1.05),
+  ("Y6_kumo_fast_up2",  {"mix": {"jm_kumo": 1}, "speed": 1.15}, 1.22),
+  ("Y7_kumo85_fast_up", {"mix": {"jm_kumo": 0.85, "jf_nezumi": 0.15}, "speed": 1.12}, 1.08),
 ]
 VB = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/"
 def patch(html):
     a = 'packT = new Float32Array(tb); packK = new Float32Array(kb);'
     assert html.count(a) == 1
-    html = html.replace(a, a + ' self.PACKS = {}; for (const nm of ["jf_alpha","jf_gongitsune","jf_nezumi","jf_tebukuro","jm_kumo"]) self.PACKS[nm] = new Float32Array(await fetchBuf("' + VB + '" + nm + ".bin", "voice"));')
+    html = html.replace(a, a + ' self.PACKS = {}; for (const nm of ["jf_nezumi","jf_tebukuro","jm_kumo","am_puck","am_liam","am_echo"]) self.PACKS[nm] = new Float32Array(await fetchBuf("' + VB + '" + nm + ".bin", "voice"));')
     b = '  if (voice === "male") {'
     assert html.count(b) == 1
     html = html.replace(b, '  if (voice && typeof voice === "object") { style = new Float32Array(256); for (const nm in voice.mix) { const w = voice.mix[nm]; for (let i = 0; i < 256; i++) style[i] += w * self.PACKS[nm][off + i]; } }\n  else if (voice === "male") {')
