@@ -258,7 +258,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v150・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v151・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -2398,6 +2398,8 @@ async function transcribeWithWorker(audio, model, onProgress) {
   // メモリが少ない端末（iOS 17など）は、今のモデルだと失敗する。その時は一番軽いモデル（tiny）に切り替えて続ける
   let light = false;
   try { light = state.asrLightOnly || localStorage.getItem("svm-asr-light") === "1"; } catch (e) { light = !!state.asrLightOnly; }
+  // iOS 17以前は、今のモデルだとメモリが足りない（本物のiPhoneで確認）。最初から軽いモデルにする
+  if (!light && isIOSDevice()) { const m = /OS (\d+)_/.exec(navigator.userAgent || ""); if (m && parseInt(m[1], 10) < 18) light = true; }
   const LIGHT_MODEL = "Xenova/whisper-tiny";
   if (light && model !== LIGHT_MODEL) {
     if (onProgress) onProgress({ phase: "light" });
@@ -2417,7 +2419,12 @@ async function transcribeWithWorker(audio, model, onProgress) {
     if (state.asrWorkers) delete state.asrWorkers.cpu;
     if (onProgress) onProgress({ phase: "light" });
     state.asrEngine = "cpu-light";
-    return runAsrWorker("cpu", audio, LIGHT_MODEL, { quantized: true }, model, onProgress);
+    await new Promise((r) => setTimeout(r, 2000)); // メモリが片付くのを少し待つ
+    try {
+      return await runAsrWorker("cpu", audio, LIGHT_MODEL, { quantized: true }, model, onProgress);
+    } catch (e2) {
+      throw new Error("この端末ではメモリが足りず、文字起こしができませんでした。画面を開き直すと、最初から軽いモデルで文字起こしします。");
+    }
   }
 }
 function runAsrWorker(kind, audio, model, opts, baseModel, onProgress) {
@@ -4640,9 +4647,9 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     }
     return pcm;
   };
-  let recPromise = null;
+  let recPromise = null, recStartedAt = Date.now();
   if (audioMode === "record") {
-    try { const pcmR = await buildPcm(); recPromise = recordPcmToAac(pcmR); recPromise.catch(() => {}); } catch (e) { recPromise = null; }
+    try { const pcmR = await buildPcm(); recStartedAt = Date.now(); recPromise = recordPcmToAac(pcmR); recPromise.catch(() => {}); } catch (e) { recPromise = null; }
   }
   if (mode === "realtime") {
     let outOffset = 0, frameCount = 0, lastSlot = -1;
@@ -4790,7 +4797,15 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   if (audioMode === "encoder" && audioChunks.length) aInfo = { rate: 48000, ch: 1, asc: makeAsc(2, 3, 1) };
   else if (audioMode === "record") {
     let r = null;
+    // 音は動画の長さぶんの時間をかけて作るので、待っている間も進み具合を表示する（止まった扱いにしない）
+    const recTick = setInterval(() => {
+      const left = Math.max(0, Math.round((recStartedAt + (totalDur + 1.5) * 1000 - Date.now()) / 1000));
+      const v0 = parseFloat(els.exportProgress.value) || 0;
+      els.exportProgress.value = Math.min(99.9, v0 + 0.01).toFixed(2);
+      setStatus(els.exportStatus, "音を仕上げています…" + (left > 0 ? "（あと約" + left + "秒）" : ""));
+    }, 1000);
     try { r = recPromise ? await Promise.race([recPromise, new Promise((res) => setTimeout(() => res(null), (totalDur + 40) * 1000))]) : null; } catch (e) { r = null; }
+    clearInterval(recTick);
     if (r && r.chunks && r.chunks.length) { r.chunks.forEach((c) => audioChunks.push(c)); aInfo = { rate: r.rate, ch: r.ch, asc: r.asc }; }
     else els.exportLog.textContent += "音を作れなかったので、音なしで作りました。\n";
   } else if (audioMode === "none") els.exportLog.textContent += "この端末では音を入れられないので、音なしで作りました。\n";
