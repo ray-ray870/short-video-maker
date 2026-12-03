@@ -196,13 +196,22 @@
   .time-unit{ font-size:14px; color:var(--sub); font-weight:700; }
   .total-box{ margin:14px 0 4px; padding:10px 14px; border-radius:12px; background:#fff6d6; border:2px solid #f0c94a; color:#5a4300; font-size:17px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; }
   .seg .time .seg-play{ margin-left:8px; padding:2px 10px; font-size:12px; border-radius:999px; border:1px solid #7E57C2; background:#fff; color:#5E35B1; font-weight:700; }
+  /* ①〜④の色分け（こだわり編集と同じ） */
+  .card.s1{ background:#f3eafd; border-color:#d9c8f5; }
+  .card.s2{ background:#fdeef4; border-color:#f6c9da; }
+  .card.s3{ background:#fff7db; border-color:#f0df9a; }
+  .card.s4{ background:#e9f9ee; border-color:#b5e3c3; }
+  .card.s1 h2 .step{ background:linear-gradient(135deg,#7a3fa3,#9b59c9); }
+  .card.s2 h2 .step{ background:linear-gradient(135deg,#d6336c,#e85d8a); box-shadow:0 1px 4px rgba(214,51,108,.35); }
+  .card.s3 h2 .step{ background:linear-gradient(135deg,#d9a400,#e6bc1a); box-shadow:0 1px 4px rgba(217,164,0,.35); }
+  .card.s4 h2 .step{ background:linear-gradient(135deg,#1e9e57,#35b96b); box-shadow:0 1px 4px rgba(30,158,87,.35); }
 </style>
 </head>
 <body>
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v145・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v146・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -3117,6 +3126,12 @@ function exportItemKey(it, off) {
   if (it.kind === "range") return JSON.stringify(["r", +it.start.toFixed(3), +it.end.toFixed(3), segsKey(state.segments, it.start, it.end)]);
   return JSON.stringify([it.kind === "image" ? "i" : "v", (it.ins && (it.ins.name || it.ins.url)) || "", +it.dur.toFixed(3)]);
 }
+/* 書き出しは画面のプレビュー動画を使う（Androidは画面の外の動画では映像の合図を出さないことがあるため）。必要なら動画を切り替える */
+async function ensureSrc(el, url) {
+  if (!el || !url || el.getAttribute("src") === url) return;
+  el.src = url;
+  await new Promise((r) => { el.addEventListener("loadedmetadata", () => r(), { once: true }); setTimeout(r, 6000); });
+}
 async function exportWithWebCodecs(v, items, totalDur, mode) {
   const mod = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs");
   const Muxer = mod.Muxer, ArrayBufferTarget = mod.ArrayBufferTarget;
@@ -3183,7 +3198,12 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
     els.exportProgress.value = pct;
     setStatus(els.exportStatus, "書き出し中… " + pct + "%");
   };
-  const itemEl = (it) => (it.kind === "range" ? v : it.ins.el);
+  const itemEl = async (it) => {
+    const url = it.kind === "range" ? state.url : (it.ins && (it.ins.url || (it.ins.el && it.ins.el.getAttribute("src"))));
+    await ensureSrc(v, url);
+    v.muted = true;
+    return v;
+  };
   const itemFrom = (it) => (it.kind === "range" ? it.start : 0);
   const itemTo = (it) => (it.kind === "range" ? it.end : it.dur);
   const segAt = (it, mt) => (it.kind === "range" ? (state.segments.find((s) => mt >= s.start && mt < s.end) || null) : null);
@@ -3223,7 +3243,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           await new Promise((r) => requestAnimationFrame(r));
         }
       } else {
-        const el = itemEl(it), from = itemFrom(it), to = itemTo(it);
+        const el = await itemEl(it), from = itemFrom(it), to = itemTo(it);
         await playMediaItem(el, from, to, (mt) => {
           const slot = Math.floor((outOffset + (mt - from)) * FPS);
           if (slot > lastSlot && videoEncoder.encodeQueueSize <= 10) {
@@ -3259,7 +3279,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           await waitEncoderQueue(videoEncoder);
         }
       } else {
-        const el = itemEl(it), from = itemFrom(it);
+        const el = await itemEl(it), from = itemFrom(it);
         try { el.pause(); } catch (e) {}
         for (let k = 0; k < n; k++) {
           if (encErr) throw encErr;
@@ -3595,6 +3615,7 @@ els.exportBtn.addEventListener("click", async () => {
       els.exportLog.textContent = "";
       const modes = ["realtime", "step"];
       for (let mi = 0; mi < modes.length && !wcBlob; mi++) {
+        if (mi > 0) { try { await ensureSrc(v, state.url); } catch (e) {} }
         try { wcBlob = await exportWithWebCodecs(v, items, totalDur, modes[mi]); }
         catch (e) {
           console.error(e); wcBlob = null;
@@ -3605,6 +3626,7 @@ els.exportBtn.addEventListener("click", async () => {
           }
         }
       }
+      try { await ensureSrc(v, state.url); } catch (e) {}
     }
     let drawFrame = null;
     if (!wcBlob) {
