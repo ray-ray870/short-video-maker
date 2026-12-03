@@ -175,6 +175,23 @@
         await fetch("/ready?target=" + target, { method: "POST" });
         note("タップ要求 " + taps + "回目");
       };
+      if (P.get("uitest") === "1") {
+        // いろいろな使い方を順に試す（最初に1回タップして、音と動画の許可を取る）
+        const tb = D.createElement("button"); tb.id = "uiTestBtn"; tb.textContent = "テスト開始"; D.body.appendChild(tb);
+        let tbClicked = false; tb.addEventListener("click", () => { tbClicked = true; try { W.primeAudioInGesture(); } catch (e) {} try { W.primeVideosInGesture(); } catch (e) {} });
+        if (mode === "tap") { for (let k = 0; k < 3 && !tbClicked; k++) { await requestTap("uiTestBtn"); const tw = performance.now() + 25000; while (!tbClicked && performance.now() < tw) await sleep(300); } }
+        else tb.click();
+        await sleep(3000);
+        for (const sc of ["uitest.js", "uitest2.js"]) {
+          try {
+            const code = await (await fetch("/ios-test/" + sc + "?t=" + Date.now())).text();
+            const res = await W.eval(code);
+            String(res).split("\n").forEach((l) => note(sc + " " + l));
+          } catch (e) { note(sc + " 実行失敗: " + e.message); }
+          await send(false);
+        }
+        continue;
+      }
       if (P.get("audiotest") === "1") {
         // 音の作り方だけを確かめる（iPhoneの音の設定情報・録音機能）。タップの中で音の許可を取ってから行う
         const tb = D.createElement("button"); tb.id = "audioTestBtn"; tb.textContent = "音のテスト"; D.body.appendChild(tb);

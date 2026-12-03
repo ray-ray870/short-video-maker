@@ -242,6 +242,13 @@
     display:none; margin-top:8px; background:#fff3b0; border:2px dashed #e0a800; color:#6b5200;
     border-radius:12px; padding:8px 12px; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums;
   }
+  /* 書き出し中は、プレビューの操作をできないようにする（プレビューの動画を書き出しに使っているため） */
+  #exportLockNote{ display:none; flex:1 1 100%; order:-1; background:#FFD54F; color:#3a2a00; border-radius:10px; padding:6px 10px; font-size:13px; font-weight:800; text-align:center; }
+  body.svm-exporting #exportLockNote{ display:block; }
+  body.svm-exporting #stickyBar .sb-ctrls button,
+  body.svm-exporting #stickSeek, body.svm-exporting #editSeek,
+  body.svm-exporting #pvEditRow, body.svm-exporting #playAllBtn,
+  body.svm-exporting .seg-play, body.svm-exporting #srcVideo, body.svm-exporting #pvCanvas{ pointer-events:none !important; opacity:.45; }
 </style>
 </head>
 <body>
@@ -251,7 +258,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v147・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v149・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -311,6 +318,7 @@
       </div>
     </div>
     <div id="stickyBar" style="display:none">
+      <div id="exportLockNote">書き出し中：プレビューの画面は書き出しに使っているので、終わるまで操作できません</div>
       <div class="sb-ctrls" id="sbCtrls">
         <span class="sb-label">元動画</span>
         <button type="button" id="stickBackBtn">⏪ 5秒</button>
@@ -2506,6 +2514,14 @@ function showBusyNote(label) {
   el.style.display = "block";
 }
 /* 長い処理を始める時に呼ぶ（戻り値の番号を、終わった時に endBusy に渡す） */
+/* 書き出し中はプレビューを操作できないようにする（書き出しにプレビューの動画を使っているため） */
+function setExportLock(on) {
+  try {
+    document.body.classList.toggle("svm-exporting", !!on);
+    if (on && typeof playAll !== "undefined" && playAll) stopPlayAll(true);
+    if (typeof updStickPlayBtn === "function") updStickPlayBtn();
+  } catch (e) {}
+}
 function beginBusy(label) {
   const id = ++busySeq;
   busyJobs.add(id);
@@ -4226,13 +4242,14 @@ const BGM_TRACKS = [
   { id: "daily", name: "デイリー・プレリュード", file: "bgm-daily" },
   { id: "dawn", name: "夜明けの約束", file: "bgm-dawn" },
   { id: "clearsky", name: "はじめての青空", file: "bgm-clearsky" },
-  { id: "frontline", name: "最前線の日の出", file: "bgm-frontline" },
-  { id: "carousel", name: "シュガープラム・カルーセル", file: "bgm-carousel" },
-  { id: "summit", name: "朝の頂", file: "bgm-summit" },
-  { id: "possibilities", name: "可能性の朝", file: "bgm-possibilities" },
+  { id: "possibilities", name: "可能性の朝", file: "bgm-possibilities-full" },
   { id: "tomorrow", name: "明日へ走る", file: "bgm-tomorrow" },
   { id: "crown", name: "朝の王冠", file: "bgm-crown" },
   { id: "candy", name: "キャンディの午後", file: "bgm-candy" },
+  { id: "bloom", name: "静かなつぼみ", file: "bgm-bloom" },
+  { id: "veranda", name: "ベランダの朝ごはん", file: "bgm-veranda" },
+  { id: "peaksun", name: "山頂の朝日", file: "bgm-peaksun" },
+  { id: "coffee", name: "陽だまりのコーヒー", file: "bgm-coffee" },
 ];
 const bgmCache = {};
 const bgmBufCache = {};
@@ -4980,6 +4997,7 @@ els.exportBtn.addEventListener("click", async () => {
   els.exportProgress.value = 0;
   setStatus(els.exportStatus, "書き出し中… 0%");
   const busyId = beginBusy("書き出し中");
+  setExportLock(true);
   // 書き出しが止まったままにならないよう見張る（進み具合の％が30秒変わらなければ、止まったとみなす）
   const exportWd = { last: "", at: Date.now(), dead: false };
   exportWd.timer = setInterval(() => {
@@ -4987,7 +5005,7 @@ els.exportBtn.addEventListener("click", async () => {
     const sig = String(els.exportProgress.value) + "|" + (els.exportLog ? els.exportLog.textContent.length : 0);
     if (sig !== exportWd.last) { exportWd.last = sig; exportWd.at = Date.now(); return; }
     if (Date.now() - exportWd.at > 30000) {
-      clearInterval(exportWd.timer); exportWd.dead = true; endBusy(busyId);
+      clearInterval(exportWd.timer); exportWd.dead = true; endBusy(busyId); setExportLock(false);
       try { els.srcVideo.muted = prevMuted; } catch (e) {}
       try { v.pause(); } catch (e) {}
       els.exportProgress.style.display = "none";
@@ -5174,6 +5192,7 @@ els.exportBtn.addEventListener("click", async () => {
   } finally {
     clearInterval(exportWd.timer);
     endBusy(busyId);
+    setExportLock(false);
     if (exportWd.dead) return;
     try { els.srcVideo.muted = prevMuted; } catch (e) {}
     try { v.pause(); } catch (e) {}
