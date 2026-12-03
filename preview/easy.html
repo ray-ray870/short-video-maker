@@ -4399,7 +4399,7 @@ async function offerReport(reason) {
   back.innerHTML = '<div class="rep-box" role="dialog" aria-modal="true">' +
     '<h3>うまくいきませんでした。</h3>' +
     '<p>原因を調べるため、エラー情報を送信しますか？</p>' +
-    '<p class="rep-note">※動画・字幕の文章・携帯番号などの個人情報は含まれません。</p>' +
+    '<p class="rep-note">※動画・字幕の文章・携帯番号を含む個人情報は含まれません。</p>' +
     '<div class="rep-btns"><button type="button" class="rep-send">送信する</button><button type="button" class="secondary rep-no">送信しない</button></div>' +
     '<button type="button" class="rep-link">▶ 送信する内容を見る</button>' +
     '<textarea class="rep-text" readonly></textarea>' +
@@ -4425,7 +4425,7 @@ async function offerReport(reason) {
   const card = document.createElement("section");
   card.className = "card diag-card";
   card.innerHTML = '<h2 style="font-size:17px;margin:0 0 6px;">🛟 困った時の情報</h2>' +
-    '<p class="hint" style="margin:0 0 8px;">うまく動かない時に押すと、端末の情報と最後のエラーが出ます。動画・字幕の文章・携帯番号などの個人情報は含まれません。</p>' +
+    '<p class="hint" style="margin:0 0 8px;">うまく動かない時に押すと、端末の情報と最後のエラーが出ます。動画・字幕の文章・携帯番号を含む個人情報は含まれません。</p>' +
     '<button type="button" class="secondary" id="diagBtn">🛟 困った時の情報を表示</button>' +
     '<div id="diagBox" style="display:none;margin-top:10px;">' +
     '<textarea id="diagText" readonly style="width:100%;min-height:220px;font-size:12px;line-height:1.5;box-sizing:border-box;"></textarea>' +
