@@ -322,7 +322,7 @@
           const t = $("exportStatus").textContent.trim();
           if (t !== es) { es = t; if (!/書き出し中… \d+%/.test(t) || /(0|50|100)%/.test(t)) note("書き出し: " + t.slice(0, 90)); }
           if (W.eval("!!state.resultUrl")) break;
-          if (/エラー|失敗|できませんでした|止まってしまいました/.test(t)) break;
+          if (/エラー|失敗|できませんでした|止まってしまいました|作れません|入れられません/.test(t)) break;
         }
         try { fl.exportLog = W.document.getElementById("exportLog").textContent; fl.exportStatus = W.document.getElementById("exportStatus").textContent; } catch (e) {}
         if (W.eval("!!state.resultUrl")) {
@@ -356,7 +356,7 @@
               await sleep(1000);
               const t = $("exportStatus").textContent.trim();
               if (W.eval("state.resultUrl") && W.eval("state.resultUrl") !== oldUrl) break;
-              if (/エラー|失敗|できませんでした|止まってしまいました/.test(t)) { note("2回目: " + t); break; }
+              if (/エラー|失敗|できませんでした|止まってしまいました|作れません|入れられません/.test(t)) { note("2回目: " + t); break; }
             }
             note("2回目の書き出し: " + ((performance.now() - r0) / 1000).toFixed(1) + "秒 / 記録: " + W.document.getElementById("exportLog").textContent.replace(/\n/g, " / ").slice(0, 160));
             if (W.eval("state.resultUrl") !== oldUrl) {
