@@ -4362,7 +4362,7 @@ async function buildDiagText() {
   return L.join("\n");
 }
 /* エラー情報の受け取り箱（Googleフォーム）。空のままなら「送信」は出さない */
-const REPORT_FORM = { action: "", infoEntry: "", noteEntry: "" };
+const REPORT_FORM = { action: "https://docs.google.com/forms/d/e/1FAIpQLSd4F3CwBZf1bJ0L0XHnln8CRHt1pe4vr1e1-tTg2n2AFDEWLg/formResponse", infoEntry: "entry.682397495", noteEntry: "entry.836472767" };
 function reportReady() { return !!(REPORT_FORM.action && REPORT_FORM.infoEntry); }
 /* 念のため、ファイル名やアドレスらしきものを消す */
 function scrubDiag(t) {
