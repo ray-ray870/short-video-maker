@@ -16,9 +16,9 @@ def patch(html):
     b = '  if (voice === "male") {'
     assert html.count(b) == 1
     html = html.replace(b, '  if (voice && typeof voice === "object") { style = new Float32Array(256); for (const nm in voice.mix) { const w = voice.mix[nm]; for (let i = 0; i < 256; i++) style[i] += w * self.PACKS[nm][off + i]; } }\n  else if (voice === "male") {')
-    c = 'speed: new ort.Tensor("float32", new Float32Array([1.0]), [1]),'
+    c = 'speed: new ort.Tensor("float32", new Float32Array([voice === "high" ? HIGH_SLOW : 1.0]), [1]),'
     assert html.count(c) == 1
-    html = html.replace(c, 'speed: new ort.Tensor("float32", new Float32Array([(voice && typeof voice === "object" && voice.speed) || 1.0]), [1]),')
+    html = html.replace(c, 'speed: new ort.Tensor("float32", new Float32Array([(voice && typeof voice === "object" && voice.speed) || (voice === "high" ? HIGH_SLOW : 1.0)]), [1]),')
     return html
 def f0med(path):
     w = wave.open(path); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float) / 32768; sr = w.getframerate()
