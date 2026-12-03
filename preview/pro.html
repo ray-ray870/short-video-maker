@@ -5641,7 +5641,7 @@ window.addEventListener("unhandledrejection", (e) => diagPush("エラー: " + ((
 async function buildDiagText() {
   const L = [];
   const ver = (document.querySelector(".version, #versionLabel") || {}).textContent || "";
-  L.push("【みっちーClip工房 困った時の情報】");
+  L.push("【みっちーClip工房 エラー情報】");
   L.push("画面: " + (/pro\.html/.test(location.pathname) ? "こだわり編集" : "かんたん編集") + " / " + (ver || (document.body.innerText.match(/プレビュー版 v\d+/) || [""])[0]));
   L.push("日時: " + new Date().toLocaleString("ja-JP"));
   L.push("端末: " + navigator.userAgent);
@@ -5730,18 +5730,24 @@ async function offerReport(reason) {
 (function () {
   const card = document.createElement("section");
   card.className = "card diag-card";
-  card.innerHTML = '<h2 style="font-size:17px;margin:0 0 6px;">🛟 困った時の情報</h2>' +
-    '<p class="hint" style="margin:0 0 8px;">うまく動かない時に押すと、端末の情報と最後のエラーが出ます。動画・字幕の文章・携帯番号を含む個人情報は含まれません。</p>' +
-    '<button type="button" class="secondary" id="diagBtn">🛟 困った時の情報を表示</button>' +
-    '<div id="diagBox" style="display:none;margin-top:10px;">' +
+  card.innerHTML = '<h2 style="font-size:17px;margin:0 0 6px;">🙏 アプリの改善にご協力ください</h2>' +
+    '<p class="hint" style="margin:0 0 8px;">うまく動かない時は、エラー情報を送ってください。動画・字幕の文章・携帯番号を含む個人情報は含まれません。</p>' +
+    '<button type="button" id="diagSendBtn">📨 エラー情報を送信する</button>' +
+    '<div><button type="button" class="rep-link" id="diagBtn">▶ 送信する内容を見る</button></div>' +
+    '<div id="diagBox" style="display:none;margin-top:6px;">' +
     '<textarea id="diagText" readonly style="width:100%;min-height:220px;font-size:12px;line-height:1.5;box-sizing:border-box;"></textarea>' +
-    '<div class="row" style="margin-top:8px;gap:8px;display:flex;"><button type="button" class="secondary" id="diagCopyBtn">📋 コピー</button><button type="button" class="secondary" id="diagSendBtn">📨 エラー情報を送信する</button></div>' +
-    '<p class="hint" id="diagMsg" style="margin:6px 0 0;"></p></div>';
+    '<button type="button" class="secondary" id="diagCopyBtn" style="margin-top:8px;">📋 コピー</button></div>' +
+    '<p class="hint" id="diagMsg" style="margin:6px 0 0;"></p>';
   const host = document.querySelector(".wrap") || document.body;
   host.appendChild(card);
   const $d = (id) => document.getElementById(id);
   if (!reportReady()) $d("diagSendBtn").style.display = "none";
-  $d("diagBtn").addEventListener("click", async () => { $d("diagText").value = scrubDiag(await buildDiagText()); $d("diagBox").style.display = "block"; $d("diagMsg").textContent = ""; });
+  $d("diagBtn").addEventListener("click", async () => {
+    const open = $d("diagBox").style.display !== "block";
+    if (open) $d("diagText").value = scrubDiag(await buildDiagText());
+    $d("diagBox").style.display = open ? "block" : "none";
+    $d("diagBtn").textContent = (open ? "▼ " : "▶ ") + "送信する内容を見る";
+  });
   $d("diagCopyBtn").addEventListener("click", async () => {
     const t = $d("diagText").value;
     try { await navigator.clipboard.writeText(t); $d("diagMsg").textContent = "コピーしました。"; }
@@ -5749,7 +5755,10 @@ async function offerReport(reason) {
   });
   $d("diagSendBtn").addEventListener("click", async () => {
     $d("diagSendBtn").disabled = true; $d("diagMsg").textContent = "送信しています…";
-    try { await sendReport($d("diagText").value, "自分で送信"); $d("diagMsg").textContent = "送信しました。ありがとうございます。"; }
+    // 押した時点の最新の情報を送る
+    const t = scrubDiag(await buildDiagText());
+    if ($d("diagBox").style.display === "block") $d("diagText").value = t;
+    try { await sendReport(t, "自分で送信"); $d("diagMsg").textContent = "送信しました。ご協力ありがとうございます。"; }
     catch (e) { $d("diagMsg").textContent = "送信できませんでした。電波のよい所で、もう一度お試しください。"; }
     $d("diagSendBtn").disabled = false;
   });
