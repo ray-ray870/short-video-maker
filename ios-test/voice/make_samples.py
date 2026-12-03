@@ -13,6 +13,8 @@ CANDS = [
   ("M1_kumo",       {"mix": {"jm_kumo": 1}}, 1.0),
   ("M2_kumo_slow",  {"mix": {"jm_kumo": 1}, "speed": 0.92}, 1.0),
   ("M3_kumo_low",   {"mix": {"jm_kumo": 1}}, 0.92),
+  ("M4_kumo80",     {"mix": {"jm_kumo": 0.8, "jf_tebukuro": 0.2}}, 1.0),
+  ("M5_kumo_up",    {"mix": {"jm_kumo": 1}}, 1.15),
   ("M0_now_male",   {"mix": {"jm_kumo": 0.6, "jf_tebukuro": 0.4}}, 1.0),
 ]
 VB = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/"
@@ -56,8 +58,10 @@ with sync_playwright() as p:
           const buf = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]); return btoa(s);
         }""", [TEXT, v, pitch])
         wav = f"out/{name}.wav"; open(wav, "wb").write(base64.b64decode(b64))
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-b:a", "64k", f"out/{name}.mp3"], check=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-b:a", "48k", f"out/{name}.mp3"], check=True)
         out[name] = round(f0med(wav))
+        mp3 = base64.b64encode(open(f"out/{name}.mp3", "rb").read()).decode()
+        for j in range(0, len(mp3), 3000): print("B64|" + name + "|" + str(j // 3000) + "|" + mp3[j:j + 3000])
         print(name, "f0", out[name], "Hz", round(time.time() - t0, 1), "s")
     json.dump(out, open("out/f0.json", "w"), ensure_ascii=False, indent=1)
     b.close()
