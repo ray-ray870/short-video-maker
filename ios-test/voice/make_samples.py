@@ -4,9 +4,9 @@ import numpy as np, wave
 from playwright.sync_api import sync_playwright
 TEXT = "こんにちは、お疲れ様です。みっちー財政カルテで、まちのお財布を見てみよう。"
 CANDS = [
-  ("D1", {"mix": {"jf_tebukuro": 1}, "speed": 0.87}, 1.15),
-  ("D2", {"mix": {"jf_tebukuro": 1}, "speed": 0.80}, 1.15),
-  ("D3", {"mix": {"jf_tebukuro": 1}, "speed": 0.74}, 1.15),
+  ("APP_female", "female", 1.0),
+  ("APP_male", "male", 1.0),
+  ("APP_high", "high", 1.15),
 ]
 VB = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/"
 def patch(html):
