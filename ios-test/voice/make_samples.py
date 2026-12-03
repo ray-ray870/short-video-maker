@@ -4,9 +4,7 @@ import numpy as np, wave
 from playwright.sync_api import sync_playwright
 TEXT = "こんにちは、お疲れ様です。みっちー財政カルテで、まちのお財布を見てみよう。"
 CANDS = [
-  ("APP_female", "female", 1.0),
   ("APP_male", "male", 1.0),
-  ("APP_high", "high", 1.15),
 ]
 VB = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/"
 def patch(html):
@@ -16,9 +14,9 @@ def patch(html):
     b = '  if (voice === "male") {'
     assert html.count(b) == 1
     html = html.replace(b, '  if (voice && typeof voice === "object") { style = new Float32Array(256); for (const nm in voice.mix) { const w = voice.mix[nm]; for (let i = 0; i < 256; i++) style[i] += w * self.PACKS[nm][off + i]; } }\n  else if (voice === "male") {')
-    c = 'speed: new ort.Tensor("float32", new Float32Array([voice === "high" ? HIGH_SLOW : 1.0]), [1]),'
+    c = 'speed: new ort.Tensor("float32", new Float32Array([voice === "high" ? HIGH_SLOW : (voice === "male" ? MALE_SPEED : 1.0)]), [1]),'
     assert html.count(c) == 1
-    html = html.replace(c, 'speed: new ort.Tensor("float32", new Float32Array([(voice && typeof voice === "object" && voice.speed) || (voice === "high" ? HIGH_SLOW : 1.0)]), [1]),')
+    html = html.replace(c, 'speed: new ort.Tensor("float32", new Float32Array([(voice && typeof voice === "object" && voice.speed) || (voice === "high" ? HIGH_SLOW : (voice === "male" ? MALE_SPEED : 1.0))]), [1]),')
     return html
 def f0med(path):
     w = wave.open(path); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float) / 32768; sr = w.getframerate()

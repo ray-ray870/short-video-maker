@@ -3573,6 +3573,8 @@ function kuromojiBuild() {
 }
 // 女性（高め）：あとで声を1.15倍に高くすると速くもなるので、その分ゆっくり作っておく
 const HIGH_SLOW = 1 / 1.15;
+// 男性（明るめ）：少しだけ速く
+const MALE_SPEED = 1.08;
 async function runKokoro(phonemes, voice) {
   const ids = [0];
   for (const ch of phonemes) { const v = VOCAB[ch]; if (v != null) ids.push(v); }
@@ -3580,13 +3582,13 @@ async function runKokoro(phonemes, voice) {
   const n = ids.length;
   const off = 256 * Math.min(Math.max(n - 2, 0), 509);
   let style;
-  // 男性：男性の声に女性の声を2割まぜて、少し明るく（Museの男性の声に近い高さ）
-  if (voice === "male") { style = new Float32Array(256); for (let i = 0; i < 256; i++) style[i] = 0.8 * packK[off + i] + 0.2 * packT[off + i]; }
+  // 男性（明るめ）：男性の声に女性の声を4割まぜて明るく
+  if (voice === "male") { style = new Float32Array(256); for (let i = 0; i < 256; i++) style[i] = 0.6 * packK[off + i] + 0.4 * packT[off + i]; }
   else style = packT.slice(off, off + 256);
   const feeds = {
     input_ids: new ort.Tensor("int64", BigInt64Array.from(ids.map((x) => BigInt(x))), [1, n]),
     style: new ort.Tensor("float32", style, [1, 256]),
-    speed: new ort.Tensor("float32", new Float32Array([voice === "high" ? HIGH_SLOW : 1.0]), [1]),
+    speed: new ort.Tensor("float32", new Float32Array([voice === "high" ? HIGH_SLOW : (voice === "male" ? MALE_SPEED : 1.0)]), [1]),
   };
   const out = await session.run(feeds);
   return new Float32Array(Object.values(out)[0].data);
@@ -3803,7 +3805,7 @@ async function generateNarrationInner() {
     const baseVoice = voice;
     for (let i = 0; i < targets.length; i++) {
       const b = targets[i];
-      const key = "v2|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
+      const key = "v3|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
       if (!(b.pcm && b.genKey === key)) {
         setStatus(els.narrStatus, "BOX " + (state.boxes.indexOf(b) + 1) + " の音声を作っています…（" + (i + 1) + "／" + targets.length + "）");
         let pcm = await genTextToPcm(applyReadings(b.text), baseVoice);
