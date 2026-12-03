@@ -3511,24 +3511,70 @@ function numToKana(raw) {
 }
 const TTS_PUNCT = { "。": ".", "、": ",", "！": "!", "?": "?", "？": "?", "!": "!", "「": "“", "」": "”" };
 function workerTextToPhonemes(text) {
+  // Kokoroが学習した読み方（misaki）に近づける：
+  //  ・動詞と「て/た/ます→た」などをひとまとまりにする（区切りの空白が多いと、ぶつ切りの話し方になる）
+  //  ・「せんせい→せんせー」「みよ＋う→みよー」のように、長くのばす音をそろえる
+  //  ・「24万人」の「人」のように、数字のあとの言葉は数字につなげる
   let t = String(text || "").normalize("NFKC");
   t = t.replace(/[〜～~](?=[0-9])/g, "から");
-  t = t.replace(/[0-9][0-9,]*(\.[0-9]+)?/g, (m) => " " + numToKana(m) + " ");
   t = t.replace(/%/g, "パーセント");
+  // 数字はかなに直し、どこからどこまでが数字だったかを覚えておく
+  const numSpans = [];
+  let t2 = "", last = 0;
+  t.replace(/[0-9][0-9,]*(\.[0-9]+)?/g, (m, _d, off) => {
+    t2 += t.slice(last, off);
+    const k = numToKana(m);
+    numSpans.push([t2.length, t2.length + k.length]);
+    t2 += k; last = off + m.length; return m;
+  });
+  t = t2 + t.slice(last);
+  const inNum = (pos) => numSpans.some((sp) => pos >= sp[0] && pos < sp[1]);
   const tokens = ttsTokenizer.tokenize(t);
-  let out = "";
+  const ODAN = "オコゴソゾトドノホボポモヨョロヲォ";
+  const units = [];
+  let prevTok = null;
   for (const tok of tokens) {
     const surf = tok.surface_form || "";
-    if (!surf.trim()) continue;
-    if (TTS_PUNCT[surf] !== undefined) { out = out.replace(/\s+$/, "") + TTS_PUNCT[surf] + " "; continue; }
+    if (!surf.trim()) { prevTok = null; continue; }
+    if (TTS_PUNCT[surf] !== undefined) { units.push({ punct: TTS_PUNCT[surf] }); prevTok = null; continue; }
     let pron = tok.pronunciation || tok.reading || "";
-    if (!pron) {
-      if (/^[ぁ-んァ-ヶー]+$/.test(surf)) pron = surf;
-      else if (/^[A-Za-z]+$/.test(surf)) { out += surf + " "; continue; }
+    if (!pron || pron === "*") {
+      if (/^[ー]+$/.test(surf)) pron = surf;
+      else if (/^[ぁ-んァ-ヶー]+$/.test(surf)) pron = surf.replace(/[ぁ-ん]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 96));
+      else if (/^[A-Za-z]+$/.test(surf)) { units.push({ ascii: surf }); prevTok = null; continue; }
       else continue;
     }
     pron = pron.replace(/ヰ/g, "イ").replace(/ヱ/g, "エ").replace(/ヲ/g, "オ");
-    const ph = wordPhonemes(kata2hira(pron));
+    const pos = tok.pos, d1 = tok.pos_detail_1, base = tok.basic_form;
+    // 長くのばす音（動詞以外）：エイ→エー、形容詞の終わりのイイ→イー
+    if (pos !== "動詞") pron = pron.replace(/([ケゲセゼテデネヘベペメレエ])イ/g, "$1ー");
+    if (pos === "形容詞") pron = pron.replace(/([キギシジチヂニヒビピミリイ])イ$/, "$1ー");
+    const prev = units.length ? units[units.length - 1] : null;
+    const word = prev && prev.kana != null ? prev : null;
+    const start = (tok.word_position || 1) - 1;
+    let attach = false;
+    if (word && prevTok) {
+      if (word.num && pos === "名詞" && (d1 === "数" || d1 === "接尾")) attach = true; // 24万＋人
+      else if (/^ー+$/.test(surf)) attach = true; // 「みっちー」の「ー」
+      else if (pos === "助動詞" && ["ます", "です", "たい"].indexOf(base) < 0 && ["動詞", "形容詞", "助動詞"].indexOf(prevTok.pos) >= 0) attach = true;
+      else if (base === "ます" && (prevTok.pos_detail_1 === "非自立" || prevTok.basic_form === "ござる")) attach = true; // い＋ます、ござい＋ます
+      else if (pos === "助詞" && d1 === "接続助詞" && ["動詞", "形容詞", "助動詞"].indexOf(prevTok.pos) >= 0) attach = true; // 見＋て
+      else if (pos === "名詞" && d1 === "接尾" && prevTok.pos === "名詞" && surf !== "市") attach = true; // 鹿児島＋県
+    }
+    if (attach) {
+      // 「みよ」＋「う」→「みよー」
+      if (pos === "助動詞" && pron === "ウ" && ODAN.indexOf(word.kana.slice(-1)) >= 0) pron = "ー";
+      word.kana += pron;
+    } else {
+      units.push({ kana: pron, num: inNum(start) });
+    }
+    prevTok = tok;
+  }
+  let out = "";
+  for (const u of units) {
+    if (u.punct !== undefined) { out = out.replace(/\s+$/, "") + u.punct + " "; continue; }
+    if (u.ascii) { out += u.ascii + " "; continue; }
+    const ph = wordPhonemes(kata2hira(u.kana));
     if (ph) out += ph + " ";
   }
   return out.trim().replace(/\s+/g, " ");

@@ -2,20 +2,20 @@
 import base64, json, subprocess, sys, time
 import numpy as np, wave
 from playwright.sync_api import sync_playwright
-TEXT = "こんにちは、お疲れ様です。みっちー財政カルテで、まちのお財布を見てみよう。"
+TEXT = "みっちー財政カルテで、佐世保市のお財布を見てみよう。人口は、およそ24万人です。借金が減って、貯金が増えています。最後まで見てくれて、ありがとうございました。"
 CANDS = [
-  ("APP_male", "male", 1.0),
+  ("old_female", "female", 1.0, "_old_pro"), ("new_female", "female", 1.0, "pro"),
+  ("old_high", "high", 1.15, "_old_pro"),    ("new_high", "high", 1.15, "pro"),
+  ("old_male", "male", 1.0, "_old_pro"),     ("new_male", "male", 1.0, "pro"),
 ]
 VB = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/"
 def patch(html):
     a = 'packT = new Float32Array(tb); packK = new Float32Array(kb);'
-    assert html.count(a) == 1
+    if html.count(a) != 1: return html
     html = html.replace(a, a + ' self.PACKS = {}; for (const nm of ["jf_nezumi","jf_tebukuro","jm_kumo","am_puck","am_liam","am_echo"]) self.PACKS[nm] = new Float32Array(await fetchBuf("' + VB + '" + nm + ".bin", "voice"));')
     b = '  if (voice === "male") {'
-    assert html.count(b) == 1
     html = html.replace(b, '  if (voice && typeof voice === "object") { style = new Float32Array(256); for (const nm in voice.mix) { const w = voice.mix[nm]; for (let i = 0; i < 256; i++) style[i] += w * self.PACKS[nm][off + i]; } }\n  else if (voice === "male") {')
     c = 'speed: new ort.Tensor("float32", new Float32Array([voice === "high" ? HIGH_SLOW : (voice === "male" ? MALE_SPEED : 1.0)]), [1]),'
-    assert html.count(c) == 1
     html = html.replace(c, 'speed: new ort.Tensor("float32", new Float32Array([(voice && typeof voice === "object" && voice.speed) || (voice === "high" ? HIGH_SLOW : (voice === "male" ? MALE_SPEED : 1.0))]), [1]),')
     return html
 def f0med(path):
@@ -30,15 +30,18 @@ def f0med(path):
     return float(np.median(f)) if f else 0
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", headless=True)
-    pg = b.new_page()
-    def rt(route):
-        r = route.fetch(); route.fulfill(response=r, body=patch(r.text()))
-    pg.route("**/preview/pro.html", rt)
-    pg.on("console", lambda m: print("console:", m.text[:200]))
-    pg.goto("http://localhost:8000/preview/pro.html"); time.sleep(2)
-    pg.evaluate("() => ttsInit(() => {})", )
     out = {}
-    for name, v, pitch in CANDS:
+    pages = {}
+    def page_for(name):
+        if name in pages: return pages[name]
+        pg = b.new_page()
+        pg.on("console", lambda m: print("console:", m.text[:200]))
+        pg.goto(f"http://localhost:8000/preview/{name}.html"); time.sleep(2)
+        pg.evaluate("() => ttsInit(() => {})")
+        pages[name] = pg
+        return pg
+    for name, v, pitch, pname in CANDS:
+        pg = page_for(pname)
         t0 = time.time()
         b64 = pg.evaluate("""async ([text, v, pitch]) => {
           let pcm = await ttsGen(text, v);
