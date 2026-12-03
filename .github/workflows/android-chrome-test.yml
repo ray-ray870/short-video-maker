@@ -23,9 +23,9 @@ jobs:
         run: |
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
-      - name: "v145 かんたん 書き出し2回（直した場面だけ）"
+      - name: "v146 かんたん 書き出し2回"
         run: python3 ios-test/run_chrome.py a_easy_re 3000 "mode=auto&reset=1&cpu=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&export=1&reexport=1&bgm=daily"
-      - name: "v145 こだわり 書き出し2回（直した場面だけ）"
+      - name: "v146 こだわり 書き出し2回"
         if: always()
         run: python3 ios-test/run_chrome.py a_pro_re 3000 "mode=auto&reset=1&cpu=1&app=/preview/pro.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&export=1&reexport=1"
       - name: Server log
