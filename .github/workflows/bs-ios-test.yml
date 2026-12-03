@@ -32,11 +32,23 @@ jobs:
           curl -sSL -o bsl.zip https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
           unzip -q bsl.zip
           ./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon start
-      - name: "v150 本物のiPhone（iOS 17）最初から軽いモデル：文字起こし→編集プレビュー→書き出し"
-        run: python3 ios-test/bs/run_bs.py r_easy17L 1800 "iPhone 15:17|iPhone 14:17" "mode=tap&reset=1&asrlight=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&bgm=peaksun"
-      - name: "v150 本物のiPhone（iOS 18）こだわり：文字起こし→編集プレビュー→書き出し×2（タップあり）"
+      - name: "v151 iPhone 14：かんたん 文字起こし→編集プレビュー→書き出し×2"
+        run: python3 ios-test/bs/run_bs.py r14 1800 "iPhone 14:18|iPhone 14:17|iPhone 14:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "v151 iPhone 15：かんたん 文字起こし→編集プレビュー→書き出し×2"
         if: always()
-        run: python3 ios-test/bs/run_bs.py r_pro18 1800 "iPhone 16:18|iPhone 15:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+        run: python3 ios-test/bs/run_bs.py r15 1800 "iPhone 15:17|iPhone 15:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "v151 iPhone 16：かんたん 文字起こし→編集プレビュー→書き出し×2"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py r16 1800 "iPhone 16:18|iPhone 16:26" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "v151 iPhone 17：かんたん 文字起こし→編集プレビュー→書き出し×2"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py r17 1800 "iPhone 17:26" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "v151 iPhone SE：かんたん 文字起こし→編集プレビュー→書き出し×2"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py rse 1800 "iPhone SE 2022:18|iPhone SE 2022:17|iPhone SE 2022:16|iPhone SE 2022:15|iPhone SE 2020:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "v151 iPhone 16：こだわり 文字起こし→編集プレビュー→書き出し×2"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py r16pro 1800 "iPhone 16:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
       - name: "BrowserStackの記録（端末・時間・録画のリンク）"
         if: always()
         run: |
