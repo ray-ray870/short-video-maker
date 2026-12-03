@@ -20,7 +20,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if u.path == "/ready":
             os.makedirs("results", exist_ok=True)
             t = q.get("target", ["x"])[0].replace("/", "")
-            open(f"results/{t}.ready", "w").close()
+            with open(f"results/{t}.ready", "w") as fp: fp.write(q.get("btn", [""])[0])
             self.send_response(204); self.end_headers(); return
         if u.path != "/result":
             self.send_error(404); return

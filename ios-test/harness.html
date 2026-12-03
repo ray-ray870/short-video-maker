@@ -172,7 +172,7 @@
         st.textContent = "#" + btnId + "{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;opacity:.7!important}";
         D.head.appendChild(st);
         btn.addEventListener("click", () => { note("ボタンが押された"); st.remove(); f.style.cssText = ""; try { home.parent.insertBefore(btn, home.next); } catch (e) {} }, { once: true });
-        await fetch("/ready?target=" + target, { method: "POST" });
+        await fetch("/ready?target=" + target + "&btn=" + encodeURIComponent(btnId), { method: "POST" });
         note("タップ要求 " + taps + "回目");
       };
       if (P.get("uitest") === "1") {

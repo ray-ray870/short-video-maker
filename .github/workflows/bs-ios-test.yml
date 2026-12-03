@@ -1,0 +1,53 @@
+# 本物のiPhone（BrowserStack Automate）でプレビュー版を検証する。ios-sim-test ブランチ専用（公開ページには影響しない）
+# カギは GitHub の秘密の設定（BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY）から読む
+name: Real iPhone test
+on:
+  push:
+    branches: [ios-sim-test]
+    paths: [".github/workflows/bs-ios-test.yml"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+      BS_LOCAL_ID: svm-${{ github.run_id }}
+      BS_BUILD: preview-${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip >/dev/null
+          pip install -q gTTS selenium
+      - name: Make test video
+        run: bash ios-test/bs/make_video.sh
+      - name: Start local server
+        run: |
+          nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
+          sleep 2
+      - name: Start BrowserStack Local
+        run: |
+          curl -sSL -o bsl.zip https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
+          unzip -q bsl.zip
+          ./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon start
+      - name: "本物のiPhone（最新iOS）音のテスト"
+        run: python3 ios-test/bs/run_bs.py r_audio26 600 "iPhone 17:26|iPhone 16 Pro:26|iPhone 16:26|iPhone 16:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=plain.mp4&audiotest=1"
+      - name: "本物のiPhone（最新iOS）かんたん：文字起こし→編集プレビュー→書き出し×2"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py r_easy26 1800 "iPhone 17:26|iPhone 16 Pro:26|iPhone 16:26|iPhone 16:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+      - name: "本物のiPhone（最新iOS）こだわり：文字起こし→編集プレビュー→書き出し×2"
+        if: always()
+        run: python3 ios-test/bs/run_bs.py r_pro26 1800 "iPhone 17:26|iPhone 16 Pro:26|iPhone 16:26|iPhone 16:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1"
+      - name: "本物のiPhone（iOS 17/18）音のテスト＋かんたん書き出し"
+        if: always()
+        run: |
+          python3 ios-test/bs/run_bs.py r_audio17 600 "iPhone 15:17|iPhone 14:17|iPhone 15:18|iPhone 14:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=plain.mp4&audiotest=1"
+          python3 ios-test/bs/run_bs.py r_easy17 1800 "iPhone 15:17|iPhone 14:17|iPhone 15:18|iPhone 14:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&export=1&bgm=peaksun"
+      - name: Stop BrowserStack Local
+        if: always()
+        run: ./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon stop || true
+      - name: Server log
+        if: always()
+        run: tail -40 server.log || true
