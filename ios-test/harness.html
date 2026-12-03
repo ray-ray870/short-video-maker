@@ -57,6 +57,11 @@
   }
 
   try {
+    if (P.get("asrlab") === "1") {
+      const noteL = (m) => { out.lab = out.lab || []; out.lab.push(((performance.now()) / 1000).toFixed(1) + "s " + m); };
+      try { const code = await (await fetch("/ios-test/asrlab.js?t=" + Date.now())).text(); await (eval(code))(noteL, send); } catch (e) { noteL("実行失敗: " + e.message); }
+      out.finished = new Date().toISOString(); await send(true); return;
+    }
     if (P.get("gpu") === "1") {
       // GPU速度テストページを動かす
       await new Promise((res) => { f.onload = res; f.src = "/preview/gpu-test.html?t=" + Date.now(); });
