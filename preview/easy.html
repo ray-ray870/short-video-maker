@@ -299,10 +299,6 @@
         <p class="hint" style="margin:4px 0 0">今の作業は置き換わります</p>
       </div>
       <div>
-        <button type="button" id="discardSaveBtn2" class="mini danger">前回の続きを消す</button>
-        <p class="hint" style="margin:4px 0 0">今の作業は残ります</p>
-      </div>
-      <div>
         <button type="button" id="deleteVideoBtn2" class="mini danger">全部消して最初から</button>
         <p class="hint" style="margin:4px 0 0">動画・範囲・字幕が全部消えます</p>
       </div>
@@ -4077,7 +4073,7 @@ async function refreshSavedBar() {
   }
   els.restoreBar.style.display = (hasWork || hasMain || hasResult) ? "block" : "none";
 }
-/* ---------- 「保存データ」バー（今の状態を保存／保存した状態に戻す／前回の続きを消す／全部消して最初から）の表示管理 ---------- */
+/* ---------- 「保存データ」バー（今の状態を保存／保存した状態に戻す／全部消して最初から）の表示管理 ---------- */
 function hasSavedWork() {
   const d = loadSave();
   return !!(d && ((d.ranges && d.ranges.length) || (d.segments && d.segments.length) || (d.bgmId && d.bgmId !== "none") || (d.bgmVol && d.bgmVol !== "mid")));
@@ -4087,7 +4083,7 @@ function refreshSaveCtl() {
   const has = hasSavedWork();
   const md = loadManualSave();
   els.restoreBtn2.style.display = (has || md) ? "" : "none";
-  els.discardSaveBtn2.style.display = has ? "" : "none";
+  if (els.discardSaveBtn2) els.discardSaveBtn2.style.display = has ? "" : "none";
   els.deleteVideoBtn2.style.display = state.file ? "" : "none";
   if (els.manualSaveInfo) els.manualSaveInfo.textContent = md ? ("手動保存：" + fmtSaveTime(md.savedAt) + "（「保存した状態に戻す」でここに戻れます）") : "手動保存はまだありません";
   els.saveCtlBar.style.display = (has || md || state.file) ? "block" : "none";
@@ -4225,7 +4221,7 @@ async function discardSavedWork() {
   setStatus(els.rangeStatus, "前回の続きを消しました。", "ok");
 }
 els.discardSaveBtn.addEventListener("click", () => { discardSavedWork(); });
-els.discardSaveBtn2.addEventListener("click", () => { discardSavedWork(); });
+if (els.discardSaveBtn2) els.discardSaveBtn2.addEventListener("click", () => { discardSavedWork(); });
 els.restoreBtn2.addEventListener("click", () => {
   const md = loadManualSave();
   const d = md || loadSave();
