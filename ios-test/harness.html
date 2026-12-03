@@ -182,7 +182,7 @@
         if (mode === "tap") { for (let k = 0; k < 3 && !tbClicked; k++) { await requestTap("uiTestBtn"); const tw = performance.now() + 25000; while (!tbClicked && performance.now() < tw) await sleep(300); } }
         else tb.click();
         await sleep(3000);
-        for (const sc of ["uitest.js", "uitest2.js"]) {
+        for (const sc of (P.get("scripts") || "uitest.js,uitest2.js").split(",")) {
           try {
             const code = await (await fetch("/ios-test/" + sc + "?t=" + Date.now())).text();
             const res = await W.eval(code);

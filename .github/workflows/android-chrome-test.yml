@@ -23,11 +23,14 @@ jobs:
         run: |
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
-      - name: "v146 かんたん 書き出し2回"
-        run: python3 ios-test/run_chrome.py a_easy_re 3000 "mode=auto&reset=1&cpu=1&app=/preview/easy.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&export=1&reexport=1&bgm=daily"
-      - name: "v146 こだわり 書き出し2回"
+      - name: "v149 いろいろな使い方 かんたん"
+        run: python3 ios-test/run_chrome.py u_easy 1800 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=real5.mp4&uitest=1"
+      - name: "v149 いろいろな使い方 こだわり"
         if: always()
-        run: python3 ios-test/run_chrome.py a_pro_re 3000 "mode=auto&reset=1&cpu=1&app=/preview/pro.html&decode=none&files=real5.mp4&ranges=0-60,90-150,200-260&export=1&reexport=1"
+        run: python3 ios-test/run_chrome.py u_pro 1800 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&uitest=1"
+      - name: "v149 ナレーション"
+        if: always()
+        run: python3 ios-test/run_chrome.py u_narr 1800 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&uitest=1&scripts=uitest3.js"
       - name: Server log
         if: always()
         run: tail -40 server.log || true
