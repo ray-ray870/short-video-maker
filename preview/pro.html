@@ -258,7 +258,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v152・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v153・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -2448,7 +2448,8 @@ function runAsrWorker(kind, audio, model, opts, baseModel, onProgress) {
         onProgress({ phase: "run", pct });
       }
     }, 500);
-    const cleanup = () => { clearInterval(timer); worker.removeEventListener("message", onMsg); worker.removeEventListener("error", onErr); };
+    let noReply = null;
+    const cleanup = () => { clearInterval(timer); if (noReply) clearTimeout(noReply); worker.removeEventListener("message", onMsg); worker.removeEventListener("error", onErr); };
     const onMsg = (e) => {
       const m = e.data || {};
       if (m.type === "progress") {
@@ -2469,6 +2470,17 @@ function runAsrWorker(kind, audio, model, opts, baseModel, onProgress) {
       }
     };
     const onErr = (e) => { cleanup(); reject(new Error(e.message || "文字起こしの仕組みを読み込めませんでした")); };
+    // 文字起こしの部品から1分半たっても何も返事がない時は、動かない端末として知らせる（iOS 15などで止まったままになるため）
+    let gotMsg = false;
+    const firstMsg = () => { gotMsg = true; worker.removeEventListener("message", firstMsg); };
+    worker.addEventListener("message", firstMsg);
+    noReply = setTimeout(() => {
+      if (gotMsg) return;
+      cleanup(); worker.removeEventListener("message", firstMsg);
+      try { worker.terminate(); } catch (e) {}
+      if (state.asrWorkers) { for (const k in state.asrWorkers) if (state.asrWorkers[k] === worker) delete state.asrWorkers[k]; }
+      reject(new Error("この端末では文字起こしの部品が動きませんでした。iOSやブラウザを新しくしてから、もう一度お試しください。"));
+    }, 90000);
     worker.addEventListener("message", onMsg);
     worker.addEventListener("error", onErr);
     state.asrPhase = "model";
@@ -5586,6 +5598,20 @@ renderSegList();
     else if (tries > 40) clearInterval(iv);
   }, 150);
   try { history.replaceState(null, "", location.pathname); } catch (e) {}
+})();
+/* 古いiPhone（iOS 16.3以前）は、映像を作る部品も文字起こしの部品も動かないので、最初に案内する */
+(function () {
+  try {
+    if (!isIOSDevice() || typeof VideoEncoder !== "undefined") return;
+    const m = /OS (\d+)_(\d+)/.exec(navigator.userAgent || "");
+    const ver = m ? m[1] + "." + m[2] : "";
+    const box = document.createElement("div");
+    box.id = "oldIosNote";
+    box.setAttribute("role", "alert");
+    box.style.cssText = "position:sticky;top:0;z-index:9999;background:#FFF3B0;color:#3a2a00;border-bottom:3px solid #E0A800;padding:14px 16px;font-size:16px;font-weight:800;line-height:1.6;";
+    box.textContent = "このiPhoneのiOS" + (ver ? "（" + ver + "）" : "") + "では、このアプリは使えません。設定アプリの「一般」→「ソフトウェアアップデート」で、iOSを新しく（16.4以上に）してから使ってください。";
+    document.body.insertBefore(box, document.body.firstChild);
+  } catch (e) {}
 })();
 </script>
 </body>

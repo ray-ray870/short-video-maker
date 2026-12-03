@@ -99,7 +99,7 @@
     追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
   </div>
 
-  <div class="ver">プレビュー版 v152</div>
+  <div class="ver">プレビュー版 v153</div>
 </main>
 <script>
 (function () {
@@ -218,6 +218,20 @@
   })();
 
   render();
+})();
+/* 古いiPhone（iOS 16.3以前）には、最初に案内する */
+(function () {
+  try {
+    var ua = navigator.userAgent || "";
+    var ios = /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (!ios || typeof VideoEncoder !== "undefined") return;
+    var m = /OS (\d+)_(\d+)/.exec(ua), ver = m ? m[1] + "." + m[2] : "";
+    var box = document.createElement("div");
+    box.setAttribute("role", "alert");
+    box.style.cssText = "background:#FFF3B0;color:#3a2a00;border:3px solid #E0A800;border-radius:12px;margin:12px;padding:14px 16px;font-size:16px;font-weight:800;line-height:1.6;";
+    box.textContent = "このiPhoneのiOS" + (ver ? "（" + ver + "）" : "") + "では、このアプリは使えません。設定アプリの「一般」→「ソフトウェアアップデート」で、iOSを新しく（16.4以上に）してから使ってください。";
+    document.body.insertBefore(box, document.body.firstChild);
+  } catch (e) {}
 })();
 </script>
 </body>

@@ -39,7 +39,7 @@ jobs:
         run: python3 ios-test/bs/run_bs.py p15 1500 "iPhone 15:17" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
       - name: "v152 iPhone SE：こだわり 文字起こし→編集プレビュー→書き出し"
         if: always()
-        run: python3 ios-test/bs/run_bs.py pse 1200 "SE_DEVICES" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+        run: python3 ios-test/bs/run_bs.py pse 1200 "iPhone SE 2022:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
       - name: "BrowserStackの記録（端末・時間・録画のリンク）"
         if: always()
         run: |
