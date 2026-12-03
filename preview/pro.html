@@ -3498,6 +3498,12 @@ const ttsPending = new Map();
 let ttsInitState = null;
 let ttsDlHandler = null;
 const TTS_WORKER_MAIN = `
+function splitAfterChars(text, chars) {
+  const out = []; let cur = "";
+  for (const ch of String(text)) { cur += ch; if (chars.indexOf(ch) >= 0) { out.push(cur); cur = ""; } }
+  if (cur) out.push(cur);
+  return out;
+}
 let session = null;
 let packT = null, packK = null;
 let ttsTokenizer = null;
