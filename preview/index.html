@@ -68,6 +68,8 @@
   .a2hs b{ color:var(--deep); }
   .a2hs .x{ position:absolute; top:6px; right:6px; width:28px; height:28px; border:0; border-radius:50%;
     background:#f2edfa; color:var(--deep); font-size:16px; line-height:28px; cursor:pointer; padding:0; }
+  .share-app{ width:100%; margin-top:14px; border:2px solid var(--deep); background:#fff; color:var(--deep); border-radius:999px; padding:13px; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  .share-note{ font-size:12px; color:#7a6a8f; margin-top:6px; text-align:center; }
 </style>
 </head>
 <body>
@@ -98,6 +100,9 @@
     追加のしかた：画面の共有ボタン（□に↑）→「ホーム画面に追加」<br>
     追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
   </div>
+
+  <button type="button" class="share-app" id="shareAppBtn">📤 このアプリを友だちに教える</button>
+  <div class="share-note" id="shareAppNote">LINEなどで、アプリのリンクを送れます</div>
 
   <div class="ver">プレビュー版 v155</div>
 </main>
@@ -232,6 +237,25 @@
     box.textContent = "このiPhoneのiOS" + (ver ? "（" + ver + "）" : "") + "では、このアプリは使えません。設定アプリの「一般」→「ソフトウェアアップデート」で、iOSを新しく（16.4以上に）してから使ってください。";
     document.body.insertBefore(box, document.body.firstChild);
   } catch (e) {}
+})();
+</script>
+<script>
+/* アプリのリンクを共有する（送るのは本番のアドレスと一言だけ） */
+(function () {
+  var APP_URL = "https://ray-ray870.github.io/short-video-maker/";
+  var TEXT = "スマホで字幕つき縦型ショートが作れる無料アプリ「みっちーClip工房」";
+  var btn = document.getElementById("shareAppBtn"), note = document.getElementById("shareAppNote");
+  if (!btn) return;
+  function copied(ok) { note.textContent = ok ? "リンクをコピーしました。LINEなどに貼り付けて送ってください" : "コピーできませんでした。リンク：" + APP_URL; }
+  btn.addEventListener("click", function () {
+    if (navigator.share) {
+      navigator.share({ title: "みっちーClip工房", text: TEXT, url: APP_URL }).catch(function () {});
+      return;
+    }
+    var t = TEXT + "\n" + APP_URL;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { copied(true); }, function () { copied(false); });
+    else copied(false);
+  });
 })();
 </script>
 </body>
