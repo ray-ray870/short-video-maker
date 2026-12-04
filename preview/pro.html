@@ -290,6 +290,12 @@
   /* 押せないボタンの理由 */
   .why{ display:flex; gap:6px; align-items:flex-start; margin:6px 2px 0; font-size:14px; font-weight:700; color:#8a5a00; line-height:1.5; }
   .why b{ font-size:15px; flex:none; }
+
+  /* 完成したあとの案内 */
+  a.download#downloadLink{ background:linear-gradient(135deg,#1e9e57,#35b96b); color:#fff !important; font-size:19px; padding:17px; }
+  .where-box{ background:#f4effa; border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.7; color:#3d2a55; margin-top:10px; }
+  .where-box b{ color:#5b2a86; }
+  .next-note{ font-size:14px; color:#5b4a70; margin-top:10px; line-height:1.7; }
 </style>
 </head>
 <body>
@@ -340,14 +346,16 @@
           <video id="resultVideo" controls playsinline></video>
         </div>
         <p class="status" id="mimeInfo"></p>
-        <a class="download" id="downloadLink" href="#" download="short-video.mp4">⬇ ダウンロードする</a>
+        <a class="download" id="downloadLink" href="#" download="short-video.mp4">⬇ スマホに保存する</a>
         <a class="download" id="srtLink" href="#" download="subtitles.srt" style="display:none; background:#2f2f38;">⬇ 字幕ファイル（.srt）をダウンロード</a>
-        <p class="hint">完成した動画はこの端末の中に保存されます。画面を閉じても、次に開いたときにプレビューとダウンロードボタンが残るので、何度でもダウンロードできます。</p>
+        <div class="where-box" id="whereBox"></div>
+        <p class="next-note">✏️ 字幕などを直したい時は、③で直してから、⑤でもう一度作ってください（直していない場面はすぐ終わります）。</p>
+        <p class="hint">完成した動画はアプリの中にも残ります。画面を閉じても、次に開いた時にもう一度保存できます。</p>
         <button type="button" class="mini danger" id="delResultBtn" style="margin-top:10px;">この完成動画を消す</button>
       </section>
     <div class="modal-bg" id="dlConfirm">
       <div class="modal-box">
-        <p>1度ダウンロード済です。<br>もう1度ダウンロードしますか？</p>
+        <p>1度保存しています。<br>もう1度保存しますか？</p>
         <div class="mode-row">
           <button type="button" id="dlYesBtn">はい</button>
           <button type="button" class="secondary" id="dlNoBtn">いいえ</button>
@@ -5382,7 +5390,7 @@ els.exportBtn.addEventListener("click", async () => {
       setStatus(els.exportStatus, "書き出しが終わりました。この端末では字幕を映像に入れられなかったので、動画と字幕ファイル（.srt）の両方をダウンロードしてください。字幕ファイルは CapCut などで読み込めます。", "ok");
     } else {
       els.srtLink.style.display = "none";
-      setStatus(els.exportStatus, "書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。", "ok");
+      setStatus(els.exportStatus, "書き出しが終わりました。完成した動画を確認して、「⬇ スマホに保存する」を押してください。", "ok");
     }
     els.resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
@@ -5598,7 +5606,7 @@ async function discardSavedWork() {
 }
 /* 保存した完成動画だけを消す */
 async function deleteSavedResult() {
-  if (!window.confirm("保存した完成動画を削除しますか？\n（ダウンロード済みのファイルは消えません）")) return;
+  if (!window.confirm("保存した完成動画を削除しますか？\n（スマホに保存したファイルは消えません）")) return;
   try { await idbDel("resultVideo"); } catch (e) {}
   await delExportCache();
   if (state.resultUrl) { URL.revokeObjectURL(state.resultUrl); state.resultUrl = null; }
@@ -5623,7 +5631,7 @@ els.deleteVideoBtn2.addEventListener("click", () => { els.delConfirm.style.displ
 els.delResultBtn.addEventListener("click", () => { deleteSavedResult(); });
 let dlBypass = false;
 function updDownloadBtn() {
-  els.downloadLink.textContent = state.resultDownloaded ? "⬇ もう1度ダウンロード" : "⬇ ダウンロードする";
+  els.downloadLink.textContent = state.resultDownloaded ? "✓ 保存しました（もう1度保存する）" : "⬇ スマホに保存する";
 }
 els.downloadLink.addEventListener("click", async (ev) => {
   if (!state.resultUrl) return;
@@ -6094,6 +6102,13 @@ setupWhy([
   { id: "transcribeBtn", reason: () => { if (!els.transcribeBtn.disabled) return ""; const cur = state.currentItem; if (!cur) return "先に①で動画を選んでください"; if (cur.kind !== "video") return "写真は文字起こしできません。①で動画を選んでください"; if (!cur.ranges.length) return "先に②で、使う場面を1つ以上追加してください"; return ""; } },
   { id: "exportBtn", reason: () => { if (!els.exportBtn.disabled) return ""; if (!state.items.length) return "先に①で動画・写真を選んでください"; return "先に②で、使う場面を1つ以上追加してください"; } },
 ]);
+/* 保存した動画の場所の案内（端末に合わせて） */
+(function () {
+  const w = document.getElementById("whereBox"); if (!w) return;
+  w.innerHTML = isIOSDevice()
+    ? "<b>📍 保存した動画の場所（iPhone）</b><br>「ファイル」アプリの<b>「ダウンロード」</b>に入ります。<br>写真アプリに入れたい時は、ファイルアプリで動画を開き、共有ボタン →「ビデオを保存」を選んでください。"
+    : "<b>📍 保存した動画の場所</b><br>「Files」や「フォト」アプリの<b>「ダウンロード」</b>フォルダに入ります。";
+})();
 </script>
 </body>
 </html>
