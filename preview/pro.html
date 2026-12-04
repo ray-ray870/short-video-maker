@@ -267,6 +267,25 @@
   .st-here{ display:block; margin:12px 0 -6px; font-size:15px; font-weight:700; color:#5b2a86; }
   .st-here span{ background:#fff3b0; padding:2px 10px; border-radius:999px; }
   button.st-here-btn{ outline:3px solid #f2c200; outline-offset:2px; }
+  /* 待ち時間の表示 */
+  .wait-panel{ display:none; margin:12px 0 6px; padding:12px 14px; border-radius:14px; background:#fff; border:2px solid #d9c6ef; box-shadow:0 2px 8px rgba(91,42,134,.08); }
+  .wait-panel .wp-head{ display:flex; justify-content:space-between; align-items:center; font-weight:800; color:#5b2a86; font-size:16px; }
+  .wait-panel .wp-time{ font-size:14px; font-weight:700; color:#6b5a80; }
+  .wait-panel ol{ list-style:none; margin:8px 0 6px; padding:0; }
+  .wait-panel li{ font-size:14px; line-height:1.9; color:#9a8fab; }
+  .wait-panel li.done{ color:#1e7a45; }
+  .wait-panel li.now{ color:#3d2a55; font-weight:800; }
+  .wait-panel .wp-eta{ font-size:15px; font-weight:800; color:#3d2a55; margin:4px 0 2px; }
+  .wait-panel .wp-alive{ display:flex; align-items:center; gap:8px; font-size:14px; color:#5b2a86; margin-top:6px; }
+  .wait-panel .wp-alive.slow{ color:#a05a00; font-weight:700; }
+  .wait-panel .wp-dot{ width:12px; height:12px; border-radius:50%; background:#9b59c9; flex:none; animation:wpPulse 1.4s ease-in-out infinite; }
+  .wait-panel .wp-alive.slow .wp-dot{ background:#e0a000; }
+  .wait-panel.err{ border-color:#f0b4b4; background:#fff6f6; }
+  .wait-panel.err .wp-head{ color:#b42318; }
+  .wait-panel li.bad{ color:#b42318; font-weight:800; }
+  .wait-panel .wp-next{ display:none; font-size:14px; line-height:1.7; color:#3d2a55; margin-top:6px; }
+  .wait-panel.err .wp-next{ display:block; }
+  .wait-panel.err .wp-eta, .wait-panel.err .wp-alive{ display:none; }
 </style>
 </head>
 <body>
@@ -5957,6 +5976,96 @@ setupSteps([
   { sel: ".s5", fold: false, done: () => !!state.resultUrl,
     sum: () => "完成しました。直したい時は、もう一度作れます" },
 ]);
+/* ---------- 待ち時間の表示（段階・経過時間・残りの目安・動いている印） ---------- */
+function setupWaitPanel(o) {
+  const panel = document.createElement("div");
+  panel.className = "wait-panel"; panel.setAttribute("role", "status");
+  panel.innerHTML = '<div class="wp-head"><span>⏳ ' + o.title + '</span><span class="wp-time">経過 0:00</span></div>' +
+    '<ol></ol><div class="wp-eta"></div><div class="wp-alive"><span class="wp-dot"></span><span class="wp-msg"></span></div><div class="wp-next"></div>';
+  o.progress.insertAdjacentElement("beforebegin", panel);
+  const nextEl = panel.querySelector(".wp-next"), headEl = panel.querySelector(".wp-head span");
+  const ol = panel.querySelector("ol"), timeEl = panel.querySelector(".wp-time"), etaEl = panel.querySelector(".wp-eta"), alive = panel.querySelector(".wp-alive"), msgEl = panel.querySelector(".wp-msg");
+  o.stages.forEach((st) => { const li = document.createElement("li"); li.textContent = st.name; ol.appendChild(li); st.li = li; });
+  let errSince = 0;
+  let on = false, t0 = 0, stage = 0, stageT0 = 0, stageP0 = 0, lastSig = "", lastChange = 0;
+  const mmss = (sec) => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
+  function tick() {
+    const active = !!o.isActive();
+    const now = Date.now();
+    if (active && !on) { on = true; t0 = now; stage = 0; stageT0 = now; stageP0 = 0; lastChange = now; lastSig = ""; panel.classList.remove("err"); headEl.textContent = "⏳ " + o.title; panel.style.display = "block"; }
+    if (!active && on) {
+      on = false;
+      // 止まった・エラーの時は、表示を消さずに「どこで止まったか」と次にやることを出す
+      const txt = o.status.textContent || "";
+      const failed = /warn/.test(o.status.className) || /エラー|止まって|できませんでした|始められません/.test(txt);
+      if (failed) {
+        panel.classList.add("err");
+        headEl.textContent = "❌ 止まりました";
+        o.stages.forEach((st, i) => {
+          st.li.className = i < stage ? "done" : (i === stage ? "bad" : "");
+          st.li.textContent = (i < stage ? "✓ " : (i === stage ? "❌ " : "　 ")) + st.name;
+        });
+        nextEl.textContent = "もう一度「" + o.retry + "」を押してください。終わった所は、続きから進めます。" + (isIOSDevice() ? "（iPhoneは、ボタンをタップした直後でないと動画を再生できないことがあります）" : "") + "下の文字に、止まった理由が出ています。";
+        errSince = now;
+      } else panel.style.display = "none";
+    }
+    // 止まった表示は、ほかの表示に変わったら（やり直し・別の操作）消す
+    if (!on && panel.classList.contains("err")) {
+      const txt = o.status.textContent || "";
+      if (!(/warn/.test(o.status.className) || /エラー|止まって|できませんでした|始められません/.test(txt))) { panel.classList.remove("err"); panel.style.display = "none"; }
+    }
+    if (!on) return;
+    const txt = o.status.textContent || "";
+    const p = Math.max(0, Math.min(100, Number(o.progress.value) || 0));
+    // 段階は前に戻さない
+    for (let i = o.stages.length - 1; i > stage; i--) { if (o.stages[i].re.test(txt)) { stage = i; stageT0 = now; stageP0 = p; break; } }
+    o.stages.forEach((st, i) => {
+      st.li.className = i < stage ? "done" : (i === stage ? "now" : "");
+      st.li.textContent = (i < stage ? "✓ " : (i === stage ? "👉 " : "　 ")) + st.name + (i === stage && p > 0 && p < 100 ? "　" + Math.round(p) + "%" : "");
+    });
+    timeEl.textContent = "経過 " + mmss((now - t0) / 1000);
+    // 残りの目安：今の段階の進み方から計算する
+    const el = (now - stageT0) / 1000, dp = p - stageP0;
+    if (el >= 10 && dp >= 2 && p < 100) {
+      const rest = el * (100 - p) / dp;
+      etaEl.textContent = rest < 60 ? "この段階は、あと1分もかかりません" : "この段階は、あと約" + Math.ceil(rest / 60) + "分";
+    } else etaEl.textContent = "残り時間を計算しています…";
+    // 30秒以上なにも変わらなければ、声かけを変える
+    const sig = txt + "|" + p;
+    if (sig !== lastSig) { lastSig = sig; lastChange = now; }
+    const slow = now - lastChange > 30000;
+    alive.classList.toggle("slow", slow);
+    if (slow) etaEl.textContent = "進み具合が変わるのを待っています…";
+    msgEl.textContent = slow ? "少し時間がかかっています。画面を閉じずに、そのままお待ちください" : "動いています。そのままお待ちください";
+  }
+  setInterval(tick, 1000);
+}
+setupWaitPanel({
+  title: "文字起こし中", retry: "🎙 文字起こしする", progress: els.asrProgress, status: els.asrStatus,
+  isActive: () => els.asrProgress.style.display === "block",
+  stages: [
+    { name: "音声の準備", re: /^$/ },
+    { name: "文字起こしモデルのダウンロード（初回だけ）", re: /モデルをダウンロード|モデルを読み込/ },
+    { name: "文字起こし", re: /文字起こし中|GPUでの文字起こし|軽いモデルで文字起こし/ },
+  ],
+});
+setupWaitPanel({
+  title: "AIナレーションを作成中", retry: "🗣 AIナレーション音声を作る", progress: els.narrProgress, status: els.narrStatus,
+  isActive: () => els.narrProgress.style.display === "block",
+  stages: [
+    { name: "読み上げの準備（初回はダウンロード）", re: /^$/ },
+    { name: "声を作る", re: /^BOX/ },
+  ],
+});
+setupWaitPanel({
+  title: "動画を作成中", retry: "🎥 ショート動画を作る", progress: els.exportProgress, status: els.exportStatus,
+  isActive: () => els.exportProgress.style.display === "block",
+  stages: [
+    { name: "準備", re: /^$/ },
+    { name: "映像と字幕を作る", re: /書き出し中/ },
+    { name: "音を入れて仕上げ", re: /音を仕上げ/ },
+  ],
+});
 </script>
 </body>
 </html>
