@@ -68,7 +68,7 @@
   .a2hs b{ color:var(--deep); }
   .a2hs .x{ position:absolute; top:6px; right:6px; width:28px; height:28px; border:0; border-radius:50%;
     background:#f2edfa; color:var(--deep); font-size:16px; line-height:28px; cursor:pointer; padding:0; }
-  .share-app{ width:100%; margin-top:14px; border:2px solid var(--deep); background:#fff; color:var(--deep); border-radius:999px; padding:13px; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  .share-app{ width:auto; min-width:50%; white-space:nowrap; align-self:center; display:block; margin:14px auto 0; border:1.5px solid #f3a6c3; background:#ffd9e8; color:#8a2c58; border-radius:999px; padding:8px 14px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
   .share-note{ font-size:12px; color:#7a6a8f; margin-top:6px; text-align:center; }
 </style>
 </head>
@@ -101,7 +101,7 @@
     追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
   </div>
 
-  <button type="button" class="share-app" id="shareAppBtn">📤 このアプリを友だちに教える</button>
+  <button type="button" class="share-app" id="shareAppBtn">📤 このアプリをオススメする</button>
   <div class="share-note" id="shareAppNote">LINEなどで、アプリのリンクを送れます</div>
 
   <div class="ver">プレビュー版 v155</div>
