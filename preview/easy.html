@@ -447,17 +447,6 @@
           </div>
         </div>
         <div class="fld">
-          <span class="fld-label">🎨 上の文字の色</span>
-          <div class="color-picker" id="topColorPicker">
-            <button type="button" class="color-swatch sel" data-color="white" style="background:#ffffff" aria-label="白"></button>
-            <button type="button" class="color-swatch" data-color="black" style="background:#1a1a1a" aria-label="黒"></button>
-            <button type="button" class="color-swatch" data-color="blue" style="background:#33b5ff" aria-label="青"></button>
-            <button type="button" class="color-swatch" data-color="yellow" style="background:#ffe600" aria-label="黄色"></button>
-            <button type="button" class="color-swatch" data-color="red" style="background:#ff5252" aria-label="赤"></button>
-          </div>
-          <p class="hint">色付けした言葉は、そちらの色が優先されます。黒を選んだときは白い縁取りになります。</p>
-        </div>
-        <div class="fld">
           <span class="fld-label">画像・動画を挿入（任意）</span>
           <label class="file-btn" for="insertInput">📁 画像・動画を選ぶ</label>
           <input type="file" id="insertInput" accept="image/*,video/*" multiple>
@@ -4193,7 +4182,7 @@ async function restoreSave(d) {
   state.bgMode = d.bgMode || "blur";
   els.bgSelect.value = state.bgMode;
   state.topText = d.topText || "";
-  state.topColor = d.topColor || "white";
+  state.topColor = "white"; // 上の文字の色の選択はなくした（色付けで変える）
   reflectTopColor();
   els.topText.value = state.topText;
   state.topMarks = d.topMarks || {};
