@@ -201,6 +201,7 @@
   .card.s2{ background:#fdeef4; border-color:#f6c9da; }
   .card.s3{ background:#fff7db; border-color:#f0df9a; }
   .card.s4{ background:#e9f9ee; border-color:#b5e3c3; }
+  .card.s5{ background:#e8f2fc; border-color:#b3d4f2; }
   .card.s1 h2 .step{ background:linear-gradient(135deg,#7a3fa3,#9b59c9); }
   .card.s2 h2 .step{ background:linear-gradient(135deg,#d6336c,#e85d8a); box-shadow:0 1px 4px rgba(214,51,108,.35); }
   .card.s3 h2 .step{ background:linear-gradient(135deg,#d9a400,#e6bc1a); box-shadow:0 1px 4px rgba(217,164,0,.35); }
@@ -213,17 +214,23 @@
   body.svm-exporting #pvEditRow, body.svm-exporting #playAllBtn,
   body.svm-exporting .seg-play, body.svm-exporting #srcVideo, body.svm-exporting #pvCanvas{ pointer-events:none !important; opacity:.45; }
 
+
   /* 手順の「今ここ／終わった／まだ」 */
   .card.st-now{ outline:3px solid #7a3fa3; outline-offset:-3px; }
-  .card.s2.st-now{ outline-color:#d6336c; } .card.s3.st-now{ outline-color:#d9a400; } .card.s4.st-now{ outline-color:#1e9e57; }
+  .card.s2.st-now{ outline-color:#d6336c; } .card.s3.st-now{ outline-color:#d9a400; } .card.s4.st-now{ outline-color:#1e9e57; } .card.s5.st-now{ outline-color:#1f7fd1; }
+  .card.s5 h2 .step{ background:linear-gradient(135deg,#1f7fd1,#3d9be9); box-shadow:0 1px 4px rgba(31,127,209,.35); }
   .st-badge{ display:inline-block; margin-left:8px; padding:2px 10px; border-radius:999px; background:#fff3b0; color:#5b2a86; font-size:14px; font-weight:700; vertical-align:middle; }
+  .st-badge.opt{ background:#e6f6ec; color:#1e7a45; }
   .card.st-done h2 .step{ background:linear-gradient(135deg,#1e9e57,#35b96b) !important; }
-  .card.st-done h2{ cursor:pointer; }
+  .card.st-done.st-fold h2{ cursor:pointer; }
   .st-sum{ margin:4px 0 0; font-size:15px; color:#3d2a55; font-weight:600; }
-  .st-sum .st-open{ font-weight:400; color:#7a3fa3; font-size:13px; margin-left:6px; text-decoration:underline; }
+  .st-sum .st-open{ font-weight:400; color:#7a3fa3; font-size:13px; margin-left:6px; text-decoration:underline; cursor:pointer; }
   .card.st-collapsed > *:not(h2):not(.st-sum){ display:none !important; }
   .card.st-later{ opacity:.6; }
   .st-wait{ margin:2px 0 8px; font-size:14px; color:#8a5a00; font-weight:600; }
+  .st-here{ display:block; margin:12px 0 -6px; font-size:15px; font-weight:700; color:#5b2a86; }
+  .st-here span{ background:#fff3b0; padding:2px 10px; border-radius:999px; }
+  button.st-here-btn{ outline:3px solid #f2c200; outline-offset:2px; }
 </style>
 </head>
 <body>
@@ -414,7 +421,7 @@
       </section>
 
       <section class="card s4">
-        <h2><span class="step">4</span>ショート動画を作る</h2>
+        <h2><span class="step">4</span>オプション（BGM・文字・素材）</h2>
         <div class="fld">
           <span class="fld-label">🎵 BGM（動画の最初から最後まで流れます）</span>
           <details class="adv" id="bgmDetails">
@@ -456,6 +463,10 @@
           <div class="chip-row" id="materialBox"><span class="hint">読み込み中…</span></div>
           <p class="hint">アプリに入っている素材からも選べます。タップすると挿入リストに追加されます。</p>
         </div>
+      </section>
+
+      <section class="card s5">
+        <h2><span class="step">5</span>動画を作成する</h2>
         <button id="exportBtn" disabled>🎥 ショート動画を作る</button>
         <progress id="exportProgress" max="100" value="0"></progress>
         <p class="status" id="exportStatus">選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。</p>
@@ -530,7 +541,7 @@ let barStep = 1;
 function barEditMode() { return barStep >= 3; }
 function currentStepFromScroll() {
   let s = 1;
-  [".s1", ".s2", ".s3", ".s4"].forEach((sel, i) => {
+  [".s1", ".s2", ".s3", ".s4", ".s5"].forEach((sel, i) => {
     const el = document.querySelector(sel);
     if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) s = i + 1;
   });
@@ -4464,42 +4475,43 @@ async function offerReport(reason) {
   });
 })();
 /* ---------- 手順の見せ方（今やる手順を目立たせ、終わった手順はたたむ） ---------- */
-(function () {
-  const STEPS = [
-    { sel: ".s1", fold: true,  done: () => !!(state.file || state.url),
-      sum: () => "動画：" + ((state.file && state.file.name) || (els.fileName && els.fileName.textContent.replace(/^選択中：/, "")) || "選択済み") },
-    { sel: ".s2", fold: true,  done: () => state.ranges.length > 0,
-      sum: () => "使う場面：" + state.ranges.length + "か所（合計" + fmtJaDur(totalRangeSec()) + "）" },
-    { sel: ".s3", fold: false, done: () => state.segments.length > 0 && els.asrProgress.style.display !== "block",
-      sum: () => "字幕：" + state.segments.length + "件（下で直せます）" },
-    { sel: ".s4", fold: false, done: () => !!state.resultUrl,
-      sum: () => "完成しました。直したい時は、下からもう一度作れます" },
-  ];
-  const nums = ["①", "②", "③", "④"];
+function setupSteps(STEPS) {
+  const nums = ["①", "②", "③", "④", "⑤"];
   const manualOpen = {};
   let lastSig = "";
   STEPS.forEach((st, i) => {
     const card = document.querySelector(st.sel); if (!card) return;
     st.card = card; st.h2 = card.querySelector("h2"); st.num = card.querySelector("h2 .step");
     st.numText = st.num ? st.num.textContent : String(i + 1);
+    if (st.fold) card.classList.add("st-fold");
     st.sumEl = document.createElement("p"); st.sumEl.className = "st-sum"; st.sumEl.style.display = "none";
     st.h2.insertAdjacentElement("afterend", st.sumEl);
     st.waitEl = document.createElement("p"); st.waitEl.className = "st-wait"; st.waitEl.style.display = "none";
     st.sumEl.insertAdjacentElement("afterend", st.waitEl);
-    st.badge = document.createElement("span"); st.badge.className = "st-badge"; st.badge.textContent = "👉 今ここ"; st.badge.style.display = "none";
+    st.badge = document.createElement("span"); st.badge.className = "st-badge" + (st.optional ? " opt" : "");
+    st.badge.textContent = st.optional ? "お好みで（なくてもOK）" : "👉 今ここ";
+    st.badge.style.display = st.optional ? "" : "none";
     st.h2.appendChild(st.badge);
     const toggle = () => { if (!st.isDone || !st.fold) return; manualOpen[i] = !manualOpen[i]; lastSig = ""; update(); };
     st.h2.addEventListener("click", toggle);
     st.sumEl.addEventListener("click", toggle);
   });
+  // 範囲の「ここから」「ここまで」が決まったら、「範囲○を追加する」ボタンにも「今ここ」を付ける
+  const addBtn = document.getElementById("addRangeBtn");
+  let here = null;
+  if (addBtn) { here = document.createElement("div"); here.className = "st-here"; here.innerHTML = "<span>👉 今ここ：下のボタンで追加してください</span>"; here.style.display = "none"; addBtn.insertAdjacentElement("beforebegin", here); }
   function update() {
-    const done = STEPS.map((st) => { try { return !!st.done(); } catch (e) { return false; } });
+    const done = STEPS.map((st) => { if (st.optional) return true; try { return !!st.done(); } catch (e) { return false; } });
     const cur = done.indexOf(false);
-    const sig = done.join() + "|" + cur + "|" + JSON.stringify(manualOpen) + "|" + STEPS.map((st, i) => (done[i] ? (function () { try { return st.sum(); } catch (e) { return ""; } })() : "")).join("|");
+    const sums = STEPS.map((st, i) => (done[i] && !st.optional ? (function () { try { return st.sum(); } catch (e) { return ""; } })() : ""));
+    const dr = document.getElementById("draftRange");
+    const draftReady = !!(addBtn && !addBtn.disabled && dr && dr.style.display !== "none" && /〜/.test(dr.textContent || ""));
+    const sig = done.join() + "|" + cur + "|" + JSON.stringify(manualOpen) + "|" + sums.join("|") + "|" + draftReady;
     if (sig === lastSig) return;
     lastSig = sig;
+    if (here) { here.style.display = draftReady ? "" : "none"; addBtn.classList.toggle("st-here-btn", draftReady); }
     STEPS.forEach((st, i) => {
-      if (!st.card) return;
+      if (!st.card || st.optional) return;
       const was = st.isDone; st.isDone = done[i];
       if (was !== undefined && was !== st.isDone) manualOpen[i] = false; // 状態が変わったら、たたみ方は元に戻す
       const isNow = i === cur, later = cur >= 0 && i > cur;
@@ -4511,9 +4523,8 @@ async function offerReport(reason) {
       st.badge.style.display = isNow ? "" : "none";
       if (st.num) st.num.textContent = st.isDone ? "✓" : st.numText;
       if (st.isDone) {
-        let t = ""; try { t = st.sum(); } catch (e) {}
         st.sumEl.innerHTML = "";
-        st.sumEl.appendChild(document.createTextNode("✓ " + t));
+        st.sumEl.appendChild(document.createTextNode("✓ " + sums[i]));
         if (st.fold) { const o = document.createElement("span"); o.className = "st-open"; o.textContent = collapsed ? "開いて直す" : "たたむ"; st.sumEl.appendChild(o); }
         st.sumEl.style.display = "";
       } else st.sumEl.style.display = "none";
@@ -4523,7 +4534,18 @@ async function offerReport(reason) {
   }
   setInterval(update, 600);
   update();
-})();
+}
+setupSteps([
+  { sel: ".s1", fold: true, done: () => !!(state.file || state.url),
+    sum: () => "動画：" + ((state.file && state.file.name) || (els.fileName && els.fileName.textContent.replace(/^選択中：/, "")) || "選択済み") },
+  { sel: ".s2", fold: false, done: () => state.ranges.length > 0,
+    sum: () => "使う場面：" + state.ranges.length + "か所（合計" + fmtJaDur(totalRangeSec()) + "）。続けて追加することもできます" },
+  { sel: ".s3", fold: false, done: () => state.segments.length > 0 && els.asrProgress.style.display !== "block",
+    sum: () => "字幕：" + state.segments.length + "件（下で直せます）" },
+  { sel: ".s4", optional: true },
+  { sel: ".s5", fold: false, done: () => !!state.resultUrl,
+    sum: () => "完成しました。直したい時は、もう一度作れます" },
+]);
 </script>
 </body>
 </html>
