@@ -252,6 +252,10 @@
   .wait-panel.err .wp-next{ display:block; }
   .wait-panel.err .wp-eta, .wait-panel.err .wp-alive{ display:none; }
   @keyframes wpPulse{ 0%,100%{ opacity:.25; transform:scale(.8); } 50%{ opacity:1; transform:scale(1.15); } }
+
+  /* 押せないボタンの理由 */
+  .why{ display:flex; gap:6px; align-items:flex-start; margin:6px 2px 0; font-size:14px; font-weight:700; color:#8a5a00; line-height:1.5; }
+  .why b{ font-size:15px; flex:none; }
 </style>
 </head>
 <body>
@@ -419,7 +423,7 @@
         </div>
         <p class="hint" style="margin-top:2px">「ここから」「ここまで」を押すと自動で入ります。分と秒で直接入れることもできます。</p>
         <button id="addRangeBtn" style="margin-top:14px;" disabled>＋ この範囲を追加する</button>
-        <p class="status" id="rangeStatus">動画を選ぶと範囲を指定できます。</p>
+        <p class="status" id="rangeStatus"></p>
         <p class="total-box" id="rangeTotal" style="display:none"></p>
         <div class="seg-list" id="rangeList"></div>
       </section>
@@ -436,7 +440,7 @@
         <button id="transcribeBtn" disabled>🎙 文字起こしする</button>
         <button type="button" class="secondary" id="asrRestartBtn" style="display:none;margin-top:8px">最初から文字起こしし直す</button>
         <progress id="asrProgress" max="100" value="0"></progress>
-        <p class="status" id="asrStatus">範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。</p>
+        <p class="status" id="asrStatus">初回は音声認識モデルのダウンロードで数分かかることがあります。</p>
         <p class="hint">文字起こしの結果は、そのままここでタップして直せます（誤字の修正用）。直した内容が書き出しに反映されます。</p>
         <div class="seg-list" id="segList"></div>
       </section>
@@ -4069,7 +4073,7 @@ async function resetWorkAndResult(o) {
 async function doDeleteSavedVideo() {
   await resetWorkAndResult({ delResult: true, delMain: true, delSave: true });
   setStatus(els.rangeStatus, "動画を消しました。新しい動画を選んでください。", "ok");
-  setStatus(els.asrStatus, "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。");
+  setStatus(els.asrStatus, "初回は音声認識モデルのダウンロードで数分かかることがあります。");
   setStatus(els.exportStatus, "選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。");
 }
 /* ---------- 保存した完成動画だけを消す（トップのボタンと「完成！」のボタン共通） ---------- */
@@ -4649,6 +4653,30 @@ setupWaitPanel({
     { name: "音を入れて仕上げ", re: /音を仕上げ/ },
   ],
 });
+/* ---------- 押せないボタンの下に、押せない理由を出す ---------- */
+function setupWhy(rules) {
+  rules.forEach((r) => {
+    r.btn = document.getElementById(r.id); if (!r.btn) return;
+    r.el = document.createElement("div"); r.el.className = "why"; r.el.style.display = "none";
+    r.el.innerHTML = "<b>🔒</b><span></span>";
+    r.btn.insertAdjacentElement("afterend", r.el);
+  });
+  const tick = () => rules.forEach((r) => {
+    if (!r.el) return;
+    let msg = ""; try { msg = r.reason() || ""; } catch (e) {}
+    if (r.el.dataset.msg !== msg) { r.el.dataset.msg = msg; r.el.querySelector("span").textContent = msg; r.el.style.display = msg ? "" : "none"; }
+  });
+  setInterval(tick, 600); tick();
+}
+function draftIsReady() {
+  const dr = document.getElementById("draftRange");
+  return !!(dr && dr.style.display !== "none" && /〜/.test(dr.textContent || ""));
+}
+setupWhy([
+  { id: "addRangeBtn", reason: () => !(state.file || state.url) ? "先に①で動画を選んでください" : (draftIsReady() ? "" : "「ここから」と「ここまで」を押すと、追加できます") },
+  { id: "transcribeBtn", reason: () => !els.transcribeBtn.disabled ? "" : (!state.file ? "先に①で動画を選んでください" : (!state.ranges.length ? "先に②で、使う場面を1つ以上追加してください" : "")) },
+  { id: "exportBtn", reason: () => !els.exportBtn.disabled ? "" : (!state.file ? "先に①で動画を選んでください" : (!state.ranges.length ? "先に②で、使う場面を1つ以上追加してください" : "")) },
+]);
 </script>
 </body>
 </html>

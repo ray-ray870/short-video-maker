@@ -286,6 +286,10 @@
   .wait-panel .wp-next{ display:none; font-size:14px; line-height:1.7; color:#3d2a55; margin-top:6px; }
   .wait-panel.err .wp-next{ display:block; }
   .wait-panel.err .wp-eta, .wait-panel.err .wp-alive{ display:none; }
+
+  /* 押せないボタンの理由 */
+  .why{ display:flex; gap:6px; align-items:flex-start; margin:6px 2px 0; font-size:14px; font-weight:700; color:#8a5a00; line-height:1.5; }
+  .why b{ font-size:15px; flex:none; }
 </style>
 </head>
 <body>
@@ -436,7 +440,7 @@
           </div>
         </div>
         <button id="addRangeBtn" style="margin-top:14px;" disabled>＋ この範囲を追加する</button>
-        <p class="status" id="rangeStatus">動画を選ぶと範囲を指定できます。</p>
+        <p class="status" id="rangeStatus"></p>
         <p class="total-box" id="rangeTotal" style="display:none"></p>
         <div class="seg-list" id="rangeList"></div>
       </section>
@@ -458,7 +462,7 @@
         <button id="transcribeBtn" disabled>🎙 文字起こしする</button>
         <button type="button" class="secondary" id="asrRestartBtn" style="display:none;margin-top:8px">最初から文字起こしし直す</button>
         <progress id="asrProgress" max="100" value="0"></progress>
-        <p class="status" id="asrStatus">範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。</p>
+        <p class="status" id="asrStatus">初回は音声認識モデルのダウンロードで数分かかることがあります。</p>
         <p class="hint">文字起こしの結果は、そのままここでタップして直せます（誤字の修正用）。直した内容が書き出しに反映されます。</p>
         <div class="seg-list" id="segList"></div>
         </div>
@@ -1561,7 +1565,7 @@ async function doDeleteSavedVideo() {
   try { localStorage.removeItem(MANUAL_KEY); } catch (e) {}
   els.restoreBar.style.display = "none";
   setStatus(els.rangeStatus, "動画を消しました。新しい動画を選んでください。", "ok");
-  setStatus(els.asrStatus, "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。");
+  setStatus(els.asrStatus, "初回は音声認識モデルのダウンロードで数分かかることがあります。");
 }
 els.delYesBtn.addEventListener("click", async () => { els.delConfirm.style.display = "none"; await doDeleteSavedVideo(); });
 els.delNoBtn.addEventListener("click", () => { els.delConfirm.style.display = "none"; });
@@ -6066,6 +6070,30 @@ setupWaitPanel({
     { name: "音を入れて仕上げ", re: /音を仕上げ/ },
   ],
 });
+/* ---------- 押せないボタンの下に、押せない理由を出す ---------- */
+function setupWhy(rules) {
+  rules.forEach((r) => {
+    r.btn = document.getElementById(r.id); if (!r.btn) return;
+    r.el = document.createElement("div"); r.el.className = "why"; r.el.style.display = "none";
+    r.el.innerHTML = "<b>🔒</b><span></span>";
+    r.btn.insertAdjacentElement("afterend", r.el);
+  });
+  const tick = () => rules.forEach((r) => {
+    if (!r.el) return;
+    let msg = ""; try { msg = r.reason() || ""; } catch (e) {}
+    if (r.el.dataset.msg !== msg) { r.el.dataset.msg = msg; r.el.querySelector("span").textContent = msg; r.el.style.display = msg ? "" : "none"; }
+  });
+  setInterval(tick, 600); tick();
+}
+function draftIsReady() {
+  const dr = document.getElementById("draftRange");
+  return !!(dr && dr.style.display !== "none" && /〜/.test(dr.textContent || ""));
+}
+setupWhy([
+  { id: "addRangeBtn", reason: () => { const cur = state.currentItem; if (!cur) return "先に①で動画を選んでください"; if (cur.kind !== "video") return "写真は範囲を決めずに、そのまま使います（秒数は①で変えられます）"; return draftIsReady() ? "" : "「ここから」と「ここまで」を押すと、追加できます"; } },
+  { id: "transcribeBtn", reason: () => { if (!els.transcribeBtn.disabled) return ""; const cur = state.currentItem; if (!cur) return "先に①で動画を選んでください"; if (cur.kind !== "video") return "写真は文字起こしできません。①で動画を選んでください"; if (!cur.ranges.length) return "先に②で、使う場面を1つ以上追加してください"; return ""; } },
+  { id: "exportBtn", reason: () => { if (!els.exportBtn.disabled) return ""; if (!state.items.length) return "先に①で動画・写真を選んでください"; return "先に②で、使う場面を1つ以上追加してください"; } },
+]);
 </script>
 </body>
 </html>
