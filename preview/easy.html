@@ -4308,8 +4308,9 @@ els.startFreshBtn.addEventListener("click", async () => {
 })();
 
 /* ---------- アプリとして使う（PWA） ---------- */
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  /* イージー試し版ではService Workerを登録しない */
+/* ---------- オフライン用の仕組み（本番だけ。試し版では登録しない） ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:" && !/\/preview\//.test(location.pathname)) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 let deferredInstallPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -4386,7 +4387,7 @@ async function buildDiagText() {
   const L = [];
   const ver = (document.querySelector(".version, #versionLabel") || {}).textContent || "";
   L.push("【みっちーClip工房 エラー情報】");
-  L.push("画面: " + (/pro\.html/.test(location.pathname) ? "こだわり編集" : "かんたん編集") + " / " + (ver || (document.body.innerText.match(/プレビュー版 v\d+/) || [""])[0]));
+  L.push("画面: " + (/pro\.html/.test(location.pathname) ? "こだわり編集" : "かんたん編集") + " / " + (ver || (document.body.innerText.match(/(プレビュー版 )?v\d+/) || [""])[0]) + (/\/preview\//.test(location.pathname) ? "（試し版）" : "（本番）"));
   L.push("日時: " + new Date().toLocaleString("ja-JP"));
   L.push("端末: " + navigator.userAgent);
   L.push("画面の大きさ: " + screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1));

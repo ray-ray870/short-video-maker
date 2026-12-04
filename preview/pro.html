@@ -5793,7 +5793,7 @@ async function buildDiagText() {
   const L = [];
   const ver = (document.querySelector(".version, #versionLabel") || {}).textContent || "";
   L.push("【みっちーClip工房 エラー情報】");
-  L.push("画面: " + (/pro\.html/.test(location.pathname) ? "こだわり編集" : "かんたん編集") + " / " + (ver || (document.body.innerText.match(/プレビュー版 v\d+/) || [""])[0]));
+  L.push("画面: " + (/pro\.html/.test(location.pathname) ? "こだわり編集" : "かんたん編集") + " / " + (ver || (document.body.innerText.match(/(プレビュー版 )?v\d+/) || [""])[0]) + (/\/preview\//.test(location.pathname) ? "（試し版）" : "（本番）"));
   L.push("日時: " + new Date().toLocaleString("ja-JP"));
   L.push("端末: " + navigator.userAgent);
   L.push("画面の大きさ: " + screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1));
@@ -6109,6 +6109,10 @@ setupWhy([
     ? "<b>📍 保存した動画の場所（iPhone）</b><br>「ファイル」アプリの<b>「ダウンロード」</b>に入ります。<br>写真アプリに入れたい時は、ファイルアプリで動画を開き、共有ボタン →「ビデオを保存」を選んでください。"
     : "<b>📍 保存した動画の場所</b><br>「Files」や「フォト」アプリの<b>「ダウンロード」</b>フォルダに入ります。";
 })();
+/* ---------- オフライン用の仕組み（本番だけ。試し版では登録しない） ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:" && !/\/preview\//.test(location.pathname)) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>

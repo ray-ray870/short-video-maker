@@ -265,5 +265,11 @@
   });
 })();
 </script>
+<script>
+/* ---------- オフライン用の仕組み（本番だけ。試し版では登録しない） ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:" && !/\/preview\//.test(location.pathname)) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+</script>
 </body>
 </html>
