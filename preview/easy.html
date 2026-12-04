@@ -2320,7 +2320,16 @@ function highlightFlags(text, marks) {
   return flags;
 }
 const SKIP_TOKENS = new Set(["は", "が", "を", "に", "へ", "と", "の", "で", "や", "も", "から", "まで", "より", "だけ", "しか", "ほど", "こそ", "さえ", "って", "ね", "よ", "わ", "か", "なぁ", "でも", "だ", "です", "ます", "だよ", "ですよ", "だね", "ですね", "でした", "ました", "でしょう", "ましょう", "ましょ", "である", "だった", "だな", "う", "ん", "んです"]);
+/* 1つの単語として扱う言葉（途中で分けない） */
+const KEEP_WORDS = ["再生の道"];
 function splitChunks(text) {
+  // 登録した言葉は、そこだけ先に切り出して1つの単語にする
+  const kw = KEEP_WORDS.find((w) => String(text).indexOf(w) >= 0);
+  if (kw) {
+    const i = String(text).indexOf(kw);
+    return splitChunks(text.slice(0, i)).concat([kw], splitChunks(text.slice(i + kw.length)));
+  }
+  if (!String(text).trim()) return [];
   // タップできるのは単語だけ（助詞・記号は出さない）。数字は単位までまとめて一区切りにする
   if (typeof Intl !== "undefined" && Intl.Segmenter) {
     try {
@@ -2349,7 +2358,7 @@ function splitChunks(text) {
         lastIsWord = true;
       }
       flushNum();
-      if (parts.length) return parts;
+      return parts; // 助詞や記号だけなら、タップする単語はなし
     } catch (e) {}
   }
   return splitAfterChars(text, "、。").map((c) => c.trim()).filter((c) => c.length > 0);
