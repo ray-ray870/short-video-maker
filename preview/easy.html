@@ -245,6 +245,12 @@
   .wait-panel .wp-alive.slow{ color:#a05a00; font-weight:700; }
   .wait-panel .wp-dot{ width:12px; height:12px; border-radius:50%; background:#9b59c9; flex:none; animation:wpPulse 1.4s ease-in-out infinite; }
   .wait-panel .wp-alive.slow .wp-dot{ background:#e0a000; }
+  .wait-panel.err{ border-color:#f0b4b4; background:#fff6f6; }
+  .wait-panel.err .wp-head{ color:#b42318; }
+  .wait-panel li.bad{ color:#b42318; font-weight:800; }
+  .wait-panel .wp-next{ display:none; font-size:14px; line-height:1.7; color:#3d2a55; margin-top:6px; }
+  .wait-panel.err .wp-next{ display:block; }
+  .wait-panel.err .wp-eta, .wait-panel.err .wp-alive{ display:none; }
   @keyframes wpPulse{ 0%,100%{ opacity:.25; transform:scale(.8); } 50%{ opacity:1; transform:scale(1.15); } }
 </style>
 </head>
@@ -4566,17 +4572,39 @@ function setupWaitPanel(o) {
   const panel = document.createElement("div");
   panel.className = "wait-panel"; panel.setAttribute("role", "status");
   panel.innerHTML = '<div class="wp-head"><span>⏳ ' + o.title + '</span><span class="wp-time">経過 0:00</span></div>' +
-    '<ol></ol><div class="wp-eta"></div><div class="wp-alive"><span class="wp-dot"></span><span class="wp-msg"></span></div>';
+    '<ol></ol><div class="wp-eta"></div><div class="wp-alive"><span class="wp-dot"></span><span class="wp-msg"></span></div><div class="wp-next"></div>';
   o.progress.insertAdjacentElement("beforebegin", panel);
+  const nextEl = panel.querySelector(".wp-next"), headEl = panel.querySelector(".wp-head span");
   const ol = panel.querySelector("ol"), timeEl = panel.querySelector(".wp-time"), etaEl = panel.querySelector(".wp-eta"), alive = panel.querySelector(".wp-alive"), msgEl = panel.querySelector(".wp-msg");
   o.stages.forEach((st) => { const li = document.createElement("li"); li.textContent = st.name; ol.appendChild(li); st.li = li; });
+  let errSince = 0;
   let on = false, t0 = 0, stage = 0, stageT0 = 0, stageP0 = 0, lastSig = "", lastChange = 0;
   const mmss = (sec) => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
   function tick() {
     const active = !!o.isActive();
     const now = Date.now();
-    if (active && !on) { on = true; t0 = now; stage = 0; stageT0 = now; stageP0 = 0; lastChange = now; lastSig = ""; panel.style.display = "block"; }
-    if (!active && on) { on = false; panel.style.display = "none"; }
+    if (active && !on) { on = true; t0 = now; stage = 0; stageT0 = now; stageP0 = 0; lastChange = now; lastSig = ""; panel.classList.remove("err"); headEl.textContent = "⏳ " + o.title; panel.style.display = "block"; }
+    if (!active && on) {
+      on = false;
+      // 止まった・エラーの時は、表示を消さずに「どこで止まったか」と次にやることを出す
+      const txt = o.status.textContent || "";
+      const failed = /warn/.test(o.status.className) || /エラー|止まって|できませんでした|始められません/.test(txt);
+      if (failed) {
+        panel.classList.add("err");
+        headEl.textContent = "❌ 止まりました";
+        o.stages.forEach((st, i) => {
+          st.li.className = i < stage ? "done" : (i === stage ? "bad" : "");
+          st.li.textContent = (i < stage ? "✓ " : (i === stage ? "❌ " : "　 ")) + st.name;
+        });
+        nextEl.textContent = "もう一度「" + o.retry + "」を押してください。終わった所は、続きから進めます。" + (isIOSDevice() ? "（iPhoneは、ボタンをタップした直後でないと動画を再生できないことがあります）" : "") + "下の文字に、止まった理由が出ています。";
+        errSince = now;
+      } else panel.style.display = "none";
+    }
+    // 止まった表示は、ほかの表示に変わったら（やり直し・別の操作）消す
+    if (!on && panel.classList.contains("err")) {
+      const txt = o.status.textContent || "";
+      if (!(/warn/.test(o.status.className) || /エラー|止まって|できませんでした|始められません/.test(txt))) { panel.classList.remove("err"); panel.style.display = "none"; }
+    }
     if (!on) return;
     const txt = o.status.textContent || "";
     const p = Math.max(0, Math.min(100, Number(o.progress.value) || 0));
@@ -4604,7 +4632,7 @@ function setupWaitPanel(o) {
   setInterval(tick, 1000);
 }
 setupWaitPanel({
-  title: "文字起こし中", progress: els.asrProgress, status: els.asrStatus,
+  title: "文字起こし中", retry: "🎙 文字起こしする", progress: els.asrProgress, status: els.asrStatus,
   isActive: () => els.asrProgress.style.display === "block",
   stages: [
     { name: "音声の準備", re: /^$/ },
@@ -4613,7 +4641,7 @@ setupWaitPanel({
   ],
 });
 setupWaitPanel({
-  title: "動画を作成中", progress: els.exportProgress, status: els.exportStatus,
+  title: "動画を作成中", retry: "🎥 ショート動画を作る", progress: els.exportProgress, status: els.exportStatus,
   isActive: () => els.exportProgress.style.display === "block",
   stages: [
     { name: "準備", re: /^$/ },
