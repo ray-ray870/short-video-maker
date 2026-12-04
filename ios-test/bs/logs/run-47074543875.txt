@@ -1,0 +1,347 @@
+﻿2026-12-03T09:17:27.9807141Z Current runner version: '2.338.2'
+2026-12-03T09:17:27.9824995Z ##[group]Runner Image Provisioner
+2026-12-03T09:17:27.9825706Z Hosted Compute Agent
+2026-12-03T09:17:27.9826224Z Version: 20261111.635
+2026-12-03T09:17:27.9826696Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T09:17:27.9827215Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T09:17:27.9827779Z Worker ID: {f9c2ef04-0669-4a44-b29a-ce7f7c62dcee}
+2026-12-03T09:17:27.9828310Z Region: us-west-2
+2026-12-03T09:17:27.9828751Z Cloud: AWS
+2026-12-03T09:17:27.9829140Z ##[endgroup]
+2026-12-03T09:17:27.9830390Z ##[group]Operating System
+2026-12-03T09:17:27.9830942Z Ubuntu
+2026-12-03T09:17:27.9831343Z 26.04.1
+2026-12-03T09:17:27.9831729Z LTS
+2026-12-03T09:17:27.9832103Z ##[endgroup]
+2026-12-03T09:17:27.9832535Z ##[group]Runner Image
+2026-12-03T09:17:27.9832981Z Image: ubuntu-26.04
+2026-12-03T09:17:27.9833418Z Version: 20261122.9.1
+2026-12-03T09:17:27.9834541Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-03T09:17:27.9835680Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-03T09:17:27.9836384Z ##[endgroup]
+2026-12-03T09:17:27.9837291Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T09:17:27.9839200Z Contents: read
+2026-12-03T09:17:27.9839632Z Metadata: read
+2026-12-03T09:17:27.9840078Z Packages: read
+2026-12-03T09:17:27.9840510Z ##[endgroup]
+2026-12-03T09:17:27.9842212Z Secret source: Actions
+2026-12-03T09:17:27.9842868Z Cache mode: write
+2026-12-03T09:17:27.9843507Z Prepare workflow directory
+2026-12-03T09:17:28.0208383Z Prepare all required actions
+2026-12-03T09:17:28.0260734Z Getting action download info
+2026-12-03T09:17:28.4792649Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T09:17:29.6894994Z Complete job name: test
+2026-12-03T09:17:29.7627407Z ##[group]Run actions/checkout@v4
+2026-12-03T09:17:29.7628617Z with:
+2026-12-03T09:17:29.7629557Z   repository: ray-ray870/short-video-maker
+2026-12-03T09:17:29.7636216Z   token: ***
+2026-12-03T09:17:29.7637081Z   ssh-strict: true
+2026-12-03T09:17:29.7637889Z   ssh-user: git
+2026-12-03T09:17:29.7638842Z   persist-credentials: true
+2026-12-03T09:17:29.7639809Z   clean: true
+2026-12-03T09:17:29.7640703Z   sparse-checkout-cone-mode: true
+2026-12-03T09:17:29.7641687Z   fetch-depth: 1
+2026-12-03T09:17:29.7642484Z   fetch-tags: false
+2026-12-03T09:17:29.7643301Z   show-progress: true
+2026-12-03T09:17:29.7644192Z   lfs: false
+2026-12-03T09:17:29.7645130Z   submodules: false
+2026-12-03T09:17:29.7646013Z   set-safe-directory: true
+2026-12-03T09:17:29.7646940Z   allow-unsafe-pr-checkout: false
+2026-12-03T09:17:29.7648083Z env:
+2026-12-03T09:17:29.7648964Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:17:29.7649972Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:17:29.7651007Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:17:29.7651927Z   BS_BUILD: preview-2
+2026-12-03T09:17:29.7652789Z ##[endgroup]
+2026-12-03T09:17:32.3412495Z Syncing repository: ray-ray870/short-video-maker
+2026-12-03T09:17:32.3414813Z ##[group]Getting Git version info
+2026-12-03T09:17:32.3415312Z Working directory is '/home/runner/work/short-video-maker/short-video-maker'
+2026-12-03T09:17:32.3416113Z [command]/usr/bin/git version
+2026-12-03T09:17:32.3416475Z git version 2.56.1
+2026-12-03T09:17:32.3417791Z ##[endgroup]
+2026-12-03T09:17:32.3421613Z Temporarily overriding HOME='/home/runner/work/_temp/5e2af387-2f54-4d2c-b879-c1500cf264cf' before making global git config changes
+2026-12-03T09:17:32.3422673Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T09:17:32.3423482Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T09:17:32.3882104Z Deleting the contents of '/home/runner/work/short-video-maker/short-video-maker'
+2026-12-03T09:17:32.3886307Z ##[group]Initializing the repository
+2026-12-03T09:17:32.3889947Z [command]/usr/bin/git init /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T09:17:32.4434015Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T09:17:32.4434995Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T09:17:32.4435521Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T09:17:32.4435998Z hint: call:
+2026-12-03T09:17:32.4436263Z hint:
+2026-12-03T09:17:32.4436634Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T09:17:32.4436977Z hint:
+2026-12-03T09:17:32.4437309Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T09:17:32.4437938Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T09:17:32.4438342Z hint:
+2026-12-03T09:17:32.4438621Z hint: 	git branch -m <name>
+2026-12-03T09:17:32.4439009Z hint:
+2026-12-03T09:17:32.4439411Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T09:17:32.4454018Z Initialized empty Git repository in /home/runner/work/short-video-maker/short-video-maker/.git/
+2026-12-03T09:17:32.4462997Z [command]/usr/bin/git remote add origin https://github.com/ray-ray870/short-video-maker
+2026-12-03T09:17:32.4521155Z ##[endgroup]
+2026-12-03T09:17:32.4521729Z ##[group]Disabling automatic garbage collection
+2026-12-03T09:17:32.4524766Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T09:17:32.4546416Z ##[endgroup]
+2026-12-03T09:17:32.4547051Z ##[group]Setting up auth
+2026-12-03T09:17:32.4551721Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T09:17:32.4573027Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T09:17:32.7515584Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T09:17:32.7540396Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T09:17:32.7720439Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T09:17:32.7741437Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T09:17:32.7914591Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T09:17:32.7938702Z ##[endgroup]
+2026-12-03T09:17:32.7939224Z ##[group]Fetching the repository
+2026-12-03T09:17:32.7944846Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4c13ba983761200b87416293547ce87952cd120f:refs/remotes/origin/ios-sim-test
+2026-12-03T09:17:36.1399121Z From https://github.com/ray-ray870/short-video-maker
+2026-12-03T09:17:36.1399830Z  * [new ref]         4c13ba983761200b87416293547ce87952cd120f -> origin/ios-sim-test
+2026-12-03T09:17:36.1402866Z ##[endgroup]
+2026-12-03T09:17:36.1403374Z ##[group]Determining the checkout info
+2026-12-03T09:17:36.1404085Z ##[endgroup]
+2026-12-03T09:17:36.1409435Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T09:17:36.1458851Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T09:17:36.1483428Z ##[group]Checking out the ref
+2026-12-03T09:17:36.1486513Z [command]/usr/bin/git checkout --progress --force -B ios-sim-test refs/remotes/origin/ios-sim-test
+2026-12-03T09:17:36.3757856Z Switched to a new branch 'ios-sim-test'
+2026-12-03T09:17:36.3762753Z branch 'ios-sim-test' set up to track 'origin/ios-sim-test'.
+2026-12-03T09:17:36.3770084Z ##[endgroup]
+2026-12-03T09:17:36.3815777Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T09:17:36.3833830Z 4c13ba983761200b87416293547ce87952cd120f
+2026-12-03T09:17:36.3999043Z ##[group]Run sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip >/dev/null
+2026-12-03T09:17:36.3999930Z [36;1msudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip >/dev/null[0m
+2026-12-03T09:17:36.4000341Z [36;1mpip install -q gTTS selenium[0m
+2026-12-03T09:17:36.6930894Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:17:36.6931293Z env:
+2026-12-03T09:17:36.6931803Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:17:36.6932104Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:17:36.6932421Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:17:36.6932683Z   BS_BUILD: preview-2
+2026-12-03T09:17:36.6932911Z ##[endgroup]
+2026-12-03T09:18:32.6875622Z 
+2026-12-03T09:18:32.6876803Z Running kernel seems to be up-to-date.
+2026-12-03T09:18:32.6877234Z 
+2026-12-03T09:18:32.6877644Z Restarting services...
+2026-12-03T09:18:32.6951973Z 
+2026-12-03T09:18:32.6952486Z Service restarts being deferred:
+2026-12-03T09:18:32.6975561Z  systemctl restart hosted-compute-agent.service
+2026-12-03T09:18:32.6976314Z 
+2026-12-03T09:18:32.6976450Z No containers need to be restarted.
+2026-12-03T09:18:32.6976708Z 
+2026-12-03T09:18:32.6976925Z No user sessions are running outdated binaries.
+2026-12-03T09:18:32.6977240Z 
+2026-12-03T09:18:32.6977446Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-03T09:18:38.2164584Z ##[group]Run bash ios-test/bs/make_video.sh
+2026-12-03T09:18:38.2164945Z [36;1mbash ios-test/bs/make_video.sh[0m
+2026-12-03T09:18:38.2195416Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:18:38.2195776Z env:
+2026-12-03T09:18:38.2196214Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:18:38.2196509Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:18:38.2196778Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:18:38.2197052Z   BS_BUILD: preview-2
+2026-12-03T09:18:38.2197546Z ##[endgroup]
+2026-12-03T09:19:11.6963608Z -rw-r--r-- 1 runner runner 10988874 Dec  3 09:19 plain.mp4
+2026-12-03T09:19:11.6964194Z -rw-r--r-- 1 runner runner 77639720 Dec  3 09:19 real150.mp4
+2026-12-03T09:19:11.6998838Z ##[group]Run nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
+2026-12-03T09:19:11.6999304Z [36;1mnohup python3 ios-test/server.py 8000 > server.log 2>&1 &[0m
+2026-12-03T09:19:11.6999630Z [36;1msleep 2[0m
+2026-12-03T09:19:11.7030471Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:19:11.7030775Z env:
+2026-12-03T09:19:11.7031186Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:19:11.7031480Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:19:11.7031779Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:19:11.7032025Z   BS_BUILD: preview-2
+2026-12-03T09:19:11.7032255Z ##[endgroup]
+2026-12-03T09:19:13.7138304Z ##[group]Run curl -sSL -o bsl.zip https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
+2026-12-03T09:19:13.7138978Z [36;1mcurl -sSL -o bsl.zip https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip[0m
+2026-12-03T09:19:13.7139426Z [36;1munzip -q bsl.zip[0m
+2026-12-03T09:19:13.7139828Z [36;1m./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon start[0m
+2026-12-03T09:19:13.7171400Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:19:13.7171744Z env:
+2026-12-03T09:19:13.7172381Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:19:13.7172675Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:19:13.7172965Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:19:13.7173217Z   BS_BUILD: preview-2
+2026-12-03T09:19:13.7173450Z ##[endgroup]
+2026-12-03T09:19:16.2163408Z {"state":"connected","pid":3529,"message":{"message":"Connected"}}
+2026-12-03T09:19:16.2293934Z ##[group]Run python3 ios-test/bs/run_bs.py lab17 2700 "iPhone 15:17|iPhone 14:17" "asrlab=1"
+2026-12-03T09:19:16.2294631Z [36;1mpython3 ios-test/bs/run_bs.py lab17 2700 "iPhone 15:17|iPhone 14:17" "asrlab=1"[0m
+2026-12-03T09:19:16.2325699Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:19:16.2326044Z env:
+2026-12-03T09:19:16.2326451Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:19:16.2326798Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:19:16.2327064Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:19:16.2327300Z   BS_BUILD: preview-2
+2026-12-03T09:19:16.2327558Z ##[endgroup]
+2026-12-03T09:19:16.3660755Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T09:19:16.3662025Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T09:20:29.6651392Z 使う端末: iPhone 15 iOS 17
+2026-12-03T09:20:29.6652416Z 接続まで 21 秒
+2026-12-03T09:20:29.6653202Z "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+2026-12-03T09:20:29.6653714Z ==== lab17 ====
+2026-12-03T09:20:29.6653971Z {
+2026-12-03T09:20:29.6654235Z   "target": "lab17",
+2026-12-03T09:20:29.6654725Z   "mode": "auto",
+2026-12-03T09:20:29.6655020Z   "appUrl": "/easy/index.html",
+2026-12-03T09:20:29.6655520Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+2026-12-03T09:20:29.6656053Z   "started": "2026-12-03T09:19:37.050Z",
+2026-12-03T09:20:29.6656320Z   "decode": {},
+2026-12-03T09:20:29.6656533Z   "flows": [],
+2026-12-03T09:20:29.6656759Z   "console": [],
+2026-12-03T09:20:29.6657018Z   "errors": [],
+2026-12-03T09:20:29.6657220Z   "lab": [
+2026-12-03T09:20:29.6657514Z     "0.3s 音声 8.0秒",
+2026-12-03T09:20:29.6657963Z     "7.2s 【今の作り（v2・base・軽量版）】失敗 failed to call OrtRun(). error code = 6.",
+2026-12-03T09:20:29.6658466Z     "17.0s 【v2・base・軽量版・SIMDなし】失敗 failed to call OrtRun(). error code = 6.",
+2026-12-03T09:20:29.6658905Z     "27.2s 【v2・base・通常版】失敗 Unsupported model type: whisper",
+2026-12-03T09:20:29.6659351Z     "33.4s 【v2・tiny・軽量版】成功 読み込み2.3秒 文字起こし2.8秒 「こんにちは、みっちークリップコーボーのテストです。今日はいい点気ですね。これから」",
+2026-12-03T09:20:29.6659852Z     "36.8s 【v4・base・q8（CPU）】失敗 no available backend found. ERR: [wasm] RangeError: Out of memory",
+2026-12-03T09:20:29.6660391Z     "45.1s 【v4・base・fp32（CPU）】失敗 no available backend found. ERR: [wasm] RangeError: Out of memory",
+2026-12-03T09:20:29.6660983Z     "50.2s 【v4・base・エンコーダfp32＋デコーダq8（CPU）】失敗 no available backend found. ERR: [wasm] RangeError: Out of memory"
+2026-12-03T09:20:29.6661365Z   ],
+2026-12-03T09:20:29.6661566Z   "done": true,
+2026-12-03T09:20:29.6661823Z   "finished": "2026-12-03T09:20:28.225Z"
+2026-12-03T09:20:29.6662053Z }
+2026-12-03T09:20:29.6662298Z かかった時間 73 秒
+2026-12-03T09:20:29.6952131Z ##[group]Run python3 ios-test/bs/run_bs.py lab18 2700 "iPhone 16:18|iPhone 15:18|iPhone 14:18" "asrlab=1"
+2026-12-03T09:20:29.6952681Z [36;1mpython3 ios-test/bs/run_bs.py lab18 2700 "iPhone 16:18|iPhone 15:18|iPhone 14:18" "asrlab=1"[0m
+2026-12-03T09:20:29.6984105Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:20:29.6984643Z env:
+2026-12-03T09:20:29.6985053Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:20:29.6985363Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:20:29.6985682Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:20:29.6985967Z   BS_BUILD: preview-2
+2026-12-03T09:20:29.6986213Z ##[endgroup]
+2026-12-03T09:20:29.8315360Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T09:20:29.8316749Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T09:22:17.9642714Z 使う端末: iPhone 16 iOS 18
+2026-12-03T09:22:17.9643195Z 接続まで 22 秒
+2026-12-03T09:22:17.9644018Z "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"
+2026-12-03T09:22:17.9644870Z ==== lab18 ====
+2026-12-03T09:22:17.9645774Z {
+2026-12-03T09:22:17.9645991Z   "target": "lab18",
+2026-12-03T09:22:17.9646211Z   "mode": "auto",
+2026-12-03T09:22:17.9646500Z   "appUrl": "/easy/index.html",
+2026-12-03T09:22:17.9646939Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+2026-12-03T09:22:17.9647431Z   "started": "2026-12-03T09:20:52.609Z",
+2026-12-03T09:22:17.9648192Z   "decode": {},
+2026-12-03T09:22:17.9648433Z   "flows": [],
+2026-12-03T09:22:17.9648657Z   "console": [],
+2026-12-03T09:22:17.9648893Z   "errors": [],
+2026-12-03T09:22:17.9649113Z   "lab": [
+2026-12-03T09:22:17.9649380Z     "0.3s 音声 8.0秒",
+2026-12-03T09:22:17.9649903Z     "6.8s 【今の作り（v2・base・軽量版）】成功 読み込み3.3秒 文字起こし3.0秒 「こんにちは、道クリップ工房のテストです。今日はいい天気ですね。これから動画のもら」",
+2026-12-03T09:22:17.9650416Z     "22.4s 【v2・base・軽量版・SIMDなし】成功 読み込み3.0秒 文字起こし11.5秒 「こんにちは、道クリップ工房のテストです。今日はいい天気ですね。これから動画のもら」",
+2026-12-03T09:22:17.9650951Z     "39.1s 【v2・base・通常版】成功 読み込み12.7秒 文字起こし2.8秒 「こんにちは、道クリップ工房のテストです。今日はいい天気ですね。これから動画のも」",
+2026-12-03T09:22:17.9651424Z     "44.0s 【v2・tiny・軽量版】成功 読み込み2.1秒 文字起こし1.6秒 「こんにちは、みっちークリップコーボーのテストです。今日はいい点気ですね。これから」",
+2026-12-03T09:22:17.9651869Z     "54.1s 【v4・base・q8（CPU）】成功 読み込み4.8秒 文字起こし4.1秒 「こんにちは、道クリップ工房のテストです。今日はいい天気ですね。これから動画のもら」",
+2026-12-03T09:22:17.9652343Z     "71.7s 【v4・base・fp32（CPU）】成功 読み込み13.1秒 文字起こし3.4秒 「こんにちは、道クリップ工房のテストです。今日はいい天気ですね。これから動画のも」",
+2026-12-03T09:22:17.9652880Z     "82.7s 【v4・base・エンコーダfp32＋デコーダq8（CPU）】成功 読み込み6.2秒 文字起こし3.6秒 「こんにちは、道クリップ工房のテストです。今日はいい天気ですね。これから動画のも」"
+2026-12-03T09:22:17.9653248Z   ],
+2026-12-03T09:22:17.9653473Z   "done": true,
+2026-12-03T09:22:17.9653697Z   "finished": "2026-12-03T09:22:16.302Z"
+2026-12-03T09:22:17.9653943Z }
+2026-12-03T09:22:17.9654209Z かかった時間 108 秒
+2026-12-03T09:22:17.9927072Z ##[group]Run python3 - <<'PY'
+2026-12-03T09:22:17.9927399Z [36;1mpython3 - <<'PY'[0m
+2026-12-03T09:22:17.9927682Z [36;1mimport os, json, urllib.request, base64[0m
+2026-12-03T09:22:17.9928077Z [36;1mu, k = os.environ["BROWSERSTACK_USERNAME"], os.environ["BROWSERSTACK_ACCESS_KEY"][0m
+2026-12-03T09:22:17.9928511Z [36;1mauth = "Basic " + base64.b64encode(f"{u}:{k}".encode()).decode()[0m
+2026-12-03T09:22:17.9928821Z [36;1mdef get(url):[0m
+2026-12-03T09:22:17.9929121Z [36;1m    req = urllib.request.Request(url, headers={"Authorization": auth})[0m
+2026-12-03T09:22:17.9929554Z [36;1m    return json.load(urllib.request.urlopen(req, timeout=30))[0m
+2026-12-03T09:22:17.9929869Z [36;1mtry:[0m
+2026-12-03T09:22:17.9930188Z [36;1m    plan = get("https://api.browserstack.com/automate/plan.json")[0m
+2026-12-03T09:22:17.9930712Z [36;1m    print("プラン:", {k2: plan.get(k2) for k2 in ("automate_plan", "parallel_sessions_running", "parallel_sessions_max_allowed")})[0m
+2026-12-03T09:22:17.9931260Z [36;1mexcept Exception as e: print("プラン取得失敗", e)[0m
+2026-12-03T09:22:17.9931536Z [36;1mtry:[0m
+2026-12-03T09:22:17.9931862Z [36;1m    builds = get("https://api.browserstack.com/automate/builds.json?limit=5")[0m
+2026-12-03T09:22:17.9932394Z [36;1m    b = next((x["automation_build"] for x in builds if x["automation_build"]["name"] == os.environ["BS_BUILD"]), None)[0m
+2026-12-03T09:22:17.9932816Z [36;1m    if b:[0m
+2026-12-03T09:22:17.9933189Z [36;1m        ss = get(f"https://api.browserstack.com/automate/builds/{b['hashed_id']}/sessions.json")[0m
+2026-12-03T09:22:17.9933560Z [36;1m        for x in ss:[0m
+2026-12-03T09:22:17.9933821Z [36;1m            s0 = x["automation_session"][0m
+2026-12-03T09:22:17.9934604Z [36;1m            print(s0.get("name"), "|", s0.get("device"), s0.get("os_version"), "|", s0.get("status"), "|", s0.get("duration"), "秒 |", s0.get("reason"), "|", s0.get("public_url"))[0m
+2026-12-03T09:22:17.9935118Z [36;1mexcept Exception as e: print("記録取得失敗", e)[0m
+2026-12-03T09:22:17.9935397Z [36;1mPY[0m
+2026-12-03T09:22:17.9967617Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:22:17.9967942Z env:
+2026-12-03T09:22:17.9968462Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:22:17.9968792Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:22:17.9969106Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:22:17.9969386Z   BS_BUILD: preview-2
+2026-12-03T09:22:17.9969667Z ##[endgroup]
+2026-12-03T09:22:18.9327495Z プラン: {'automate_plan': 'Free', 'parallel_sessions_running': 1, 'parallel_sessions_max_allowed': 5}
+2026-12-03T09:22:18.9328731Z lab18 | iPhone 16 18.6 | done | 108 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/7e3e77bdf278682e8a1dc89e0fd8d1212b39cf8c/sessions/ce163d007cfb866c1bff68e0f05cc0b983366b34?auth_token=f31204a37e583c1913071e3ef7fc18534f19a0738bc4ef336ecb767c0d5fb69e
+2026-12-03T09:22:18.9330453Z lab17 | iPhone 15 17.4 | done | 71 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/7e3e77bdf278682e8a1dc89e0fd8d1212b39cf8c/sessions/16bd5b097e2225a5b3a0ffca702928ec1d0c3821?auth_token=b6a9a63a1a856844fceb02745cf60c1cd2837c4ca5a20eba1ff6f42044581d01
+2026-12-03T09:22:18.9449819Z ##[group]Run ./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon stop || true
+2026-12-03T09:22:18.9450461Z [36;1m./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon stop || true[0m
+2026-12-03T09:22:18.9481369Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:22:18.9481780Z env:
+2026-12-03T09:22:18.9482259Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:22:18.9482601Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:22:18.9482860Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:22:18.9483168Z   BS_BUILD: preview-2
+2026-12-03T09:22:18.9483397Z ##[endgroup]
+2026-12-03T09:22:20.2785646Z {"status":"success","message":"BrowserStackLocal stopped successfully"}
+2026-12-03T09:22:20.7915062Z ##[group]Run tail -40 server.log || true
+2026-12-03T09:22:20.7915392Z [36;1mtail -40 server.log || true[0m
+2026-12-03T09:22:20.7945049Z shell: /usr/bin/bash -e {0}
+2026-12-03T09:22:20.7945372Z env:
+2026-12-03T09:22:20.7945713Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T09:22:20.7946021Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T09:22:20.7946329Z   BS_LOCAL_ID: svm-47074543875
+2026-12-03T09:22:20.7946580Z   BS_BUILD: preview-2
+2026-12-03T09:22:20.7946810Z ##[endgroup]
+2026-12-03T09:22:20.8025328Z 127.0.0.1 - - [03/Dec/2026 09:19:37] "GET /ios-test/harness.html?target=lab17&asrlab=1&t=1796289576 HTTP/1.1" 200 -
+2026-12-03T09:22:20.8026246Z 127.0.0.1 - - [03/Dec/2026 09:19:37] "GET /ios-test/asrlab.js?t=1796289577051 HTTP/1.1" 200 -
+2026-12-03T09:22:20.8026785Z 127.0.0.1 - - [03/Dec/2026 09:19:37] code 404, message File not found
+2026-12-03T09:22:20.8027507Z 127.0.0.1 - - [03/Dec/2026 09:19:37] "GET /favicon.ico HTTP/1.1" 404 -
+2026-12-03T09:22:20.8027985Z 127.0.0.1 - - [03/Dec/2026 09:19:37] "GET /ios-test/v/part.mp3 HTTP/1.1" 200 -
+2026-12-03T09:22:20.8028374Z 127.0.0.1 - - [03/Dec/2026 09:19:44] "POST /result?target=lab17 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8028757Z 127.0.0.1 - - [03/Dec/2026 09:19:54] "POST /result?target=lab17 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8029155Z 127.0.0.1 - - [03/Dec/2026 09:20:04] "POST /result?target=lab17 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8029533Z 127.0.0.1 - - [03/Dec/2026 09:20:10] "POST /result?target=lab17 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8030009Z 127.0.0.1 - - [03/Dec/2026 09:20:13] "POST /result?target=lab17 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8030500Z 127.0.0.1 - - [03/Dec/2026 09:20:22] "POST /result?target=lab17 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8030943Z 127.0.0.1 - - [03/Dec/2026 09:20:27] "POST /result?target=lab17 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8031644Z 127.0.0.1 - - [03/Dec/2026 09:20:28] "POST /result?target=lab17&done=1 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8032948Z 127.0.0.1 - - [03/Dec/2026 09:20:52] code 400, message Bad request version ('§\\x89Ê(áÝÿ\\x16lgæÍ\\xad\\x90§²î]\\x8f%(,\\x05Ï¸ü÷qé\\x82]Ã\\x00*ÊÊ\\x13\\x01\\x13\\x02\\x13\\x03À,À+Ì©À0À/Ì¨À')
+2026-12-03T09:22:20.8033931Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03]7Ð\x08ânî«u\x0eîÞftÈPAX§8\x15pAÞ\x9aëMwg.\x09\x9e §\x89Ê(áÝÿ\x16lgæÍ­\x90§²î]\x8f%(,\x05Ï¸ü÷qé\x82]Ã\x00*ÊÊ\x13\x01\x13\x02\x13\x03À,À+Ì©À0À/Ì¨À" 400 -
+2026-12-03T09:22:20.8037744Z 127.0.0.1 - - [03/Dec/2026 09:20:52] code 400, message Bad request version ('\\x00*::\\x13\\x01\\x13\\x02\\x13\\x03À,À+Ì©À0À/Ì¨À')
+2026-12-03T09:22:20.8038940Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03ÉÉ\\\x89ã}næOìÏ*\x9fïjá:3\x85ýÇoÒ%ò\x16CÏâÙ¦1 \x00ê¬ÿ&&ê\x9eß\x1ed©\x02úâ\x7fó\x97ò?d)£`C\x85yC0\x95¢ \x00*::\x13\x01\x13\x02\x13\x03À,À+Ì©À0À/Ì¨À" 400 -
+2026-12-03T09:22:20.8039753Z 127.0.0.1 - - [03/Dec/2026 09:20:52] code 400, message Bad request version ('\\x00***\\x13\\x01\\x13\\x02\\x13\\x03À,À+Ì©À0À/Ì¨À')
+2026-12-03T09:22:20.8040853Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03³¦ô\x09¡CÚ@i&«KO¼\x8e\x01D\x0cOa\x10\x1e/|\x08Ö\x15ÙLÆlæ ì\x04\x11åîM{N\x7f_4\x12a\x83-4R\x1aÍ:*\x8a\x8e@\x80\x84jS'ÉÛ\x1d\x00***\x13\x01\x13\x02\x13\x03À,À+Ì©À0À/Ì¨À" 400 -
+2026-12-03T09:22:20.8041889Z 127.0.0.1 - - [03/Dec/2026 09:20:52] code 400, message Bad HTTP/0.9 request type ('\\x16\\x03\\x01\\x02\\x00\\x01\\x00\\x01ü\\x03\\x03\\x91ÿÎ*\\x9a\\x99´¥§%5(\\x11íÝ\\x87=AÑ')
+2026-12-03T09:22:20.8042601Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03\x91ÿÎ*\x9a\x99´¥§%5(\x11íÝ\x87=AÑ\x1c`Bª\x89¯\x03à\x05" 400 -
+2026-12-03T09:22:20.8043142Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "GET /ios-test/harness.html?target=lab18&asrlab=1&t=1796289652 HTTP/1.1" 200 -
+2026-12-03T09:22:20.8043606Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "GET /ios-test/asrlab.js?t=1796289652610 HTTP/1.1" 200 -
+2026-12-03T09:22:20.8044437Z 127.0.0.1 - - [03/Dec/2026 09:20:52] code 404, message File not found
+2026-12-03T09:22:20.8045014Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "GET /favicon.ico HTTP/1.1" 404 -
+2026-12-03T09:22:20.8045421Z 127.0.0.1 - - [03/Dec/2026 09:20:52] "GET /ios-test/v/part.mp3 HTTP/1.1" 200 -
+2026-12-03T09:22:20.8045803Z 127.0.0.1 - - [03/Dec/2026 09:20:59] "POST /result?target=lab18 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8046159Z 127.0.0.1 - - [03/Dec/2026 09:21:15] "POST /result?target=lab18 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8046539Z 127.0.0.1 - - [03/Dec/2026 09:21:31] "POST /result?target=lab18 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8046953Z 127.0.0.1 - - [03/Dec/2026 09:21:36] "POST /result?target=lab18 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8047317Z 127.0.0.1 - - [03/Dec/2026 09:21:46] "POST /result?target=lab18 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8047672Z 127.0.0.1 - - [03/Dec/2026 09:22:04] "POST /result?target=lab18 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8048021Z 127.0.0.1 - - [03/Dec/2026 09:22:15] "POST /result?target=lab18 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8048460Z 127.0.0.1 - - [03/Dec/2026 09:22:16] "POST /result?target=lab18&done=1 HTTP/1.1" 204 -
+2026-12-03T09:22:20.8130866Z Post job cleanup.
+2026-12-03T09:22:20.8761880Z [command]/usr/bin/git version
+2026-12-03T09:22:20.8792183Z git version 2.56.1
+2026-12-03T09:22:20.8817532Z Temporarily overriding HOME='/home/runner/work/_temp/800a1d6f-9d29-44c2-a8fa-fdb7ad7c7cb0' before making global git config changes
+2026-12-03T09:22:20.8818555Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T09:22:20.8819443Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T09:22:20.8848614Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T09:22:20.8871016Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T09:22:20.9065289Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T09:22:20.9075447Z http.https://github.com/.extraheader
+2026-12-03T09:22:20.9083383Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T09:22:20.9106511Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T09:22:20.9313312Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T09:22:20.9338522Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T09:22:20.9632411Z Cleaning up orphan processes
+2026-12-03T09:22:20.9847740Z Terminate orphan process: pid (3505) (python3)
+2026-12-03T09:22:20.9895708Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

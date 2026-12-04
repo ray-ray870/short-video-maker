@@ -1,0 +1,381 @@
+﻿2026-12-03T12:02:12.9210605Z Current runner version: '2.338.2'
+2026-12-03T12:02:12.9238558Z ##[group]Runner Image Provisioner
+2026-12-03T12:02:12.9239616Z Hosted Compute Agent
+2026-12-03T12:02:12.9240306Z Version: 20261111.635
+2026-12-03T12:02:12.9241002Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T12:02:12.9241883Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T12:02:12.9242600Z Worker ID: {2e56688f-f50d-4fca-a640-821bc1156e4c}
+2026-12-03T12:02:12.9243811Z Region: westus2
+2026-12-03T12:02:12.9244512Z Cloud: Azure
+2026-12-03T12:02:12.9245076Z ##[endgroup]
+2026-12-03T12:02:12.9247058Z ##[group]Operating System
+2026-12-03T12:02:12.9248204Z Ubuntu
+2026-12-03T12:02:12.9248899Z 26.04.1
+2026-12-03T12:02:12.9249522Z LTS
+2026-12-03T12:02:12.9250061Z ##[endgroup]
+2026-12-03T12:02:12.9250759Z ##[group]Runner Image
+2026-12-03T12:02:12.9251419Z Image: ubuntu-26.04
+2026-12-03T12:02:12.9252106Z Version: 20261122.9.1
+2026-12-03T12:02:12.9253488Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-03T12:02:12.9255197Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-03T12:02:12.9256210Z ##[endgroup]
+2026-12-03T12:02:12.9257881Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T12:02:12.9260505Z Contents: read
+2026-12-03T12:02:12.9261309Z Metadata: read
+2026-12-03T12:02:12.9261922Z Packages: read
+2026-12-03T12:02:12.9262548Z ##[endgroup]
+2026-12-03T12:02:12.9265029Z Secret source: Actions
+2026-12-03T12:02:12.9266199Z Cache mode: write
+2026-12-03T12:02:12.9267016Z Prepare workflow directory
+2026-12-03T12:02:12.9943816Z Prepare all required actions
+2026-12-03T12:02:13.0021728Z Getting action download info
+2026-12-03T12:02:13.3946222Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T12:02:13.8591462Z Complete job name: test
+2026-12-03T12:02:13.9566320Z ##[group]Run actions/checkout@v4
+2026-12-03T12:02:13.9567578Z with:
+2026-12-03T12:02:13.9568172Z   repository: ray-ray870/short-video-maker
+2026-12-03T12:02:13.9572554Z   token: ***
+2026-12-03T12:02:13.9573074Z   ssh-strict: true
+2026-12-03T12:02:13.9573592Z   ssh-user: git
+2026-12-03T12:02:13.9574128Z   persist-credentials: true
+2026-12-03T12:02:13.9574698Z   clean: true
+2026-12-03T12:02:13.9575215Z   sparse-checkout-cone-mode: true
+2026-12-03T12:02:13.9575821Z   fetch-depth: 1
+2026-12-03T12:02:13.9576350Z   fetch-tags: false
+2026-12-03T12:02:13.9576880Z   show-progress: true
+2026-12-03T12:02:13.9577548Z   lfs: false
+2026-12-03T12:02:13.9578072Z   submodules: false
+2026-12-03T12:02:13.9578603Z   set-safe-directory: true
+2026-12-03T12:02:13.9579218Z   allow-unsafe-pr-checkout: false
+2026-12-03T12:02:13.9580176Z env:
+2026-12-03T12:02:13.9580776Z   LT_USERNAME: ***
+2026-12-03T12:02:13.9581516Z   LT_ACCESS_KEY: ***
+2026-12-03T12:02:13.9582068Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:02:13.9582697Z   BS_BUILD: preview-1
+2026-12-03T12:02:13.9583214Z ##[endgroup]
+2026-12-03T12:02:16.1933218Z Syncing repository: ray-ray870/short-video-maker
+2026-12-03T12:02:16.1934876Z ##[group]Getting Git version info
+2026-12-03T12:02:16.1935442Z Working directory is '/home/runner/work/short-video-maker/short-video-maker'
+2026-12-03T12:02:16.1981930Z [command]/usr/bin/git version
+2026-12-03T12:02:16.2069745Z git version 2.56.1
+2026-12-03T12:02:16.2099424Z ##[endgroup]
+2026-12-03T12:02:16.2110317Z Temporarily overriding HOME='/home/runner/work/_temp/56cc3d9c-9d39-4ea0-b28d-2b3914bb796a' before making global git config changes
+2026-12-03T12:02:16.2111999Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T12:02:16.2116845Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T12:02:16.2485715Z Deleting the contents of '/home/runner/work/short-video-maker/short-video-maker'
+2026-12-03T12:02:16.2496836Z ##[group]Initializing the repository
+2026-12-03T12:02:16.2508974Z [command]/usr/bin/git init /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T12:02:16.2858343Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T12:02:16.2859637Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T12:02:16.2860696Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T12:02:16.2861524Z hint: call:
+2026-12-03T12:02:16.2861937Z hint:
+2026-12-03T12:02:16.2862520Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T12:02:16.2863175Z hint:
+2026-12-03T12:02:16.2863595Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T12:02:16.2864248Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T12:02:16.2864770Z hint:
+2026-12-03T12:02:16.2865066Z hint: 	git branch -m <name>
+2026-12-03T12:02:16.2865381Z hint:
+2026-12-03T12:02:16.2865909Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T12:02:16.2999079Z Initialized empty Git repository in /home/runner/work/short-video-maker/short-video-maker/.git/
+2026-12-03T12:02:16.3010217Z [command]/usr/bin/git remote add origin https://github.com/ray-ray870/short-video-maker
+2026-12-03T12:02:16.3220108Z ##[endgroup]
+2026-12-03T12:02:16.3221190Z ##[group]Disabling automatic garbage collection
+2026-12-03T12:02:16.3225325Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T12:02:16.3268042Z ##[endgroup]
+2026-12-03T12:02:16.3269066Z ##[group]Setting up auth
+2026-12-03T12:02:16.3276606Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T12:02:16.3315067Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T12:02:16.5264733Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T12:02:16.5311106Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T12:02:16.5644281Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T12:02:16.5694799Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T12:02:16.6023019Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T12:02:16.6076363Z ##[endgroup]
+2026-12-03T12:02:16.6077466Z ##[group]Fetching the repository
+2026-12-03T12:02:16.6092324Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +f7672c5e894fe12ca494ee868c818e64b9017d52:refs/remotes/origin/ios-sim-test
+2026-12-03T12:02:20.1029486Z From https://github.com/ray-ray870/short-video-maker
+2026-12-03T12:02:20.1030506Z  * [new ref]         f7672c5e894fe12ca494ee868c818e64b9017d52 -> origin/ios-sim-test
+2026-12-03T12:02:20.1035753Z ##[endgroup]
+2026-12-03T12:02:20.1036586Z ##[group]Determining the checkout info
+2026-12-03T12:02:20.1039631Z ##[endgroup]
+2026-12-03T12:02:20.1048205Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T12:02:20.1245409Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T12:02:20.1291903Z ##[group]Checking out the ref
+2026-12-03T12:02:20.1295895Z [command]/usr/bin/git checkout --progress --force -B ios-sim-test refs/remotes/origin/ios-sim-test
+2026-12-03T12:02:20.3664861Z Switched to a new branch 'ios-sim-test'
+2026-12-03T12:02:20.3706400Z branch 'ios-sim-test' set up to track 'origin/ios-sim-test'.
+2026-12-03T12:02:20.3714601Z ##[endgroup]
+2026-12-03T12:02:20.3767054Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T12:02:20.3796267Z f7672c5e894fe12ca494ee868c818e64b9017d52
+2026-12-03T12:02:20.4072460Z ##[group]Run sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip >/dev/null
+2026-12-03T12:02:20.4073403Z [36;1msudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip >/dev/null[0m
+2026-12-03T12:02:20.4073874Z [36;1mpip install -q gTTS selenium[0m
+2026-12-03T12:02:20.4113313Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:02:20.4113630Z env:
+2026-12-03T12:02:20.4114260Z   LT_USERNAME: ***
+2026-12-03T12:02:20.4114670Z   LT_ACCESS_KEY: ***
+2026-12-03T12:02:20.4114921Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:02:20.4115176Z   BS_BUILD: preview-1
+2026-12-03T12:02:20.4115420Z ##[endgroup]
+2026-12-03T12:02:37.9571403Z 
+2026-12-03T12:02:37.9572333Z Running kernel seems to be up-to-date.
+2026-12-03T12:02:37.9572766Z 
+2026-12-03T12:02:37.9572936Z Restarting services...
+2026-12-03T12:02:37.9700977Z 
+2026-12-03T12:02:37.9701715Z Service restarts being deferred:
+2026-12-03T12:02:37.9704228Z  systemctl restart hosted-compute-agent.service
+2026-12-03T12:02:37.9704971Z 
+2026-12-03T12:02:37.9705888Z No containers need to be restarted.
+2026-12-03T12:02:37.9706252Z 
+2026-12-03T12:02:37.9706681Z No user sessions are running outdated binaries.
+2026-12-03T12:02:37.9707216Z 
+2026-12-03T12:02:37.9708025Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-03T12:02:43.8677542Z ##[group]Run bash ios-test/bs/make_video.sh
+2026-12-03T12:02:43.8677955Z [36;1mbash ios-test/bs/make_video.sh[0m
+2026-12-03T12:02:43.8710725Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:02:43.8710992Z env:
+2026-12-03T12:02:43.8711520Z   LT_USERNAME: ***
+2026-12-03T12:02:43.8711884Z   LT_ACCESS_KEY: ***
+2026-12-03T12:02:43.8789946Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:02:43.8790490Z   BS_BUILD: preview-1
+2026-12-03T12:02:43.8790782Z ##[endgroup]
+2026-12-03T12:03:30.9495325Z -rw-r--r-- 1 runner runner 10981691 Dec  3 12:03 plain.mp4
+2026-12-03T12:03:30.9496281Z -rw-r--r-- 1 runner runner 77647991 Dec  3 12:03 real150.mp4
+2026-12-03T12:03:30.9539006Z ##[group]Run nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
+2026-12-03T12:03:30.9539574Z [36;1mnohup python3 ios-test/server.py 8000 > server.log 2>&1 &[0m
+2026-12-03T12:03:30.9539980Z [36;1msleep 2[0m
+2026-12-03T12:03:30.9572617Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:03:30.9572896Z env:
+2026-12-03T12:03:30.9573251Z   LT_USERNAME: ***
+2026-12-03T12:03:30.9573658Z   LT_ACCESS_KEY: ***
+2026-12-03T12:03:30.9573908Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:03:30.9574167Z   BS_BUILD: preview-1
+2026-12-03T12:03:30.9574396Z ##[endgroup]
+2026-12-03T12:03:32.9719421Z ##[group]Run curl -sSL -o lt.zip https://downloads.lambdatest.com/tunnel/v3/linux/64bit/LT_Linux.zip
+2026-12-03T12:03:32.9720195Z [36;1mcurl -sSL -o lt.zip https://downloads.lambdatest.com/tunnel/v3/linux/64bit/LT_Linux.zip[0m
+2026-12-03T12:03:32.9720677Z [36;1munzip -q lt.zip[0m
+2026-12-03T12:03:32.9721139Z [36;1mnohup ./LT --user "$LT_USERNAME" --key "$LT_ACCESS_KEY" --tunnelName "$LT_TUNNEL" > tunnel.log 2>&1 &[0m
+2026-12-03T12:03:32.9721774Z [36;1mfor i in $(seq 1 60); do grep -qi "start testing" tunnel.log && break; sleep 2; done[0m
+2026-12-03T12:03:32.9722195Z [36;1mtail -5 tunnel.log[0m
+2026-12-03T12:03:32.9754805Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:03:32.9755092Z env:
+2026-12-03T12:03:32.9755477Z   LT_USERNAME: ***
+2026-12-03T12:03:32.9755845Z   LT_ACCESS_KEY: ***
+2026-12-03T12:03:32.9756102Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:03:32.9756364Z   BS_BUILD: preview-1
+2026-12-03T12:03:32.9756602Z ##[endgroup]
+2026-12-03T12:03:37.3802386Z [34mINFO[0m	Tcp data connections rotate after 3000s
+2026-12-03T12:03:37.3803795Z [34mINFO[0m	Server enabled capabilities: tcp-multi-stream, tcp-stream-rotate
+2026-12-03T12:03:37.3804897Z [34mINFO[0m	Using 5 tcp data connection(s)
+2026-12-03T12:03:37.3805627Z [34mINFO[0m	You can start testing now
+2026-12-03T12:03:37.3806310Z [34mINFO[0m	Tunnel ID: 20550032
+2026-12-03T12:03:37.3841930Z ##[group]Run python3 ios-test/bs/run_lt.py t13 1500 "iPhone 13:17|iPhone 13:16|iPhone 13:18|iPhone 13:15" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T12:03:37.3843650Z [36;1mpython3 ios-test/bs/run_lt.py t13 1500 "iPhone 13:17|iPhone 13:16|iPhone 13:18|iPhone 13:15" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T12:03:37.3877838Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:03:37.3878149Z env:
+2026-12-03T12:03:37.3878533Z   LT_USERNAME: ***
+2026-12-03T12:03:37.3878899Z   LT_ACCESS_KEY: ***
+2026-12-03T12:03:37.3879150Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:03:37.3879404Z   BS_BUILD: preview-1
+2026-12-03T12:03:37.3879637Z ##[endgroup]
+2026-12-03T12:03:37.5873969Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T12:03:37.5875964Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T12:06:26.1758076Z 端末に接続できませんでした（iPhone 13 iOS 17）: Message: a94c4b9bc5ac9ed81bdc43731eb0919f: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1759574Z 
+2026-12-03T12:06:26.1760610Z 端末に接続できませんでした（iPhone 13 iOS 17）: Message: 866f656c16ccd5994904a33350359570: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1761353Z 
+2026-12-03T12:06:26.1762106Z 端末に接続できませんでした（iPhone 13 iOS 16）: Message: 97aaf130d05ea26aa03ef71f345983b9: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1762843Z 
+2026-12-03T12:06:26.1763603Z 端末に接続できませんでした（iPhone 13 iOS 16）: Message: e1c8d0073bdebe7a0a50793d398fc051: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1764342Z 
+2026-12-03T12:06:26.1765080Z 端末に接続できませんでした（iPhone 13 iOS 18）: Message: 1e344d72c21f9a3b29caf05148a161e8: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1765818Z 
+2026-12-03T12:06:26.1766559Z 端末に接続できませんでした（iPhone 13 iOS 18）: Message: 23baa85ba11d8101d9758378b2afbca8: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1767500Z 
+2026-12-03T12:06:26.1768638Z 端末に接続できませんでした（iPhone 13 iOS 15）: Message: 769236abe7e50d3ef3bf93be54fc4bf7: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1769389Z 
+2026-12-03T12:06:26.1770217Z 端末に接続できませんでした（iPhone 13 iOS 15）: Message: b9ae6b8b53e10658deff9480f6289b47: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:06:26.1770862Z 
+2026-12-03T12:06:26.1770955Z ==== t13 ====
+2026-12-03T12:06:26.1771196Z (端末に接続できず)
+2026-12-03T12:06:26.2041063Z ##[group]Run python3 ios-test/bs/run_lt.py t13p 1500 "iPhone 13:17|iPhone 13:16|iPhone 13:18|iPhone 13:15" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T12:06:26.2042616Z [36;1mpython3 ios-test/bs/run_lt.py t13p 1500 "iPhone 13:17|iPhone 13:16|iPhone 13:18|iPhone 13:15" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T12:06:26.2074657Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:06:26.2074933Z env:
+2026-12-03T12:06:26.2075225Z   LT_USERNAME: ***
+2026-12-03T12:06:26.2075592Z   LT_ACCESS_KEY: ***
+2026-12-03T12:06:26.2075840Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:06:26.2076102Z   BS_BUILD: preview-1
+2026-12-03T12:06:26.2076335Z ##[endgroup]
+2026-12-03T12:06:26.3936512Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T12:06:26.3938777Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T12:09:15.2998344Z 端末に接続できませんでした（iPhone 13 iOS 17）: Message: 76ef2b6e3cf6bee8e397013f016f3fa4: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3001546Z 
+2026-12-03T12:09:15.3002733Z 端末に接続できませんでした（iPhone 13 iOS 17）: Message: fedf2ea0088d86df3e055a49972eed86: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3003891Z 
+2026-12-03T12:09:15.3005207Z 端末に接続できませんでした（iPhone 13 iOS 16）: Message: d461ea88b57a675e2da6c9d8249f60a3: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3006370Z 
+2026-12-03T12:09:15.3007603Z 端末に接続できませんでした（iPhone 13 iOS 16）: Message: 6f3ec4e4427fdbb931da196ec8e57c79: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3008384Z 
+2026-12-03T12:09:15.3009150Z 端末に接続できませんでした（iPhone 13 iOS 18）: Message: c7544002ae65bef025b73a6c16ab2039: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3009910Z 
+2026-12-03T12:09:15.3010650Z 端末に接続できませんでした（iPhone 13 iOS 18）: Message: 951a29a860c751076e5b37065d153f55: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3011371Z 
+2026-12-03T12:09:15.3012110Z 端末に接続できませんでした（iPhone 13 iOS 15）: Message: 5ed2bb990d25b5554d1a5f8f74502fb3: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3012790Z 
+2026-12-03T12:09:15.3013369Z 端末に接続できませんでした（iPhone 13 iOS 15）: Message: 0f2fc8d32d284393275a1cef029f4d98: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:09:15.3013942Z 
+2026-12-03T12:09:15.3014036Z ==== t13p ====
+2026-12-03T12:09:15.3014278Z (端末に接続できず)
+2026-12-03T12:09:15.3284868Z ##[group]Run python3 ios-test/bs/run_lt.py t14p 1500 "iPhone 14:16|iPhone 14:17|iPhone 14:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T12:09:15.3287841Z [36;1mpython3 ios-test/bs/run_lt.py t14p 1500 "iPhone 14:16|iPhone 14:17|iPhone 14:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T12:09:15.3332299Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:09:15.3332571Z env:
+2026-12-03T12:09:15.3332867Z   LT_USERNAME: ***
+2026-12-03T12:09:15.3333236Z   LT_ACCESS_KEY: ***
+2026-12-03T12:09:15.3333484Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:09:15.3333737Z   BS_BUILD: preview-1
+2026-12-03T12:09:15.3333977Z ##[endgroup]
+2026-12-03T12:09:15.5175829Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T12:09:15.5177679Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T12:11:22.7951344Z 端末に接続できませんでした（iPhone 14 iOS 16）: Message: 7bf5a329a01c63839d9b194c2c3bbc3f: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:11:22.7952523Z 
+2026-12-03T12:11:22.7953704Z 端末に接続できませんでした（iPhone 14 iOS 16）: Message: 16d330afa83d68cdd8644e40467071ce: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:11:22.7954847Z 
+2026-12-03T12:11:22.7956032Z 端末に接続できませんでした（iPhone 14 iOS 17）: Message: c2e91dafb7f710bed637c7de6ce6cda9: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:11:22.7957003Z 
+2026-12-03T12:11:22.7958269Z 端末に接続できませんでした（iPhone 14 iOS 17）: Message: 00264374b928eab176ca8cf54f333805: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:11:22.7959167Z 
+2026-12-03T12:11:22.7960071Z 端末に接続できませんでした（iPhone 14 iOS 18）: Message: 35598fdb6fda575bf4b6c7814ae35bc0: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:11:22.7961386Z 
+2026-12-03T12:11:22.7962274Z 端末に接続できませんでした（iPhone 14 iOS 18）: Message: da43883f9144bf3fb3e4123118b835c7: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:11:22.7963168Z 
+2026-12-03T12:11:22.7963297Z ==== t14p ====
+2026-12-03T12:11:22.7963632Z (端末に接続できず)
+2026-12-03T12:11:22.8308595Z ##[group]Run python3 ios-test/bs/run_lt.py t15p 1500 "iPhone 15:17|iPhone 15:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T12:11:22.8311378Z [36;1mpython3 ios-test/bs/run_lt.py t15p 1500 "iPhone 15:17|iPhone 15:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T12:11:22.8362984Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:11:22.8363482Z env:
+2026-12-03T12:11:22.8364070Z   LT_USERNAME: ***
+2026-12-03T12:11:22.8364777Z   LT_ACCESS_KEY: ***
+2026-12-03T12:11:22.8365256Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:11:22.8365718Z   BS_BUILD: preview-1
+2026-12-03T12:11:22.8366147Z ##[endgroup]
+2026-12-03T12:11:23.0438976Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T12:11:23.0440399Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T12:12:47.4461321Z 端末に接続できませんでした（iPhone 15 iOS 17）: Message: 7118a59b80d7981d9538de86c8a295b5: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:12:47.4462339Z 
+2026-12-03T12:12:47.4463291Z 端末に接続できませんでした（iPhone 15 iOS 17）: Message: b771236adfef97a490c42b66a17cdff5: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:12:47.4464216Z 
+2026-12-03T12:12:47.4465203Z 端末に接続できませんでした（iPhone 15 iOS 18）: Message: 765aca05e2c4448e04db5f1929189e31: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:12:47.4465962Z 
+2026-12-03T12:12:47.4466701Z 端末に接続できませんでした（iPhone 15 iOS 18）: Message: ca9b2af60b40896c50b55d5a5fd99487: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:12:47.4467757Z 
+2026-12-03T12:12:47.4467870Z ==== t15p ====
+2026-12-03T12:12:47.4468154Z (端末に接続できず)
+2026-12-03T12:12:47.4772045Z ##[group]Run python3 ios-test/bs/run_lt.py tse 1200 "iPhone SE 2022:16|iPhone SE 2022:17|iPhone SE 2022:15|iPhone SE (2022):16|iPhone SE 2020:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&bgm=peaksun"
+2026-12-03T12:12:47.4773724Z [36;1mpython3 ios-test/bs/run_lt.py tse 1200 "iPhone SE 2022:16|iPhone SE 2022:17|iPhone SE 2022:15|iPhone SE (2022):16|iPhone SE 2020:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&bgm=peaksun"[0m
+2026-12-03T12:12:47.4775328Z [36;1mpython3 ios-test/bs/run_lt.py tsep 1200 "iPhone SE 2022:16|iPhone SE 2022:17|iPhone SE 2022:15|iPhone SE (2022):16|iPhone SE 2020:16" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&bgm=peaksun"[0m
+2026-12-03T12:12:47.4808230Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:12:47.4808504Z env:
+2026-12-03T12:12:47.4808805Z   LT_USERNAME: ***
+2026-12-03T12:12:47.4809206Z   LT_ACCESS_KEY: ***
+2026-12-03T12:12:47.4809456Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:12:47.4809715Z   BS_BUILD: preview-1
+2026-12-03T12:12:47.4809942Z ##[endgroup]
+2026-12-03T12:12:47.6764944Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T12:12:47.6767225Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T12:16:18.1755054Z 端末に接続できませんでした（iPhone SE 2022 iOS 16）: Message: e46e04e5c4fccdaf08ee11bb79d69bba: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1755906Z 
+2026-12-03T12:16:18.1756682Z 端末に接続できませんでした（iPhone SE 2022 iOS 16）: Message: 82623d099d58ff8f9af0f550dc45776e: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1757754Z 
+2026-12-03T12:16:18.1758571Z 端末に接続できませんでした（iPhone SE 2022 iOS 17）: Message: 941a5a6329c14985f32ec381ad72aaae: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1759316Z 
+2026-12-03T12:16:18.1760075Z 端末に接続できませんでした（iPhone SE 2022 iOS 17）: Message: baf927b49b331feb01f5dd5b50fbf79a: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1760822Z 
+2026-12-03T12:16:18.1761568Z 端末に接続できませんでした（iPhone SE 2022 iOS 15）: Message: 11d25bb8bdc2f136c2408eb504011a87: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1762338Z 
+2026-12-03T12:16:18.1763093Z 端末に接続できませんでした（iPhone SE 2022 iOS 15）: Message: 58d0cefdf55d6b232b11cad717eda291: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1763832Z 
+2026-12-03T12:16:18.1764594Z 端末に接続できませんでした（iPhone SE (2022) iOS 16）: Message: 0847616884bd0a386d1129233ebe25a4: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1765336Z 
+2026-12-03T12:16:18.1766089Z 端末に接続できませんでした（iPhone SE (2022) iOS 16）: Message: 0c739189906d6a52bdafbce9150eb79d: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1766837Z 
+2026-12-03T12:16:18.1767701Z 端末に接続できませんでした（iPhone SE 2020 iOS 16）: Message: a5225581043af7baf681380b706009db: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1768459Z 
+2026-12-03T12:16:18.1769229Z 端末に接続できませんでした（iPhone SE 2020 iOS 16）: Message: cebcd7ff9f592376d9a819b3a4017d77: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:16:18.1769982Z 
+2026-12-03T12:16:18.1770086Z ==== tse ====
+2026-12-03T12:16:18.1770356Z (端末に接続できず)
+2026-12-03T12:16:18.3795624Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T12:16:18.3797973Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T12:19:48.4554472Z 端末に接続できませんでした（iPhone SE 2022 iOS 16）: Message: 36cbaf1f558d642279d0bb49642af123: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4555552Z 
+2026-12-03T12:19:48.4556566Z 端末に接続できませんでした（iPhone SE 2022 iOS 16）: Message: 3a257c2d726031bce105184cc3f47a97: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4558488Z 
+2026-12-03T12:19:48.4559543Z 端末に接続できませんでした（iPhone SE 2022 iOS 17）: Message: 4ee6ca5e4d93ca64fdb0e40557d70371: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4560604Z 
+2026-12-03T12:19:48.4561682Z 端末に接続できませんでした（iPhone SE 2022 iOS 17）: Message: dccc064caabf73f7508f4b6b620e823d: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4562724Z 
+2026-12-03T12:19:48.4563777Z 端末に接続できませんでした（iPhone SE 2022 iOS 15）: Message: 193646081a6e3bf4710bb4b2efbe10e8: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4564776Z 
+2026-12-03T12:19:48.4565798Z 端末に接続できませんでした（iPhone SE 2022 iOS 15）: Message: 8af307313c70a57130d1c0f54bbb7625: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4566876Z 
+2026-12-03T12:19:48.4568099Z 端末に接続できませんでした（iPhone SE (2022) iOS 16）: Message: 3e01b1d425a463a598fad603bdad0c96: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4569133Z 
+2026-12-03T12:19:48.4570176Z 端末に接続できませんでした（iPhone SE (2022) iOS 16）: Message: 8c049b89828cadbb829e926f19c95435: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4571237Z 
+2026-12-03T12:19:48.4572295Z 端末に接続できませんでした（iPhone SE 2020 iOS 16）: Message: 83b769f160f5010e192f012e7ae33a18: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4573298Z 
+2026-12-03T12:19:48.4574318Z 端末に接続できませんでした（iPhone SE 2020 iOS 16）: Message: 4398efdb30eb84623526ff1a13c02c4b: Real Mobile Automation not allowed on your current plan. Please upgrade or contact support
+2026-12-03T12:19:48.4575338Z 
+2026-12-03T12:19:48.4575502Z ==== tsep ====
+2026-12-03T12:19:48.4575948Z (端末に接続できず)
+2026-12-03T12:19:48.4851749Z ##[group]Run tail -20 tunnel.log || true
+2026-12-03T12:19:48.4852110Z [36;1mtail -20 tunnel.log || true[0m
+2026-12-03T12:19:48.4883772Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:19:48.4884032Z env:
+2026-12-03T12:19:48.4884322Z   LT_USERNAME: ***
+2026-12-03T12:19:48.4884670Z   LT_ACCESS_KEY: ***
+2026-12-03T12:19:48.4884909Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:19:48.4885159Z   BS_BUILD: preview-1
+2026-12-03T12:19:48.4885390Z ##[endgroup]
+2026-12-03T12:19:48.4960897Z No configuration file found. Proceeding with defaults
+2026-12-03T12:19:48.4961859Z [34mINFO[0m	LambdaTest Tunnel version: 3.2.37
+2026-12-03T12:19:48.4962315Z [34mINFO[0m	Tunnel binary started on port :9090
+2026-12-03T12:19:48.4962723Z [34mINFO[0m	TCP Mode is supported
+2026-12-03T12:19:48.4963080Z [34mINFO[0m	Launching tunnel
+2026-12-03T12:19:48.4963661Z [34mINFO[0m	Tcp data connections rotate after 3000s
+2026-12-03T12:19:48.4964694Z [34mINFO[0m	Server enabled capabilities: tcp-multi-stream, tcp-stream-rotate
+2026-12-03T12:19:48.4965628Z [34mINFO[0m	Using 5 tcp data connection(s)
+2026-12-03T12:19:48.4966283Z [34mINFO[0m	You can start testing now
+2026-12-03T12:19:48.4967093Z [34mINFO[0m	Tunnel ID: 20550032
+2026-12-03T12:19:48.4993528Z ##[group]Run tail -40 server.log || true
+2026-12-03T12:19:48.4993877Z [36;1mtail -40 server.log || true[0m
+2026-12-03T12:19:48.5023322Z shell: /usr/bin/bash -e {0}
+2026-12-03T12:19:48.5023618Z env:
+2026-12-03T12:19:48.5023896Z   LT_USERNAME: ***
+2026-12-03T12:19:48.5024250Z   LT_ACCESS_KEY: ***
+2026-12-03T12:19:48.5024493Z   LT_TUNNEL: svm-47101641954
+2026-12-03T12:19:48.5024753Z   BS_BUILD: preview-1
+2026-12-03T12:19:48.5024981Z ##[endgroup]
+2026-12-03T12:19:48.5227768Z Post job cleanup.
+2026-12-03T12:19:48.6140306Z [command]/usr/bin/git version
+2026-12-03T12:19:48.6186191Z git version 2.56.1
+2026-12-03T12:19:48.6226533Z Temporarily overriding HOME='/home/runner/work/_temp/85964134-87c8-479d-ad76-41fdbd7b6947' before making global git config changes
+2026-12-03T12:19:48.6228452Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T12:19:48.6233841Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T12:19:48.6278327Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T12:19:48.6322536Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T12:19:48.6668037Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T12:19:48.6692148Z http.https://github.com/.extraheader
+2026-12-03T12:19:48.6708608Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T12:19:48.6769870Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T12:19:48.7116939Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T12:19:48.7159662Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T12:19:48.7612954Z Cleaning up orphan processes
+2026-12-03T12:19:48.7923784Z Terminate orphan process: pid (4026) (python3)
+2026-12-03T12:19:48.7951782Z Terminate orphan process: pid (4032) (LT)
+2026-12-03T12:19:48.8070654Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

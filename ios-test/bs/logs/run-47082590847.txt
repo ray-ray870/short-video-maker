@@ -1,0 +1,1549 @@
+﻿2026-12-03T10:05:44.6087273Z Current runner version: '2.338.2'
+2026-12-03T10:05:44.6108310Z ##[group]Runner Image Provisioner
+2026-12-03T10:05:44.6109006Z Hosted Compute Agent
+2026-12-03T10:05:44.6109635Z Version: 20261111.635
+2026-12-03T10:05:44.6110300Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T10:05:44.6110979Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T10:05:44.6111559Z Worker ID: {cf54575e-1775-4f4d-852c-3fcec04cfbe8}
+2026-12-03T10:05:44.6112520Z Region: westus2
+2026-12-03T10:05:44.6113168Z Cloud: Azure
+2026-12-03T10:05:44.6113638Z ##[endgroup]
+2026-12-03T10:05:44.6114862Z ##[group]Operating System
+2026-12-03T10:05:44.6115389Z Ubuntu
+2026-12-03T10:05:44.6115906Z 26.04.1
+2026-12-03T10:05:44.6116392Z LTS
+2026-12-03T10:05:44.6117036Z ##[endgroup]
+2026-12-03T10:05:44.6117566Z ##[group]Runner Image
+2026-12-03T10:05:44.6118077Z Image: ubuntu-26.04
+2026-12-03T10:05:44.6118633Z Version: 20261122.9.1
+2026-12-03T10:05:44.6119712Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-03T10:05:44.6120978Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-03T10:05:44.6121786Z ##[endgroup]
+2026-12-03T10:05:44.6122878Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T10:05:44.6124411Z Contents: read
+2026-12-03T10:05:44.6125082Z Metadata: read
+2026-12-03T10:05:44.6125566Z Packages: read
+2026-12-03T10:05:44.6126028Z ##[endgroup]
+2026-12-03T10:05:44.6128370Z Secret source: Actions
+2026-12-03T10:05:44.6129171Z Cache mode: write
+2026-12-03T10:05:44.6129908Z Prepare workflow directory
+2026-12-03T10:05:44.6611274Z Prepare all required actions
+2026-12-03T10:05:44.6695506Z Getting action download info
+2026-12-03T10:05:44.9792128Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T10:05:45.1260523Z Complete job name: test
+2026-12-03T10:05:45.1929502Z ##[group]Run actions/checkout@v4
+2026-12-03T10:05:45.1930161Z with:
+2026-12-03T10:05:45.1930550Z   repository: ray-ray870/short-video-maker
+2026-12-03T10:05:45.1933904Z   token: ***
+2026-12-03T10:05:45.1934277Z   ssh-strict: true
+2026-12-03T10:05:45.1934659Z   ssh-user: git
+2026-12-03T10:05:45.1935046Z   persist-credentials: true
+2026-12-03T10:05:45.1935459Z   clean: true
+2026-12-03T10:05:45.1935839Z   sparse-checkout-cone-mode: true
+2026-12-03T10:05:45.1936284Z   fetch-depth: 1
+2026-12-03T10:05:45.1936647Z   fetch-tags: false
+2026-12-03T10:05:45.1937251Z   show-progress: true
+2026-12-03T10:05:45.1937636Z   lfs: false
+2026-12-03T10:05:45.1938007Z   submodules: false
+2026-12-03T10:05:45.1938396Z   set-safe-directory: true
+2026-12-03T10:05:45.1938821Z   allow-unsafe-pr-checkout: false
+2026-12-03T10:05:45.1939440Z env:
+2026-12-03T10:05:45.1939827Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:05:45.1940311Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:05:45.1940789Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:05:45.1941243Z   BS_BUILD: preview-5
+2026-12-03T10:05:45.1941619Z ##[endgroup]
+2026-12-03T10:05:45.7860453Z Syncing repository: ray-ray870/short-video-maker
+2026-12-03T10:05:45.7863148Z ##[group]Getting Git version info
+2026-12-03T10:05:45.7864365Z Working directory is '/home/runner/work/short-video-maker/short-video-maker'
+2026-12-03T10:05:45.7866098Z [command]/usr/bin/git version
+2026-12-03T10:05:45.7867178Z git version 2.56.1
+2026-12-03T10:05:45.7882920Z ##[endgroup]
+2026-12-03T10:05:45.7894613Z Temporarily overriding HOME='/home/runner/work/_temp/ac34c907-fe74-4c47-975c-d40fff8c1b36' before making global git config changes
+2026-12-03T10:05:45.7896004Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:05:45.7898417Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T10:05:45.8986059Z Deleting the contents of '/home/runner/work/short-video-maker/short-video-maker'
+2026-12-03T10:05:45.8990885Z ##[group]Initializing the repository
+2026-12-03T10:05:45.8994777Z [command]/usr/bin/git init /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T10:05:45.9123992Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T10:05:45.9125796Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T10:05:45.9127396Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T10:05:45.9128708Z hint: call:
+2026-12-03T10:05:45.9129360Z hint:
+2026-12-03T10:05:45.9130181Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T10:05:45.9131354Z hint:
+2026-12-03T10:05:45.9132217Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T10:05:45.9133597Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T10:05:45.9134734Z hint:
+2026-12-03T10:05:45.9135369Z hint: 	git branch -m <name>
+2026-12-03T10:05:45.9136146Z hint:
+2026-12-03T10:05:45.9137201Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T10:05:45.9141983Z Initialized empty Git repository in /home/runner/work/short-video-maker/short-video-maker/.git/
+2026-12-03T10:05:45.9153720Z [command]/usr/bin/git remote add origin https://github.com/ray-ray870/short-video-maker
+2026-12-03T10:05:45.9210929Z ##[endgroup]
+2026-12-03T10:05:45.9211762Z ##[group]Disabling automatic garbage collection
+2026-12-03T10:05:45.9215442Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T10:05:45.9251521Z ##[endgroup]
+2026-12-03T10:05:45.9252250Z ##[group]Setting up auth
+2026-12-03T10:05:45.9257296Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:05:45.9292050Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:05:45.9693308Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:05:45.9725407Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:05:45.9971911Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:05:46.0002744Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:05:46.0249787Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T10:05:46.0287971Z ##[endgroup]
+2026-12-03T10:05:46.0289210Z ##[group]Fetching the repository
+2026-12-03T10:05:46.0297255Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +569e65043a54ebacd08e8c9b53307afb80d99fc3:refs/remotes/origin/ios-sim-test
+2026-12-03T10:05:49.3859177Z From https://github.com/ray-ray870/short-video-maker
+2026-12-03T10:05:49.3860983Z  * [new ref]         569e65043a54ebacd08e8c9b53307afb80d99fc3 -> origin/ios-sim-test
+2026-12-03T10:05:49.3864288Z ##[endgroup]
+2026-12-03T10:05:49.3865644Z ##[group]Determining the checkout info
+2026-12-03T10:05:49.3867190Z ##[endgroup]
+2026-12-03T10:05:49.3870511Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T10:05:49.3939420Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T10:05:49.3970248Z ##[group]Checking out the ref
+2026-12-03T10:05:49.3973532Z [command]/usr/bin/git checkout --progress --force -B ios-sim-test refs/remotes/origin/ios-sim-test
+2026-12-03T10:05:49.6268019Z Switched to a new branch 'ios-sim-test'
+2026-12-03T10:05:49.6274604Z branch 'ios-sim-test' set up to track 'origin/ios-sim-test'.
+2026-12-03T10:05:49.6278526Z ##[endgroup]
+2026-12-03T10:05:49.6328206Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T10:05:49.6351896Z 569e65043a54ebacd08e8c9b53307afb80d99fc3
+2026-12-03T10:05:49.6541445Z ##[group]Run sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip >/dev/null
+2026-12-03T10:05:49.6542273Z [36;1msudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip >/dev/null[0m
+2026-12-03T10:05:49.6542674Z [36;1mpip install -q gTTS selenium[0m
+2026-12-03T10:05:49.6576350Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:05:49.6576586Z env:
+2026-12-03T10:05:49.6577211Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:05:49.6577470Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:05:49.6577691Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:05:49.6577899Z   BS_BUILD: preview-5
+2026-12-03T10:05:49.6578095Z ##[endgroup]
+2026-12-03T10:06:12.2568093Z 
+2026-12-03T10:06:12.2568698Z Running kernel seems to be up-to-date.
+2026-12-03T10:06:12.2569138Z 
+2026-12-03T10:06:12.2569278Z Restarting services...
+2026-12-03T10:06:12.2655316Z 
+2026-12-03T10:06:12.2656267Z Service restarts being deferred:
+2026-12-03T10:06:12.2659459Z  systemctl restart hosted-compute-agent.service
+2026-12-03T10:06:12.2659876Z 
+2026-12-03T10:06:12.2661011Z No containers need to be restarted.
+2026-12-03T10:06:12.2687181Z 
+2026-12-03T10:06:12.2711450Z No user sessions are running outdated binaries.
+2026-12-03T10:06:12.2711766Z 
+2026-12-03T10:06:12.2712038Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-03T10:06:16.9770264Z ##[group]Run bash ios-test/bs/make_video.sh
+2026-12-03T10:06:16.9770580Z [36;1mbash ios-test/bs/make_video.sh[0m
+2026-12-03T10:06:16.9801297Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:06:16.9801515Z env:
+2026-12-03T10:06:16.9801827Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:06:16.9802082Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:06:16.9802303Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:06:16.9802498Z   BS_BUILD: preview-5
+2026-12-03T10:06:16.9802681Z ##[endgroup]
+2026-12-03T10:06:54.9103392Z -rw-r--r-- 1 runner runner 10988874 Dec  3 10:06 plain.mp4
+2026-12-03T10:06:54.9104002Z -rw-r--r-- 1 runner runner 77636885 Dec  3 10:06 real150.mp4
+2026-12-03T10:06:54.9140503Z ##[group]Run nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
+2026-12-03T10:06:54.9140925Z [36;1mnohup python3 ios-test/server.py 8000 > server.log 2>&1 &[0m
+2026-12-03T10:06:54.9141216Z [36;1msleep 2[0m
+2026-12-03T10:06:54.9170485Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:06:54.9170706Z env:
+2026-12-03T10:06:54.9170992Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:06:54.9171241Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:06:54.9171451Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:06:54.9171649Z   BS_BUILD: preview-5
+2026-12-03T10:06:54.9171834Z ##[endgroup]
+2026-12-03T10:06:56.9282547Z ##[group]Run curl -sSL -o bsl.zip https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
+2026-12-03T10:06:56.9283214Z [36;1mcurl -sSL -o bsl.zip https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip[0m
+2026-12-03T10:06:56.9283632Z [36;1munzip -q bsl.zip[0m
+2026-12-03T10:06:56.9284016Z [36;1m./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon start[0m
+2026-12-03T10:06:56.9313877Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:06:56.9314111Z env:
+2026-12-03T10:06:56.9314406Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:06:56.9314666Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:06:56.9314881Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:06:56.9315076Z   BS_BUILD: preview-5
+2026-12-03T10:06:56.9315277Z ##[endgroup]
+2026-12-03T10:06:59.8366151Z {"state":"connected","pid":3365,"message":{"message":"Connected"}}
+2026-12-03T10:06:59.8574970Z ##[group]Run python3 ios-test/bs/run_bs.py r14 1800 "iPhone 14:18|iPhone 14:17|iPhone 14:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T10:06:59.8576230Z [36;1mpython3 ios-test/bs/run_bs.py r14 1800 "iPhone 14:18|iPhone 14:17|iPhone 14:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T10:06:59.8607216Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:06:59.8607446Z env:
+2026-12-03T10:06:59.8607956Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:06:59.8608236Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:06:59.8608467Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:06:59.8608676Z   BS_BUILD: preview-5
+2026-12-03T10:06:59.8608877Z ##[endgroup]
+2026-12-03T10:07:00.0196167Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T10:07:00.0197703Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T10:11:33.2307542Z 使う端末: iPhone 14 iOS 18
+2026-12-03T10:11:33.2307927Z 接続まで 15 秒
+2026-12-03T10:11:33.2308208Z タップした: transcribeBtn 25 秒
+2026-12-03T10:11:33.2308527Z タップした: playAllBtn 59 秒
+2026-12-03T10:11:33.2308822Z タップした: exportBtn 125 秒
+2026-12-03T10:11:33.2309115Z タップした: exportBtn 194 秒
+2026-12-03T10:11:33.2309735Z "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1"
+2026-12-03T10:11:33.2310390Z ==== r14 ====
+2026-12-03T10:11:33.2310591Z {
+2026-12-03T10:11:33.2310779Z   "target": "r14",
+2026-12-03T10:11:33.2311009Z   "mode": "tap",
+2026-12-03T10:11:33.2311252Z   "appUrl": "/preview/easy.html",
+2026-12-03T10:11:33.2311919Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1",
+2026-12-03T10:11:33.2312592Z   "started": "2026-12-03T10:07:14.949Z",
+2026-12-03T10:11:33.2312901Z   "decode": {},
+2026-12-03T10:11:33.2313139Z   "flows": [
+2026-12-03T10:11:33.2313385Z     {
+2026-12-03T10:11:33.2313591Z       "file": "real150.mp4",
+2026-12-03T10:11:33.2313845Z       "timeline": [
+2026-12-03T10:11:33.2314132Z         "2.6s 動画を選択",
+2026-12-03T10:11:33.2314597Z         "3.1s 状態: 音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。",
+2026-12-03T10:11:33.2315036Z         "12.6s 動画の長さ=150",
+2026-12-03T10:11:33.2315498Z         "13.4s 保存メモ: 動画はこの端末の中に保存されています（74.0 MB）。次回開いても、映像ごと続きから使えます。",
+2026-12-03T10:11:33.2315896Z         "13.4s 範囲数=2",
+2026-12-03T10:11:33.2316268Z         "13.4s 作業用コピー確認失敗 Can't find variable: ownedWorkNames",
+2026-12-03T10:11:33.2316776Z         "13.4s transcribeBtn.disabled=false",
+2026-12-03T10:11:33.2317144Z         "13.5s タップ要求 1回目",
+2026-12-03T10:11:33.2317427Z         "16.3s ボタンが押された",
+2026-12-03T10:11:33.2317740Z         "16.5s 文字起こし開始",
+2026-12-03T10:11:33.2318118Z         "17.5s 状態: モデルをダウンロード中：onnx/encoder_model_quantized.onnx 12%",
+2026-12-03T10:11:33.2318615Z         "18.5s 状態: モデルをダウンロード中：onnx/encoder_model_quantized.onnx 76%",
+2026-12-03T10:11:33.2319134Z         "19.5s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 81%",
+2026-12-03T10:11:33.2319673Z         "20.5s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 100%",
+2026-12-03T10:11:33.2320157Z         "21.5s 状態: 文字起こし中です… 範囲1／2　全体 1%（目安）",
+2026-12-03T10:11:33.2320608Z         "22.6s 状態: 文字起こし中です… 範囲1／2　全体 5%（目安）",
+2026-12-03T10:11:33.2320968Z         "23.6s 状態: 文字起こし中です… 範囲1／2　全体 8%（目安）",
+2026-12-03T10:11:33.2321320Z         "24.6s 状態: 文字起こし中です… 範囲1／2　全体 11%（目安）",
+2026-12-03T10:11:33.2321682Z         "25.6s 状態: 文字起こし中です… 範囲1／2　全体 14%（目安）",
+2026-12-03T10:11:33.2322049Z         "26.6s 状態: 文字起こし中です… 範囲1／2　全体 17%（目安）",
+2026-12-03T10:11:33.2322412Z         "27.6s 状態: 文字起こし中です… 範囲1／2　全体 19%（目安）",
+2026-12-03T10:11:33.2323266Z         "28.6s 状態: 文字起こし中です… 範囲1／2　全体 22%（目安）",
+2026-12-03T10:11:33.2323637Z         "29.6s 状態: 文字起こし中です… 範囲1／2　全体 25%（目安）",
+2026-12-03T10:11:33.2323984Z         "30.6s 状態: 文字起こし中です… 範囲1／2　全体 28%（目安）",
+2026-12-03T10:11:33.2324333Z         "31.6s 状態: 文字起こし中です… 範囲1／2　全体 31%（目安）",
+2026-12-03T10:11:33.2324686Z         "32.6s 状態: 文字起こし中です… 範囲1／2　全体 33%（目安）",
+2026-12-03T10:11:33.2325029Z         "33.6s 状態: 文字起こし中です… 範囲2／2　全体 50%（目安）",
+2026-12-03T10:11:33.2325378Z         "34.6s 状態: 文字起こし中です… 範囲2／2　全体 53%（目安）",
+2026-12-03T10:11:33.2325724Z         "35.6s 状態: 文字起こし中です… 範囲2／2　全体 55%（目安）",
+2026-12-03T10:11:33.2326080Z         "36.6s 状態: 文字起こし中です… 範囲2／2　全体 58%（目安）",
+2026-12-03T10:11:33.2326842Z         "37.7s 状態: 文字起こし中です… 範囲2／2　全体 63%（目安）",
+2026-12-03T10:11:33.2327197Z         "38.7s 状態: 文字起こし中です… 範囲2／2　全体 65%（目安）",
+2026-12-03T10:11:33.2327546Z         "39.7s 状態: 文字起こし中です… 範囲2／2　全体 68%（目安）",
+2026-12-03T10:11:33.2327894Z         "40.7s 状態: 文字起こし中です… 範囲2／2　全体 71%（目安）",
+2026-12-03T10:11:33.2328261Z         "41.7s 状態: 文字起こし中です… 範囲2／2　全体 74%（目安）",
+2026-12-03T10:11:33.2328603Z         "42.7s 状態: 文字起こし中です… 範囲2／2　全体 76%（目安）",
+2026-12-03T10:11:33.2328951Z         "43.7s 状態: 文字起こし中です… 範囲2／2　全体 79%（目安）",
+2026-12-03T10:11:33.2329300Z         "44.7s 状態: 文字起こし中です… 範囲2／2　全体 82%（目安）",
+2026-12-03T10:11:33.2329647Z         "45.7s 状態: 文字起こし中です… 範囲2／2　全体 85%（目安）",
+2026-12-03T10:11:33.2330063Z         "46.7s 状態: 文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:11:33.2330563Z         "46.7s 使った方式: cpu / 範囲: [[0,30],[60,90]] / 選択モデル: Xenova/whisper-base",
+2026-12-03T10:11:33.2330997Z         "46.7s 編集プレビュー開始（長さ 60.0秒）",
+2026-12-03T10:11:33.2331455Z         "46.7s プレビュー動画が音を拾う仕組みにつながっている=false / 拾う用の別動画=false / 動画の保存場所=なし",
+2026-12-03T10:11:33.2331846Z         "46.8s タップ要求 2回目",
+2026-12-03T10:11:33.2332127Z         "51.0s ボタンが押された",
+2026-12-03T10:11:33.2332428Z         "53.7s 表示: 全体プレビュー中（1／2）",
+2026-12-03T10:11:33.2332748Z         "53.7s 場面 1 開始 t=2.4",
+2026-12-03T10:11:33.2333041Z         "81.7s 表示: 全体プレビュー中（2／2）",
+2026-12-03T10:11:33.2333360Z         "81.7s 場面 2 開始 t=60.2",
+2026-12-03T10:11:33.2333681Z         "82.7s 経過 30秒 映像t=61.2 rs=4",
+2026-12-03T10:11:33.2334167Z         "111.8s 編集プレビュー終了: かかった時間 59.1秒（本来 60.0秒）/ 最長の固まり 0秒 / 動画エラー 0回 / まだ再生中=false",
+2026-12-03T10:11:33.2334605Z         "111.9s 書き出し開始（予定の長さ 60.0秒）",
+2026-12-03T10:11:33.2334947Z         "111.9s タップ要求 3回目",
+2026-12-03T10:11:33.2335333Z         "113.9s 書き出し: 選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。",
+2026-12-03T10:11:33.2335690Z         "116.2s ボタンが押された",
+2026-12-03T10:11:33.2335998Z         "118.0s 書き出し: 書き出し中… 0%",
+2026-12-03T10:11:33.2336406Z         "180.1s 書き出し: 書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。",
+2026-12-03T10:11:33.2337156Z         "180.1s 完成動画: 21.3MB video/mp4",
+2026-12-03T10:11:33.2337625Z         "180.3s 完成動画の音: 長さ 60.0秒 / 音量 0.0839 / 最初の3秒 0.0940 / 最後の3秒 0.0838",
+2026-12-03T10:11:33.2338063Z         "180.8s 完成動画の長さ: 60.0秒 / 大きさ 720x1280",
+2026-12-03T10:11:33.2338433Z         "180.9s 2回目の書き出し開始（最後の字幕だけ直した）",
+2026-12-03T10:11:33.2338760Z         "180.9s タップ要求 4回目",
+2026-12-03T10:11:33.2339240Z         "185.2s ボタンが押された",
+2026-12-03T10:11:33.2339634Z         "247.3s 2回目の書き出し: 66.4秒 / 記録: 前回と同じ場面（1／2）は、作り直さずに使います。 / ",
+2026-12-03T10:11:33.2340079Z         "247.6s 2回目の完成動画の長さ: 60.0秒 / 大きさ 720x1280 / エラー なし"
+2026-12-03T10:11:33.2340396Z       ],
+2026-12-03T10:11:33.2340595Z       "segments": [
+2026-12-03T10:11:33.2340808Z         {
+2026-12-03T10:11:33.2341014Z           "start": 0,
+2026-12-03T10:11:33.2341246Z           "end": 4.4,
+2026-12-03T10:11:33.2341541Z           "text": "こんにちは、道区リップ工房のテストです。",
+2026-12-03T10:11:33.2341816Z           "range": 0,
+2026-12-03T10:11:33.2342058Z           "marks": {}
+2026-12-03T10:11:33.2342272Z         },
+2026-12-03T10:11:33.2342477Z         {
+2026-12-03T10:11:33.2342682Z           "start": 4.4,
+2026-12-03T10:11:33.2342931Z           "end": 6.66,
+2026-12-03T10:11:33.2343230Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:11:33.2343517Z           "range": 0,
+2026-12-03T10:11:33.2343762Z           "marks": {}
+2026-12-03T10:11:33.2344015Z         },
+2026-12-03T10:11:33.2344224Z         {
+2026-12-03T10:11:33.2344450Z           "start": 6.66,
+2026-12-03T10:11:33.2344709Z           "end": 10.4,
+2026-12-03T10:11:33.2345019Z           "text": "これから動画の文字を確認します。",
+2026-12-03T10:11:33.2345317Z           "range": 0,
+2026-12-03T10:11:33.2345555Z           "marks": {}
+2026-12-03T10:11:33.2345784Z         },
+2026-12-03T10:11:33.2345985Z         {
+2026-12-03T10:11:33.2346191Z           "start": 10.4,
+2026-12-03T10:11:33.2346430Z           "end": 14.9,
+2026-12-03T10:11:33.2346915Z           "text": "こんにちは、道区リップ行房のテストです。",
+2026-12-03T10:11:33.2347232Z           "range": 0,
+2026-12-03T10:11:33.2347560Z           "marks": {}
+2026-12-03T10:11:33.2347785Z         },
+2026-12-03T10:11:33.2347984Z         {
+2026-12-03T10:11:33.2348186Z           "start": 14.9,
+2026-12-03T10:11:33.2348423Z           "end": 17.2,
+2026-12-03T10:11:33.2348708Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:11:33.2348964Z           "range": 0,
+2026-12-03T10:11:33.2349204Z           "marks": {}
+2026-12-03T10:11:33.2349430Z         }
+2026-12-03T10:11:33.2349614Z       ],
+2026-12-03T10:11:33.2349958Z       "result": "文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:11:33.2350307Z       "exportTrace": [
+2026-12-03T10:11:33.2350695Z         "4.4s probeReady#1(VIDEO,4000.00) rs=4 ct=89.99 停止中 開始",
+2026-12-03T10:11:33.2351098Z         "4.4s probeReady#1 完了 true",
+2026-12-03T10:11:33.2351435Z         "4.4s pickMimeType#1() 開始",
+2026-12-03T10:11:33.2351764Z         "4.4s pickMimeType#1 戻り string",
+2026-12-03T10:11:33.2352148Z         "4.4s seekTo#1(VIDEO,0.00) rs=4 ct=89.99 停止中 開始",
+2026-12-03T10:11:33.2352504Z         "4.4s video:seeking t=0.00 rs=4",
+2026-12-03T10:11:33.2352808Z         "4.6s video:seeked t=0.00 rs=4",
+2026-12-03T10:11:33.2353164Z         "4.6s seekTo#1 完了 ",
+2026-12-03T10:11:33.2353555Z         "4.6s testCanvasClean#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2353984Z         "5.1s testCanvasClean#1 完了 true",
+2026-12-03T10:11:33.2354691Z         "5.1s exportWithWebCodecs#1(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2355285Z         "5.2s decodeAudioRange16k#1(object,0.00,30.00) 開始",
+2026-12-03T10:11:33.2355691Z         "5.2s decodeAudioRange16k#1 完了 ",
+2026-12-03T10:11:33.2356095Z         "5.2s decodeAudioRange16k#2(object,60.00,90.00) 開始",
+2026-12-03T10:11:33.2356492Z         "5.2s decodeAudioRange16k#2 完了 ",
+2026-12-03T10:11:33.2356994Z         "5.2s getBgmPcm#1(object) 開始",
+2026-12-03T10:11:33.2357330Z         "6.1s getBgmPcm#1 完了 ",
+2026-12-03T10:11:33.2357801Z         "6.1s playMediaItem#1(VIDEO,0.00,30.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2358520Z         "6.1s seekTo#2(VIDEO,0.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2358935Z         "6.1s seekTo#2 完了 ",
+2026-12-03T10:11:33.2359313Z         "6.1s playWithRetry#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2359675Z         "6.1s video:play t=0.00 rs=4",
+2026-12-03T10:11:33.2359982Z         "6.1s video:playing t=0.00 rs=4",
+2026-12-03T10:11:33.2360356Z         "6.1s playWithRetry#1 完了 ",
+2026-12-03T10:11:33.2360664Z         "9.4s video:stalled t=3.21 rs=4",
+2026-12-03T10:11:33.2360964Z         "14.3s video:stalled t=8.15 rs=4",
+2026-12-03T10:11:33.2361286Z         "22.1s video:stalled t=15.96 rs=4",
+2026-12-03T10:11:33.2361613Z         "26.4s video:stalled t=20.26 rs=4",
+2026-12-03T10:11:33.2361928Z         "31.1s video:stalled t=24.95 rs=4",
+2026-12-03T10:11:33.2362239Z         "35.8s video:stalled t=29.62 rs=4",
+2026-12-03T10:11:33.2362603Z         "36.2s playMediaItem#1 完了 ",
+2026-12-03T10:11:33.2363111Z         "36.2s playMediaItem#2(VIDEO,60.00,90.00,function) rs=4 ct=30.02 停止中 開始",
+2026-12-03T10:11:33.2363700Z         "36.2s seekTo#3(VIDEO,60.00) rs=4 ct=30.02 停止中 開始",
+2026-12-03T10:11:33.2364067Z         "36.2s video:pause t=60.00 rs=4",
+2026-12-03T10:11:33.2364388Z         "36.2s video:seeking t=60.00 rs=4",
+2026-12-03T10:11:33.2364708Z         "36.3s video:seeked t=60.00 rs=4",
+2026-12-03T10:11:33.2365081Z         "36.3s seekTo#3 完了 ",
+2026-12-03T10:11:33.2365484Z         "36.3s playWithRetry#2(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:11:33.2365846Z         "36.3s video:play t=60.00 rs=4",
+2026-12-03T10:11:33.2366153Z         "36.3s video:playing t=60.00 rs=4",
+2026-12-03T10:11:33.2366511Z         "36.3s playWithRetry#2 完了 ",
+2026-12-03T10:11:33.2366968Z         "39.7s video:stalled t=63.32 rs=4",
+2026-12-03T10:11:33.2367313Z         "66.4s playMediaItem#2 完了 ",
+2026-12-03T10:11:33.2367605Z         "66.4s video:pause t=90.06 rs=4",
+2026-12-03T10:11:33.2367987Z         "67.1s exportWithWebCodecs#1 完了 21.3MB",
+2026-12-03T10:11:33.2368455Z         "73.4s probeReady#2(VIDEO,4000.00) rs=4 ct=90.06 停止中 開始",
+2026-12-03T10:11:33.2368872Z         "73.4s probeReady#2 完了 true",
+2026-12-03T10:11:33.2369202Z         "73.4s pickMimeType#2() 開始",
+2026-12-03T10:11:33.2369542Z         "73.4s pickMimeType#2 戻り string",
+2026-12-03T10:11:33.2369953Z         "73.4s seekTo#4(VIDEO,0.00) rs=4 ct=90.06 停止中 開始",
+2026-12-03T10:11:33.2370330Z         "73.4s video:seeking t=0.00 rs=4",
+2026-12-03T10:11:33.2370695Z         "73.6s seekTo#4 完了 ",
+2026-12-03T10:11:33.2371099Z         "73.6s testCanvasClean#2(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2371475Z         "73.8s video:seeked t=0.00 rs=4",
+2026-12-03T10:11:33.2371863Z         "73.9s testCanvasClean#2 完了 true",
+2026-12-03T10:11:33.2372446Z         "73.9s exportWithWebCodecs#2(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2373073Z         "73.9s decodeAudioRange16k#3(object,0.00,30.00) 開始",
+2026-12-03T10:11:33.2373493Z         "74.0s decodeAudioRange16k#3 完了 ",
+2026-12-03T10:11:33.2373858Z         "74.0s getBgmPcm#2(object) 開始",
+2026-12-03T10:11:33.2374280Z         "74.0s getBgmPcm#2 完了 ",
+2026-12-03T10:11:33.2374759Z         "74.1s playMediaItem#3(VIDEO,60.00,90.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2375286Z         "74.1s seekTo#5(VIDEO,60.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:11:33.2375643Z         "74.1s video:seeking t=60.00 rs=4",
+2026-12-03T10:11:33.2376132Z         "74.2s video:seeked t=60.00 rs=4",
+2026-12-03T10:11:33.2376472Z         "74.2s seekTo#5 完了 ",
+2026-12-03T10:11:33.2376987Z         "74.2s playWithRetry#3(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:11:33.2377353Z         "74.2s video:play t=60.00 rs=4",
+2026-12-03T10:11:33.2377675Z         "74.2s video:playing t=60.00 rs=4",
+2026-12-03T10:11:33.2378052Z         "74.2s playWithRetry#3 完了 ",
+2026-12-03T10:11:33.2378367Z         "78.1s video:stalled t=63.85 rs=4",
+2026-12-03T10:11:33.2378773Z         "104.2s playMediaItem#3 完了 ",
+2026-12-03T10:11:33.2379112Z         "104.3s video:pause t=90.02 rs=4",
+2026-12-03T10:11:33.2379669Z         "135.1s exportWithWebCodecs#2 完了 21.4MB"
+2026-12-03T10:11:33.2380002Z       ],
+2026-12-03T10:11:33.2380220Z       "exportLog": "",
+2026-12-03T10:11:33.2380631Z       "exportStatus": "書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。"
+2026-12-03T10:11:33.2381008Z     }
+2026-12-03T10:11:33.2381217Z   ],
+2026-12-03T10:11:33.2381418Z   "console": [],
+2026-12-03T10:11:33.2381643Z   "errors": [],
+2026-12-03T10:11:33.2381970Z   "appTitle": "みっちーClip工房（かんたん編集）",
+2026-12-03T10:11:33.2382275Z   "audioEncoder": {
+2026-12-03T10:11:33.2382507Z     "aac": false,
+2026-12-03T10:11:33.2382743Z     "opus": false,
+2026-12-03T10:11:33.2383004Z     "videoEncoder": true,
+2026-12-03T10:11:33.2383395Z     "mediaRecorder": "video/mp4;codecs=avc1,mp4a.40.2 | video/mp4"
+2026-12-03T10:11:33.2383812Z   },
+2026-12-03T10:11:33.2384031Z   "isIOS": true,
+2026-12-03T10:11:33.2384259Z   "env": {
+2026-12-03T10:11:33.2384868Z     "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1",
+2026-12-03T10:11:33.2385575Z     "mem": null,
+2026-12-03T10:11:33.2385805Z     "cores": 4,
+2026-12-03T10:11:33.2386038Z     "screen": "390x844@3",
+2026-12-03T10:11:33.2386295Z     "VideoEncoder": "function",
+2026-12-03T10:11:33.2386573Z     "AudioEncoder": "undefined",
+2026-12-03T10:11:33.2386975Z     "h264": true,
+2026-12-03T10:11:33.2387192Z     "recAac": [
+2026-12-03T10:11:33.2387434Z       true,
+2026-12-03T10:11:33.2387651Z       true
+2026-12-03T10:11:33.2387866Z     ],
+2026-12-03T10:11:33.2388071Z     "rvfc": true,
+2026-12-03T10:11:33.2388304Z     "wakeLock": false,
+2026-12-03T10:11:33.2388540Z     "webgpu": false
+2026-12-03T10:11:33.2388761Z   },
+2026-12-03T10:11:33.2388962Z   "done": true,
+2026-12-03T10:11:33.2411707Z   "finished": "2026-12-03T10:11:30.777Z"
+2026-12-03T10:11:33.2412069Z }
+2026-12-03T10:11:33.2412411Z かかった時間 273 秒
+2026-12-03T10:11:33.2596292Z ##[group]Run python3 ios-test/bs/run_bs.py r15 1800 "iPhone 15:17|iPhone 15:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T10:11:33.2597498Z [36;1mpython3 ios-test/bs/run_bs.py r15 1800 "iPhone 15:17|iPhone 15:18" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T10:11:33.2626380Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:11:33.2626607Z env:
+2026-12-03T10:11:33.2627818Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:11:33.2628099Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:11:33.2628325Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:11:33.2628533Z   BS_BUILD: preview-5
+2026-12-03T10:11:33.2628718Z ##[endgroup]
+2026-12-03T10:11:33.4106188Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T10:11:33.4107691Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T10:15:59.6247337Z 使う端末: iPhone 15 iOS 17
+2026-12-03T10:15:59.6248040Z 接続まで 18 秒
+2026-12-03T10:15:59.6248363Z タップした: transcribeBtn 28 秒
+2026-12-03T10:15:59.6248698Z タップした: playAllBtn 50 秒
+2026-12-03T10:15:59.6249043Z タップした: exportBtn 115 秒
+2026-12-03T10:15:59.6249345Z タップした: exportBtn 184 秒
+2026-12-03T10:15:59.6249980Z "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+2026-12-03T10:15:59.6250658Z ==== r15 ====
+2026-12-03T10:15:59.6250896Z {
+2026-12-03T10:15:59.6251114Z   "target": "r15",
+2026-12-03T10:15:59.6251365Z   "mode": "tap",
+2026-12-03T10:15:59.6251632Z   "appUrl": "/preview/easy.html",
+2026-12-03T10:15:59.6252368Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+2026-12-03T10:15:59.6253075Z   "started": "2026-12-03T10:11:51.293Z",
+2026-12-03T10:15:59.6253394Z   "decode": {},
+2026-12-03T10:15:59.6253650Z   "flows": [
+2026-12-03T10:15:59.6253879Z     {
+2026-12-03T10:15:59.6254120Z       "file": "real150.mp4",
+2026-12-03T10:15:59.6254400Z       "timeline": [
+2026-12-03T10:15:59.6254729Z         "3.5s 動画を選択",
+2026-12-03T10:15:59.6255248Z         "4.0s 状態: 音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。",
+2026-12-03T10:15:59.6255732Z         "13.6s 動画の長さ=150",
+2026-12-03T10:15:59.6256233Z         "14.4s 保存メモ: 動画はこの端末の中に保存されています（74.0 MB）。次回開いても、映像ごと続きから使えます。",
+2026-12-03T10:15:59.6256859Z         "14.4s 範囲数=2",
+2026-12-03T10:15:59.6257144Z         "14.4s 作業用コピー確認失敗 Can't find variable: ownedWorkNames",
+2026-12-03T10:15:59.6257419Z         "14.4s transcribeBtn.disabled=false",
+2026-12-03T10:15:59.6257684Z         "14.5s タップ要求 1回目",
+2026-12-03T10:15:59.6257893Z         "19.6s ボタンが押された",
+2026-12-03T10:15:59.6258101Z         "19.6s 文字起こし開始",
+2026-12-03T10:15:59.6258410Z         "20.6s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 7%",
+2026-12-03T10:15:59.6258806Z         "21.6s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 76%",
+2026-12-03T10:15:59.6259153Z         "22.7s 状態: 文字起こし中です… 範囲1／2　全体 1%（目安）",
+2026-12-03T10:15:59.6259410Z         "23.7s 状態: 文字起こし中です… 範囲1／2　全体 3%（目安）",
+2026-12-03T10:15:59.6259659Z         "24.7s 状態: 文字起こし中です… 範囲1／2　全体 6%（目安）",
+2026-12-03T10:15:59.6259917Z         "25.7s 状態: 文字起こし中です… 範囲1／2　全体 9%（目安）",
+2026-12-03T10:15:59.6260166Z         "26.7s 状態: 文字起こし中です… 範囲1／2　全体 12%（目安）",
+2026-12-03T10:15:59.6260424Z         "27.7s 状態: 文字起こし中です… 範囲1／2　全体 14%（目安）",
+2026-12-03T10:15:59.6260676Z         "28.7s 状態: 文字起こし中です… 範囲1／2　全体 17%（目安）",
+2026-12-03T10:15:59.6260931Z         "29.7s 状態: 文字起こし中です… 範囲2／2　全体 51%（目安）",
+2026-12-03T10:15:59.6261189Z         "30.7s 状態: 文字起こし中です… 範囲2／2　全体 54%（目安）",
+2026-12-03T10:15:59.6261433Z         "31.7s 状態: 文字起こし中です… 範囲2／2　全体 56%（目安）",
+2026-12-03T10:15:59.6262078Z         "32.7s 状態: 文字起こし中です… 範囲2／2　全体 60%（目安）",
+2026-12-03T10:15:59.6262327Z         "33.7s 状態: 文字起こし中です… 範囲2／2　全体 63%（目安）",
+2026-12-03T10:15:59.6262597Z         "34.7s 状態: 文字起こし中です… 範囲2／2　全体 65%（目安）",
+2026-12-03T10:15:59.6262972Z         "35.7s 状態: 文字起こし完了：19 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。（この端末では軽いモデルを使ったので、誤字がないか字幕を確認してください）",
+2026-12-03T10:15:59.6263416Z         "35.7s 使った方式: cpu-light / 範囲: [[0,30],[60,90]] / 選択モデル: Xenova/whisper-base",
+2026-12-03T10:15:59.6263749Z         "35.7s 編集プレビュー開始（長さ 60.0秒）",
+2026-12-03T10:15:59.6264077Z         "35.7s プレビュー動画が音を拾う仕組みにつながっている=false / 拾う用の別動画=false / 動画の保存場所=なし",
+2026-12-03T10:15:59.6264356Z         "35.8s タップ要求 2回目",
+2026-12-03T10:15:59.6264569Z         "41.7s ボタンが押された",
+2026-12-03T10:15:59.6264791Z         "44.3s 表示: 全体プレビュー中（1／2）",
+2026-12-03T10:15:59.6265022Z         "44.3s 場面 1 開始 t=2.3",
+2026-12-03T10:15:59.6265248Z         "72.3s 表示: 全体プレビュー中（2／2）",
+2026-12-03T10:15:59.6265464Z         "72.3s 場面 2 開始 t=60.1",
+2026-12-03T10:15:59.6265718Z         "73.3s 経過 30秒 映像t=61.1 rs=4",
+2026-12-03T10:15:59.6266066Z         "102.4s 編集プレビュー終了: かかった時間 59.1秒（本来 60.0秒）/ 最長の固まり 0秒 / 動画エラー 0回 / まだ再生中=false",
+2026-12-03T10:15:59.6266558Z         "102.5s 書き出し開始（予定の長さ 60.0秒）",
+2026-12-03T10:15:59.6266936Z         "102.5s タップ要求 3回目",
+2026-12-03T10:15:59.6267287Z         "104.5s 書き出し: 選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。",
+2026-12-03T10:15:59.6267550Z         "106.9s ボタンが押された",
+2026-12-03T10:15:59.6267767Z         "109.3s 書き出し: 書き出し中… 0%",
+2026-12-03T10:15:59.6268035Z         "171.4s 書き出し: 書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。",
+2026-12-03T10:15:59.6268323Z         "171.5s 完成動画: 82.5MB video/mp4",
+2026-12-03T10:15:59.6268640Z         "171.6s 完成動画の音: 長さ 60.0秒 / 音量 0.0839 / 最初の3秒 0.0934 / 最後の3秒 0.0837",
+2026-12-03T10:15:59.6268948Z         "171.7s 完成動画の長さ: 60.0秒 / 大きさ 720x1280",
+2026-12-03T10:15:59.6269205Z         "171.7s 2回目の書き出し開始（最後の字幕だけ直した）",
+2026-12-03T10:15:59.6269430Z         "171.8s タップ要求 4回目",
+2026-12-03T10:15:59.6269629Z         "175.3s ボタンが押された",
+2026-12-03T10:15:59.6269931Z         "237.9s 2回目の書き出し: 66.2秒 / 記録: 前回と同じ場面（1／2）は、作り直さずに使います。 / ",
+2026-12-03T10:15:59.6270258Z         "238.0s 2回目の完成動画の長さ: 60.0秒 / 大きさ 720x1280 / エラー なし"
+2026-12-03T10:15:59.6270500Z       ],
+2026-12-03T10:15:59.6270672Z       "segments": [
+2026-12-03T10:15:59.6270833Z         {
+2026-12-03T10:15:59.6270986Z           "start": 0,
+2026-12-03T10:15:59.6271168Z           "end": 4.44,
+2026-12-03T10:15:59.6271390Z           "text": "こんにちは、みっちゆくりプコーボーのテストです。",
+2026-12-03T10:15:59.6271599Z           "range": 0,
+2026-12-03T10:15:59.6271758Z           "marks": {}
+2026-12-03T10:15:59.6271923Z         },
+2026-12-03T10:15:59.6272070Z         {
+2026-12-03T10:15:59.6272227Z           "start": 4.44,
+2026-12-03T10:15:59.6272406Z           "end": 6.68,
+2026-12-03T10:15:59.6272610Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:15:59.6272808Z           "range": 0,
+2026-12-03T10:15:59.6272971Z           "marks": {}
+2026-12-03T10:15:59.6273128Z         },
+2026-12-03T10:15:59.6273273Z         {
+2026-12-03T10:15:59.6273572Z           "start": 6.68,
+2026-12-03T10:15:59.6273759Z           "end": 10.48,
+2026-12-03T10:15:59.6273979Z           "text": "これから動画の文字をご視聴かくにします。",
+2026-12-03T10:15:59.6274195Z           "range": 0,
+2026-12-03T10:15:59.6274354Z           "marks": {}
+2026-12-03T10:15:59.6274511Z         },
+2026-12-03T10:15:59.6274658Z         {
+2026-12-03T10:15:59.6274811Z           "start": 10.48,
+2026-12-03T10:15:59.6274990Z           "end": 14.96,
+2026-12-03T10:15:59.6275214Z           "text": "こんにちは、みっちゆくり、プコーボーのテスとです。",
+2026-12-03T10:15:59.6275439Z           "range": 0,
+2026-12-03T10:15:59.6275597Z           "marks": {}
+2026-12-03T10:15:59.6275757Z         },
+2026-12-03T10:15:59.6275902Z         {
+2026-12-03T10:15:59.6276052Z           "start": 14.96,
+2026-12-03T10:15:59.6276229Z           "end": 17.24,
+2026-12-03T10:15:59.6276429Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:15:59.6276619Z           "range": 0,
+2026-12-03T10:15:59.6276918Z           "marks": {}
+2026-12-03T10:15:59.6277079Z         }
+2026-12-03T10:15:59.6277238Z       ],
+2026-12-03T10:15:59.6277564Z       "result": "文字起こし完了：19 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。（この端末では軽いモデルを使ったので、誤字がないか字幕を確認してください）",
+2026-12-03T10:15:59.6277992Z       "exportTrace": [
+2026-12-03T10:15:59.6278265Z         "4.4s probeReady#1(VIDEO,4000.00) rs=4 ct=90.07 停止中 開始",
+2026-12-03T10:15:59.6278558Z         "4.4s probeReady#1 完了 true",
+2026-12-03T10:15:59.6278804Z         "4.4s pickMimeType#1() 開始",
+2026-12-03T10:15:59.6279048Z         "4.4s pickMimeType#1 戻り string",
+2026-12-03T10:15:59.6279318Z         "4.4s seekTo#1(VIDEO,0.00) rs=4 ct=90.07 停止中 開始",
+2026-12-03T10:15:59.6279560Z         "4.5s video:seeking t=0.00 rs=4",
+2026-12-03T10:15:59.6279779Z         "4.5s video:seeked t=0.00 rs=4",
+2026-12-03T10:15:59.6280026Z         "4.5s seekTo#1 完了 ",
+2026-12-03T10:15:59.6280297Z         "4.5s testCanvasClean#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6280589Z         "4.9s testCanvasClean#1 完了 true",
+2026-12-03T10:15:59.6280982Z         "4.9s exportWithWebCodecs#1(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6281382Z         "5.0s decodeAudioRange16k#1(object,0.00,30.00) 開始",
+2026-12-03T10:15:59.6281679Z         "5.0s decodeAudioRange16k#1 完了 ",
+2026-12-03T10:15:59.6281966Z         "5.0s decodeAudioRange16k#2(object,60.00,90.00) 開始",
+2026-12-03T10:15:59.6282241Z         "5.1s decodeAudioRange16k#2 完了 ",
+2026-12-03T10:15:59.6282495Z         "5.1s getBgmPcm#1(object) 開始",
+2026-12-03T10:15:59.6282738Z         "5.8s getBgmPcm#1 完了 ",
+2026-12-03T10:15:59.6283063Z         "5.8s playMediaItem#1(VIDEO,0.00,30.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6283419Z         "5.8s seekTo#2(VIDEO,0.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6283685Z         "5.8s seekTo#2 完了 ",
+2026-12-03T10:15:59.6283945Z         "5.8s playWithRetry#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6284190Z         "5.8s video:play t=0.00 rs=4",
+2026-12-03T10:15:59.6284400Z         "5.8s video:playing t=0.00 rs=4",
+2026-12-03T10:15:59.6284644Z         "5.8s playWithRetry#1 完了 ",
+2026-12-03T10:15:59.6285033Z         "37.1s playMediaItem#1 完了 ",
+2026-12-03T10:15:59.6285375Z         "37.1s playMediaItem#2(VIDEO,60.00,90.00,function) rs=4 ct=30.02 停止中 開始",
+2026-12-03T10:15:59.6285750Z         "37.1s seekTo#3(VIDEO,60.00) rs=4 ct=30.02 停止中 開始",
+2026-12-03T10:15:59.6286000Z         "37.1s video:pause t=60.00 rs=4",
+2026-12-03T10:15:59.6286232Z         "37.1s video:seeking t=60.00 rs=4",
+2026-12-03T10:15:59.6286453Z         "37.2s video:seeked t=60.00 rs=4",
+2026-12-03T10:15:59.6287030Z         "37.2s seekTo#3 完了 ",
+2026-12-03T10:15:59.6287304Z         "37.2s playWithRetry#2(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:15:59.6287568Z         "37.2s video:play t=60.00 rs=4",
+2026-12-03T10:15:59.6287784Z         "37.2s video:playing t=60.00 rs=4",
+2026-12-03T10:15:59.6288031Z         "37.2s playWithRetry#2 完了 ",
+2026-12-03T10:15:59.6288264Z         "67.4s playMediaItem#2 完了 ",
+2026-12-03T10:15:59.6288469Z         "67.4s video:pause t=90.02 rs=4",
+2026-12-03T10:15:59.6288755Z         "67.9s exportWithWebCodecs#1 完了 82.5MB",
+2026-12-03T10:15:59.6289067Z         "72.9s probeReady#2(VIDEO,4000.00) rs=4 ct=90.03 停止中 開始",
+2026-12-03T10:15:59.6289477Z         "72.9s probeReady#2 完了 true",
+2026-12-03T10:15:59.6289716Z         "72.9s pickMimeType#2() 開始",
+2026-12-03T10:15:59.6289955Z         "72.9s pickMimeType#2 戻り string",
+2026-12-03T10:15:59.6290229Z         "72.9s seekTo#4(VIDEO,0.00) rs=4 ct=90.03 停止中 開始",
+2026-12-03T10:15:59.6290483Z         "73.0s video:seeking t=0.00 rs=4",
+2026-12-03T10:15:59.6290693Z         "73.0s video:seeked t=0.00 rs=4",
+2026-12-03T10:15:59.6290932Z         "73.0s seekTo#4 完了 ",
+2026-12-03T10:15:59.6291193Z         "73.0s testCanvasClean#2(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6291488Z         "73.4s testCanvasClean#2 完了 true",
+2026-12-03T10:15:59.6291871Z         "73.4s exportWithWebCodecs#2(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6292279Z         "73.4s decodeAudioRange16k#3(object,0.00,30.00) 開始",
+2026-12-03T10:15:59.6292588Z         "73.5s decodeAudioRange16k#3 完了 ",
+2026-12-03T10:15:59.6292841Z         "73.5s getBgmPcm#2(object) 開始",
+2026-12-03T10:15:59.6293093Z         "73.5s getBgmPcm#2 完了 ",
+2026-12-03T10:15:59.6293419Z         "73.5s playMediaItem#3(VIDEO,60.00,90.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6293792Z         "73.5s seekTo#5(VIDEO,60.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:15:59.6294037Z         "73.5s video:seeking t=60.00 rs=4",
+2026-12-03T10:15:59.6294258Z         "73.6s video:seeked t=60.00 rs=4",
+2026-12-03T10:15:59.6294493Z         "73.6s seekTo#5 完了 ",
+2026-12-03T10:15:59.6294763Z         "73.6s playWithRetry#3(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:15:59.6295010Z         "73.6s video:play t=60.00 rs=4",
+2026-12-03T10:15:59.6295226Z         "73.6s video:playing t=60.00 rs=4",
+2026-12-03T10:15:59.6295469Z         "73.6s playWithRetry#3 完了 ",
+2026-12-03T10:15:59.6295715Z         "103.9s playMediaItem#3 完了 ",
+2026-12-03T10:15:59.6295928Z         "103.9s video:pause t=90.03 rs=4",
+2026-12-03T10:15:59.6296200Z         "134.6s exportWithWebCodecs#2 完了 79.2MB"
+2026-12-03T10:15:59.6296416Z       ],
+2026-12-03T10:15:59.6296570Z       "exportLog": "",
+2026-12-03T10:15:59.6297030Z       "exportStatus": "書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。"
+2026-12-03T10:15:59.6297273Z     }
+2026-12-03T10:15:59.6297423Z   ],
+2026-12-03T10:15:59.6297579Z   "console": [],
+2026-12-03T10:15:59.6297757Z   "errors": [],
+2026-12-03T10:15:59.6298012Z   "appTitle": "みっちーClip工房（かんたん編集）",
+2026-12-03T10:15:59.6298232Z   "audioEncoder": {
+2026-12-03T10:15:59.6298405Z     "aac": false,
+2026-12-03T10:15:59.6298566Z     "opus": false,
+2026-12-03T10:15:59.6298743Z     "videoEncoder": true,
+2026-12-03T10:15:59.6298999Z     "mediaRecorder": "video/mp4;codecs=avc1,mp4a.40.2 | video/mp4"
+2026-12-03T10:15:59.6299265Z   },
+2026-12-03T10:15:59.6299421Z   "isIOS": true,
+2026-12-03T10:15:59.6299585Z   "env": {
+2026-12-03T10:15:59.6300120Z     "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+2026-12-03T10:15:59.6300562Z     "mem": null,
+2026-12-03T10:15:59.6300725Z     "cores": 4,
+2026-12-03T10:15:59.6300898Z     "screen": "393x852@3",
+2026-12-03T10:15:59.6301095Z     "VideoEncoder": "function",
+2026-12-03T10:15:59.6301310Z     "AudioEncoder": "undefined",
+2026-12-03T10:15:59.6301504Z     "h264": true,
+2026-12-03T10:15:59.6301667Z     "recAac": [
+2026-12-03T10:15:59.6301825Z       true,
+2026-12-03T10:15:59.6301977Z       true
+2026-12-03T10:15:59.6302133Z     ],
+2026-12-03T10:15:59.6302283Z     "rvfc": true,
+2026-12-03T10:15:59.6302448Z     "wakeLock": false,
+2026-12-03T10:15:59.6302621Z     "webgpu": false
+2026-12-03T10:15:59.6302782Z   },
+2026-12-03T10:15:59.6302932Z   "done": true,
+2026-12-03T10:15:59.6303103Z   "finished": "2026-12-03T10:15:57.387Z"
+2026-12-03T10:15:59.6303312Z }
+2026-12-03T10:15:59.6303487Z かかった時間 266 秒
+2026-12-03T10:15:59.6518445Z ##[group]Run python3 ios-test/bs/run_bs.py r16 1800 "iPhone 16:18|iPhone 16:26" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T10:15:59.6520082Z [36;1mpython3 ios-test/bs/run_bs.py r16 1800 "iPhone 16:18|iPhone 16:26" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T10:15:59.6548910Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:15:59.6549132Z env:
+2026-12-03T10:15:59.6549476Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:15:59.6549725Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:15:59.6549945Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:15:59.6550151Z   BS_BUILD: preview-5
+2026-12-03T10:15:59.6550326Z ##[endgroup]
+2026-12-03T10:15:59.8024429Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T10:15:59.8025238Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T10:20:35.2698221Z 使う端末: iPhone 16 iOS 18
+2026-12-03T10:20:35.2699763Z 接続まで 25 秒
+2026-12-03T10:20:35.2700116Z タップした: transcribeBtn 30 秒
+2026-12-03T10:20:35.2700456Z タップした: playAllBtn 53 秒
+2026-12-03T10:20:35.2700760Z タップした: exportBtn 118 秒
+2026-12-03T10:20:35.2701059Z タップした: exportBtn 187 秒
+2026-12-03T10:20:35.2701688Z "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"
+2026-12-03T10:20:35.2702162Z ==== r16 ====
+2026-12-03T10:20:35.2702334Z {
+2026-12-03T10:20:35.2702741Z   "target": "r16",
+2026-12-03T10:20:35.2703048Z   "mode": "tap",
+2026-12-03T10:20:35.2703420Z   "appUrl": "/preview/easy.html",
+2026-12-03T10:20:35.2703989Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+2026-12-03T10:20:35.2704519Z   "started": "2026-12-03T10:16:25.634Z",
+2026-12-03T10:20:35.2704897Z   "decode": {},
+2026-12-03T10:20:35.2705182Z   "flows": [
+2026-12-03T10:20:35.2705452Z     {
+2026-12-03T10:20:35.2705726Z       "file": "real150.mp4",
+2026-12-03T10:20:35.2715686Z       "timeline": [
+2026-12-03T10:20:35.2716005Z         "3.8s 動画を選択",
+2026-12-03T10:20:35.2716405Z         "4.3s 状態: 音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。",
+2026-12-03T10:20:35.2716839Z         "13.9s 動画の長さ=150",
+2026-12-03T10:20:35.2717180Z         "14.7s 保存メモ: 動画はこの端末の中に保存されています（74.0 MB）。次回開いても、映像ごと続きから使えます。",
+2026-12-03T10:20:35.2717470Z         "14.7s 範囲数=2",
+2026-12-03T10:20:35.2717755Z         "14.7s 作業用コピー確認失敗 Can't find variable: ownedWorkNames",
+2026-12-03T10:20:35.2718066Z         "14.7s transcribeBtn.disabled=false",
+2026-12-03T10:20:35.2718334Z         "14.7s タップ要求 1回目",
+2026-12-03T10:20:35.2718545Z         "21.5s ボタンが押された",
+2026-12-03T10:20:35.2718762Z         "21.7s 文字起こし開始",
+2026-12-03T10:20:35.2719081Z         "22.7s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 8%",
+2026-12-03T10:20:35.2719446Z         "23.7s 状態: モデルをダウンロード中：onnx/encoder_model_quantized.onnx 75%",
+2026-12-03T10:20:35.2719815Z         "24.7s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 74%",
+2026-12-03T10:20:35.2720573Z         "25.7s 状態: 文字起こし中です… 範囲1／2　全体 0%（目安）",
+2026-12-03T10:20:35.2720830Z         "26.7s 状態: 文字起こし中です… 範囲1／2　全体 3%（目安）",
+2026-12-03T10:20:35.2721078Z         "27.7s 状態: 文字起こし中です… 範囲1／2　全体 5%（目安）",
+2026-12-03T10:20:35.2721340Z         "28.7s 状態: 文字起こし中です… 範囲1／2　全体 8%（目安）",
+2026-12-03T10:20:35.2721600Z         "29.7s 状態: 文字起こし中です… 範囲1／2　全体 11%（目安）",
+2026-12-03T10:20:35.2721869Z         "30.7s 状態: 文字起こし中です… 範囲1／2　全体 14%（目安）",
+2026-12-03T10:20:35.2722113Z         "31.7s 状態: 文字起こし中です… 範囲1／2　全体 17%（目安）",
+2026-12-03T10:20:35.2722366Z         "32.7s 状態: 文字起こし中です… 範囲1／2　全体 19%（目安）",
+2026-12-03T10:20:35.2722611Z         "33.7s 状態: 文字起こし中です… 範囲2／2　全体 51%（目安）",
+2026-12-03T10:20:35.2723068Z         "34.7s 状態: 文字起こし中です… 範囲2／2　全体 54%（目安）",
+2026-12-03T10:20:35.2723321Z         "35.7s 状態: 文字起こし中です… 範囲2／2　全体 56%（目安）",
+2026-12-03T10:20:35.2723569Z         "36.7s 状態: 文字起こし中です… 範囲2／2　全体 60%（目安）",
+2026-12-03T10:20:35.2723825Z         "37.8s 状態: 文字起こし中です… 範囲2／2　全体 64%（目安）",
+2026-12-03T10:20:35.2724089Z         "38.8s 状態: 文字起こし中です… 範囲2／2　全体 66%（目安）",
+2026-12-03T10:20:35.2724335Z         "39.8s 状態: 文字起こし中です… 範囲2／2　全体 69%（目安）",
+2026-12-03T10:20:35.2724635Z         "40.8s 状態: 文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:20:35.2725004Z         "40.8s 使った方式: cpu / 範囲: [[0,30],[60,90]] / 選択モデル: Xenova/whisper-base",
+2026-12-03T10:20:35.2725319Z         "40.8s 編集プレビュー開始（長さ 60.0秒）",
+2026-12-03T10:20:35.2725641Z         "40.8s プレビュー動画が音を拾う仕組みにつながっている=false / 拾う用の別動画=false / 動画の保存場所=なし",
+2026-12-03T10:20:35.2725926Z         "40.8s タップ要求 2回目",
+2026-12-03T10:20:35.2726140Z         "45.0s ボタンが押された",
+2026-12-03T10:20:35.2726399Z         "47.6s 表示: 全体プレビュー中（1／2）",
+2026-12-03T10:20:35.2726738Z         "47.6s 場面 1 開始 t=2.3",
+2026-12-03T10:20:35.2726956Z         "75.6s 表示: 全体プレビュー中（2／2）",
+2026-12-03T10:20:35.2727172Z         "75.6s 場面 2 開始 t=60.1",
+2026-12-03T10:20:35.2727409Z         "76.6s 経過 30秒 映像t=61.1 rs=4",
+2026-12-03T10:20:35.2727780Z         "105.7s 編集プレビュー終了: かかった時間 59.1秒（本来 60.0秒）/ 最長の固まり 0秒 / 動画エラー 0回 / まだ再生中=false",
+2026-12-03T10:20:35.2728115Z         "105.8s 書き出し開始（予定の長さ 60.0秒）",
+2026-12-03T10:20:35.2728339Z         "105.8s タップ要求 3回目",
+2026-12-03T10:20:35.2728623Z         "107.8s 書き出し: 選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。",
+2026-12-03T10:20:35.2728883Z         "109.8s ボタンが押された",
+2026-12-03T10:20:35.2729095Z         "109.8s 書き出し: 書き出し中… 0%",
+2026-12-03T10:20:35.2729311Z         "117.8s 書き出し: 書き出し中… 10%",
+2026-12-03T10:20:35.2729534Z         "123.9s 書き出し: 書き出し中… 20%",
+2026-12-03T10:20:35.2729744Z         "129.9s 書き出し: 書き出し中… 30%",
+2026-12-03T10:20:35.2729958Z         "135.9s 書き出し: 書き出し中… 40%",
+2026-12-03T10:20:35.2730166Z         "141.9s 書き出し: 書き出し中… 50%",
+2026-12-03T10:20:35.2730395Z         "147.9s 書き出し: 書き出し中… 60%",
+2026-12-03T10:20:35.2730615Z         "154.0s 書き出し: 書き出し中… 70%",
+2026-12-03T10:20:35.2730823Z         "160.0s 書き出し: 書き出し中… 80%",
+2026-12-03T10:20:35.2731033Z         "166.0s 書き出し: 書き出し中… 90%",
+2026-12-03T10:20:35.2731293Z         "174.0s 書き出し: 書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。",
+2026-12-03T10:20:35.2731725Z         "174.0s 完成動画: 21.2MB video/mp4",
+2026-12-03T10:20:35.2732041Z         "174.1s 完成動画の音: 長さ 60.0秒 / 音量 0.0839 / 最初の3秒 0.0934 / 最後の3秒 0.0837",
+2026-12-03T10:20:35.2732344Z         "174.1s 完成動画の長さ: 60.0秒 / 大きさ 720x1280",
+2026-12-03T10:20:35.2732589Z         "174.2s 2回目の書き出し開始（最後の字幕だけ直した）",
+2026-12-03T10:20:35.2732822Z         "174.2s タップ要求 4回目",
+2026-12-03T10:20:35.2733029Z         "178.9s ボタンが押された",
+2026-12-03T10:20:35.2733306Z         "240.5s 2回目の書き出し: 66.3秒 / 記録: 前回と同じ場面（1／2）は、作り直さずに使います。 / ",
+2026-12-03T10:20:35.2733613Z         "240.5s 2回目の完成動画の長さ: 60.0秒 / 大きさ 720x1280 / エラー なし"
+2026-12-03T10:20:35.2733837Z       ],
+2026-12-03T10:20:35.2734187Z       "segments": [
+2026-12-03T10:20:35.2734357Z         {
+2026-12-03T10:20:35.2734510Z           "start": 0,
+2026-12-03T10:20:35.2734683Z           "end": 4.4,
+2026-12-03T10:20:35.2734906Z           "text": "こんにちは、道区リップ工房のテストです。",
+2026-12-03T10:20:35.2735115Z           "range": 0,
+2026-12-03T10:20:35.2735292Z           "marks": {}
+2026-12-03T10:20:35.2735454Z         },
+2026-12-03T10:20:35.2735598Z         {
+2026-12-03T10:20:35.2735759Z           "start": 4.4,
+2026-12-03T10:20:35.2735936Z           "end": 6.66,
+2026-12-03T10:20:35.2736149Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:20:35.2736336Z           "range": 0,
+2026-12-03T10:20:35.2736497Z           "marks": {}
+2026-12-03T10:20:35.2736771Z         },
+2026-12-03T10:20:35.2736925Z         {
+2026-12-03T10:20:35.2737082Z           "start": 6.66,
+2026-12-03T10:20:35.2737254Z           "end": 10.4,
+2026-12-03T10:20:35.2737465Z           "text": "これから動画の文字を確認します。",
+2026-12-03T10:20:35.2737663Z           "range": 0,
+2026-12-03T10:20:35.2737824Z           "marks": {}
+2026-12-03T10:20:35.2737998Z         },
+2026-12-03T10:20:35.2738146Z         {
+2026-12-03T10:20:35.2738294Z           "start": 10.4,
+2026-12-03T10:20:35.2738474Z           "end": 14.9,
+2026-12-03T10:20:35.2738681Z           "text": "こんにちは、道区リップ行房のテストです。",
+2026-12-03T10:20:35.2738885Z           "range": 0,
+2026-12-03T10:20:35.2739047Z           "marks": {}
+2026-12-03T10:20:35.2739211Z         },
+2026-12-03T10:20:35.2739355Z         {
+2026-12-03T10:20:35.2739504Z           "start": 14.9,
+2026-12-03T10:20:35.2739671Z           "end": 17.2,
+2026-12-03T10:20:35.2739866Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:20:35.2740057Z           "range": 0,
+2026-12-03T10:20:35.2740219Z           "marks": {}
+2026-12-03T10:20:35.2740377Z         }
+2026-12-03T10:20:35.2740516Z       ],
+2026-12-03T10:20:35.2740757Z       "result": "文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:20:35.2741011Z       "exportTrace": [
+2026-12-03T10:20:35.2741284Z         "4.0s probeReady#1(VIDEO,4000.00) rs=4 ct=90.16 停止中 開始",
+2026-12-03T10:20:35.2741579Z         "4.0s probeReady#1 完了 true",
+2026-12-03T10:20:35.2741826Z         "4.0s pickMimeType#1() 開始",
+2026-12-03T10:20:35.2742075Z         "4.0s pickMimeType#1 戻り string",
+2026-12-03T10:20:35.2742351Z         "4.0s seekTo#1(VIDEO,0.00) rs=4 ct=90.16 停止中 開始",
+2026-12-03T10:20:35.2742723Z         "4.1s video:seeking t=0.00 rs=4",
+2026-12-03T10:20:35.2742938Z         "4.2s video:seeked t=0.00 rs=4",
+2026-12-03T10:20:35.2743180Z         "4.2s seekTo#1 完了 ",
+2026-12-03T10:20:35.2743457Z         "4.2s testCanvasClean#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2743739Z         "4.7s testCanvasClean#1 完了 true",
+2026-12-03T10:20:35.2744102Z         "4.7s exportWithWebCodecs#1(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2744484Z         "4.8s decodeAudioRange16k#1(object,0.00,30.00) 開始",
+2026-12-03T10:20:35.2744769Z         "4.8s decodeAudioRange16k#1 完了 ",
+2026-12-03T10:20:35.2745046Z         "4.8s decodeAudioRange16k#2(object,60.00,90.00) 開始",
+2026-12-03T10:20:35.2745431Z         "4.9s decodeAudioRange16k#2 完了 ",
+2026-12-03T10:20:35.2745680Z         "4.9s getBgmPcm#1(object) 開始",
+2026-12-03T10:20:35.2745913Z         "5.4s getBgmPcm#1 完了 ",
+2026-12-03T10:20:35.2746228Z         "5.5s playMediaItem#1(VIDEO,0.00,30.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2746591Z         "5.5s seekTo#2(VIDEO,0.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2747089Z         "5.5s seekTo#2 完了 ",
+2026-12-03T10:20:35.2747343Z         "5.5s playWithRetry#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2747592Z         "5.5s video:play t=0.00 rs=4",
+2026-12-03T10:20:35.2747797Z         "5.5s video:playing t=0.00 rs=4",
+2026-12-03T10:20:35.2748042Z         "5.5s playWithRetry#1 完了 ",
+2026-12-03T10:20:35.2748250Z         "9.4s video:stalled t=3.86 rs=4",
+2026-12-03T10:20:35.2748466Z         "14.0s video:stalled t=8.47 rs=4",
+2026-12-03T10:20:35.2748685Z         "18.6s video:stalled t=13.11 rs=4",
+2026-12-03T10:20:35.2748911Z         "22.9s video:stalled t=17.39 rs=4",
+2026-12-03T10:20:35.2749138Z         "30.0s video:stalled t=24.47 rs=4",
+2026-12-03T10:20:35.2749348Z         "34.6s video:stalled t=29.09 rs=4",
+2026-12-03T10:20:35.2749602Z         "35.6s playMediaItem#1 完了 ",
+2026-12-03T10:20:35.2749947Z         "35.6s playMediaItem#2(VIDEO,60.00,90.00,function) rs=4 ct=29.99 停止中 開始",
+2026-12-03T10:20:35.2750328Z         "35.6s seekTo#3(VIDEO,60.00) rs=4 ct=29.99 停止中 開始",
+2026-12-03T10:20:35.2750577Z         "35.6s video:pause t=60.00 rs=4",
+2026-12-03T10:20:35.2750795Z         "35.6s video:seeking t=60.00 rs=4",
+2026-12-03T10:20:35.2751007Z         "35.7s video:seeked t=60.00 rs=4",
+2026-12-03T10:20:35.2751247Z         "35.7s seekTo#3 完了 ",
+2026-12-03T10:20:35.2751510Z         "35.7s playWithRetry#2(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:20:35.2751754Z         "35.7s video:play t=60.00 rs=4",
+2026-12-03T10:20:35.2751975Z         "35.7s video:playing t=60.00 rs=4",
+2026-12-03T10:20:35.2752213Z         "35.7s playWithRetry#2 完了 ",
+2026-12-03T10:20:35.2752426Z         "39.6s video:stalled t=63.87 rs=4",
+2026-12-03T10:20:35.2752636Z         "44.2s video:stalled t=68.46 rs=4",
+2026-12-03T10:20:35.2752884Z         "65.8s playMediaItem#2 完了 ",
+2026-12-03T10:20:35.2753090Z         "65.8s video:pause t=90.02 rs=4",
+2026-12-03T10:20:35.2753353Z         "66.4s exportWithWebCodecs#1 完了 21.2MB",
+2026-12-03T10:20:35.2753673Z         "73.1s probeReady#2(VIDEO,4000.00) rs=4 ct=90.02 停止中 開始",
+2026-12-03T10:20:35.2753965Z         "73.1s probeReady#2 完了 true",
+2026-12-03T10:20:35.2754204Z         "73.1s pickMimeType#2() 開始",
+2026-12-03T10:20:35.2754445Z         "73.1s pickMimeType#2 戻り string",
+2026-12-03T10:20:35.2754718Z         "73.1s seekTo#4(VIDEO,0.00) rs=4 ct=90.02 停止中 開始",
+2026-12-03T10:20:35.2754963Z         "73.2s video:seeking t=0.00 rs=4",
+2026-12-03T10:20:35.2755207Z         "73.4s seekTo#4 完了 ",
+2026-12-03T10:20:35.2755471Z         "73.4s testCanvasClean#2(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2755724Z         "73.4s video:seeked t=0.00 rs=4",
+2026-12-03T10:20:35.2755979Z         "73.4s testCanvasClean#2 完了 true",
+2026-12-03T10:20:35.2756348Z         "73.4s exportWithWebCodecs#2(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2756837Z         "73.4s decodeAudioRange16k#3(object,0.00,30.00) 開始",
+2026-12-03T10:20:35.2757237Z         "73.5s decodeAudioRange16k#3 完了 ",
+2026-12-03T10:20:35.2757485Z         "73.5s getBgmPcm#2(object) 開始",
+2026-12-03T10:20:35.2757729Z         "73.5s getBgmPcm#2 完了 ",
+2026-12-03T10:20:35.2758060Z         "73.5s playMediaItem#3(VIDEO,60.00,90.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2758412Z         "73.5s seekTo#5(VIDEO,60.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:20:35.2758651Z         "73.5s video:seeking t=60.00 rs=4",
+2026-12-03T10:20:35.2758865Z         "73.6s video:seeked t=60.00 rs=4",
+2026-12-03T10:20:35.2759109Z         "73.6s seekTo#5 完了 ",
+2026-12-03T10:20:35.2759361Z         "73.6s playWithRetry#3(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:20:35.2759600Z         "73.6s video:play t=60.00 rs=4",
+2026-12-03T10:20:35.2759920Z         "73.6s video:playing t=60.00 rs=4",
+2026-12-03T10:20:35.2760168Z         "73.6s playWithRetry#3 完了 ",
+2026-12-03T10:20:35.2760407Z         "103.8s playMediaItem#3 完了 ",
+2026-12-03T10:20:35.2760619Z         "103.8s video:pause t=90.03 rs=4",
+2026-12-03T10:20:35.2760891Z         "134.4s exportWithWebCodecs#2 完了 21.3MB"
+2026-12-03T10:20:35.2761117Z       ],
+2026-12-03T10:20:35.2761282Z       "exportLog": "",
+2026-12-03T10:20:35.2761559Z       "exportStatus": "書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。"
+2026-12-03T10:20:35.2761804Z     }
+2026-12-03T10:20:35.2761952Z   ],
+2026-12-03T10:20:35.2762099Z   "console": [],
+2026-12-03T10:20:35.2762267Z   "errors": [],
+2026-12-03T10:20:35.2762492Z   "appTitle": "みっちーClip工房（かんたん編集）",
+2026-12-03T10:20:35.2762711Z   "audioEncoder": {
+2026-12-03T10:20:35.2762878Z     "aac": false,
+2026-12-03T10:20:35.2763051Z     "opus": false,
+2026-12-03T10:20:35.2763225Z     "videoEncoder": true,
+2026-12-03T10:20:35.2763561Z     "mediaRecorder": "video/mp4;codecs=avc1,mp4a.40.2 | video/mp4 | video/webm;codecs=vp8,opus"
+2026-12-03T10:20:35.2763896Z   },
+2026-12-03T10:20:35.2764055Z   "isIOS": true,
+2026-12-03T10:20:35.2764215Z   "env": {
+2026-12-03T10:20:35.2764614Z     "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+2026-12-03T10:20:35.2765058Z     "mem": null,
+2026-12-03T10:20:35.2765221Z     "cores": 4,
+2026-12-03T10:20:35.2765388Z     "screen": "393x852@3",
+2026-12-03T10:20:35.2765589Z     "VideoEncoder": "function",
+2026-12-03T10:20:35.2765793Z     "AudioEncoder": "undefined",
+2026-12-03T10:20:35.2765986Z     "h264": true,
+2026-12-03T10:20:35.2766145Z     "recAac": [
+2026-12-03T10:20:35.2766301Z       true,
+2026-12-03T10:20:35.2766460Z       true
+2026-12-03T10:20:35.2766610Z     ],
+2026-12-03T10:20:35.2766904Z     "rvfc": true,
+2026-12-03T10:20:35.2767071Z     "wakeLock": false,
+2026-12-03T10:20:35.2767250Z     "webgpu": false
+2026-12-03T10:20:35.2767413Z   },
+2026-12-03T10:20:35.2767565Z   "done": true,
+2026-12-03T10:20:35.2767738Z   "finished": "2026-12-03T10:20:34.532Z"
+2026-12-03T10:20:35.2767940Z }
+2026-12-03T10:20:35.2768118Z かかった時間 276 秒
+2026-12-03T10:20:35.2949903Z ##[group]Run python3 ios-test/bs/run_bs.py r17 1800 "iPhone 17:26" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T10:20:35.2950872Z [36;1mpython3 ios-test/bs/run_bs.py r17 1800 "iPhone 17:26" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T10:20:35.2979920Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:20:35.2980143Z env:
+2026-12-03T10:20:35.2980451Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:20:35.2980710Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:20:35.2980929Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:20:35.2981128Z   BS_BUILD: preview-5
+2026-12-03T10:20:35.2981318Z ##[endgroup]
+2026-12-03T10:20:35.4416331Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T10:20:35.4417367Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T10:24:49.4581265Z 使う端末: iPhone 17 iOS 26
+2026-12-03T10:24:49.4581621Z 接続まで 18 秒
+2026-12-03T10:24:49.4581827Z タップした: transcribeBtn 25 秒
+2026-12-03T10:24:49.4582061Z タップした: playAllBtn 55 秒
+2026-12-03T10:24:49.4582262Z タップした: exportBtn 121 秒
+2026-12-03T10:24:49.4582454Z タップした: exportBtn 196 秒
+2026-12-03T10:24:49.4582863Z "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1"
+2026-12-03T10:24:49.4583292Z ==== r17 ====
+2026-12-03T10:24:49.4583458Z {
+2026-12-03T10:24:49.4583614Z   "target": "r17",
+2026-12-03T10:24:49.4583797Z   "mode": "tap",
+2026-12-03T10:24:49.4583983Z   "appUrl": "/preview/easy.html",
+2026-12-03T10:24:49.4584447Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1",
+2026-12-03T10:24:49.4584943Z   "started": "2026-12-03T10:20:53.159Z",
+2026-12-03T10:24:49.4585159Z   "decode": {},
+2026-12-03T10:24:49.4585346Z   "flows": [
+2026-12-03T10:24:49.4585514Z     {
+2026-12-03T10:24:49.4585684Z       "file": "real150.mp4",
+2026-12-03T10:24:49.4585887Z       "timeline": [
+2026-12-03T10:24:49.4586102Z         "2.6s 動画を選択",
+2026-12-03T10:24:49.4586467Z         "3.1s 状態: 音声の準備ができました。範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。",
+2026-12-03T10:24:49.4587047Z         "12.7s 動画の長さ=150",
+2026-12-03T10:24:49.4587384Z         "13.5s 保存メモ: 動画はこの端末の中に保存されています（74.0 MB）。次回開いても、映像ごと続きから使えます。",
+2026-12-03T10:24:49.4587682Z         "13.5s 範囲数=2",
+2026-12-03T10:24:49.4587958Z         "13.5s 作業用コピー確認失敗 Can't find variable: ownedWorkNames",
+2026-12-03T10:24:49.4588231Z         "13.5s transcribeBtn.disabled=false",
+2026-12-03T10:24:49.4588487Z         "13.5s タップ要求 1回目",
+2026-12-03T10:24:49.4588696Z         "16.1s ボタンが押された",
+2026-12-03T10:24:49.4588911Z         "16.2s 文字起こし開始",
+2026-12-03T10:24:49.4589216Z         "17.3s 状態: モデルをダウンロード中：onnx/encoder_model_quantized.onnx 24%",
+2026-12-03T10:24:49.4589575Z         "18.3s 状態: モデルをダウンロード中：onnx/encoder_model_quantized.onnx 95%",
+2026-12-03T10:24:49.4589934Z         "19.3s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 94%",
+2026-12-03T10:24:49.4590286Z         "20.3s 状態: 文字起こし中です… 範囲1／2　全体 1%（目安）",
+2026-12-03T10:24:49.4590546Z         "21.3s 状態: 文字起こし中です… 範囲1／2　全体 4%（目安）",
+2026-12-03T10:24:49.4590829Z         "22.3s 状態: 文字起こし中です… 範囲1／2　全体 7%（目安）",
+2026-12-03T10:24:49.4591082Z         "23.4s 状態: 文字起こし中です… 範囲1／2　全体 10%（目安）",
+2026-12-03T10:24:49.4591344Z         "24.4s 状態: 文字起こし中です… 範囲1／2　全体 13%（目安）",
+2026-12-03T10:24:49.4591595Z         "25.4s 状態: 文字起こし中です… 範囲1／2　全体 15%（目安）",
+2026-12-03T10:24:49.4591844Z         "26.4s 状態: 文字起こし中です… 範囲1／2　全体 18%（目安）",
+2026-12-03T10:24:49.4592089Z         "27.4s 状態: 文字起こし中です… 範囲1／2　全体 21%（目安）",
+2026-12-03T10:24:49.4592339Z         "28.4s 状態: 文字起こし中です… 範囲1／2　全体 24%（目安）",
+2026-12-03T10:24:49.4593085Z         "29.4s 状態: 音を読んでいます：範囲2／2",
+2026-12-03T10:24:49.4593328Z         "30.4s 状態: 文字起こし中です… 範囲2／2　全体 50%（目安）",
+2026-12-03T10:24:49.4593741Z         "31.4s 状態: 文字起こし中です… 範囲2／2　全体 53%（目安）",
+2026-12-03T10:24:49.4593992Z         "32.4s 状態: 文字起こし中です… 範囲2／2　全体 55%（目安）",
+2026-12-03T10:24:49.4594290Z         "33.4s 状態: 文字起こし中です… 範囲2／2　全体 57%（目安）",
+2026-12-03T10:24:49.4594537Z         "34.4s 状態: 文字起こし中です… 範囲2／2　全体 60%（目安）",
+2026-12-03T10:24:49.4594792Z         "35.4s 状態: 文字起こし中です… 範囲2／2　全体 63%（目安）",
+2026-12-03T10:24:49.4595033Z         "36.4s 状態: 文字起こし中です… 範囲2／2　全体 65%（目安）",
+2026-12-03T10:24:49.4595284Z         "37.5s 状態: 文字起こし中です… 範囲2／2　全体 70%（目安）",
+2026-12-03T10:24:49.4595530Z         "38.5s 状態: 文字起こし中です… 範囲2／2　全体 73%（目安）",
+2026-12-03T10:24:49.4595778Z         "39.5s 状態: 文字起こし中です… 範囲2／2　全体 75%（目安）",
+2026-12-03T10:24:49.4596084Z         "40.5s 状態: 文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:24:49.4596445Z         "40.5s 使った方式: cpu / 範囲: [[0,30],[60,90]] / 選択モデル: Xenova/whisper-base",
+2026-12-03T10:24:49.4596871Z         "40.5s 編集プレビュー開始（長さ 60.0秒）",
+2026-12-03T10:24:49.4597193Z         "40.5s プレビュー動画が音を拾う仕組みにつながっている=false / 拾う用の別動画=false / 動画の保存場所=なし",
+2026-12-03T10:24:49.4597513Z         "40.5s タップ要求 2回目",
+2026-12-03T10:24:49.4597723Z         "45.9s ボタンが押された",
+2026-12-03T10:24:49.4597937Z         "48.6s 表示: 全体プレビュー中（1／2）",
+2026-12-03T10:24:49.4598160Z         "48.6s 場面 1 開始 t=2.5",
+2026-12-03T10:24:49.4598381Z         "76.7s 表示: 全体プレビュー中（2／2）",
+2026-12-03T10:24:49.4598601Z         "76.7s 場面 2 開始 t=60.4",
+2026-12-03T10:24:49.4598832Z         "77.7s 経過 30秒 映像t=61.4 rs=4",
+2026-12-03T10:24:49.4599180Z         "106.8s 編集プレビュー終了: かかった時間 59.3秒（本来 60.0秒）/ 最長の固まり 0秒 / 動画エラー 0回 / まだ再生中=false",
+2026-12-03T10:24:49.4599500Z         "106.9s 書き出し開始（予定の長さ 60.0秒）",
+2026-12-03T10:24:49.4599730Z         "106.9s タップ要求 3回目",
+2026-12-03T10:24:49.4600011Z         "109.0s 書き出し: 選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。",
+2026-12-03T10:24:49.4600271Z         "111.9s ボタンが押された",
+2026-12-03T10:24:49.4600485Z         "113.0s 書き出し: 書き出し中… 0%",
+2026-12-03T10:24:49.4600734Z         "119.0s 書き出し: 書き出し中… 10%",
+2026-12-03T10:24:49.4600958Z         "125.0s 書き出し: 書き出し中… 20%",
+2026-12-03T10:24:49.4601186Z         "143.0s 書き出し: 書き出し中… 50%",
+2026-12-03T10:24:49.4601395Z         "149.0s 書き出し: 書き出し中… 60%",
+2026-12-03T10:24:49.4601610Z         "155.0s 書き出し: 書き出し中… 70%",
+2026-12-03T10:24:49.4601837Z         "161.1s 書き出し: 書き出し中… 80%",
+2026-12-03T10:24:49.4602050Z         "167.1s 書き出し: 書き出し中… 90%",
+2026-12-03T10:24:49.4602312Z         "181.1s 書き出し: 書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。",
+2026-12-03T10:24:49.4602600Z         "181.1s 完成動画: 20.9MB video/mp4",
+2026-12-03T10:24:49.4602926Z         "181.2s 完成動画の音: 長さ 60.0秒 / 音量 0.0838 / 最初の3秒 0.0940 / 最後の3秒 0.0837",
+2026-12-03T10:24:49.4603229Z         "181.4s 完成動画の長さ: 60.0秒 / 大きさ 720x1280",
+2026-12-03T10:24:49.4603483Z         "181.5s 2回目の書き出し開始（最後の字幕だけ直した）",
+2026-12-03T10:24:49.4603715Z         "181.5s タップ要求 4回目",
+2026-12-03T10:24:49.4603912Z         "186.6s ボタンが押された",
+2026-12-03T10:24:49.4604357Z         "224.8s 2回目の書き出し: 43.3秒 / 記録: 前回と同じ場面（1／2）は、作り直さずに使います。 / ",
+2026-12-03T10:24:49.4604674Z         "224.9s 2回目の完成動画の長さ: 60.0秒 / 大きさ 720x1280 / エラー なし"
+2026-12-03T10:24:49.4605009Z       ],
+2026-12-03T10:24:49.4605163Z       "segments": [
+2026-12-03T10:24:49.4605336Z         {
+2026-12-03T10:24:49.4605492Z           "start": 0,
+2026-12-03T10:24:49.4605665Z           "end": 4.4,
+2026-12-03T10:24:49.4605885Z           "text": "こんにちは、道区リップ工房のテストです。",
+2026-12-03T10:24:49.4606091Z           "range": 0,
+2026-12-03T10:24:49.4606258Z           "marks": {}
+2026-12-03T10:24:49.4606417Z         },
+2026-12-03T10:24:49.4606569Z         {
+2026-12-03T10:24:49.4606806Z           "start": 4.4,
+2026-12-03T10:24:49.4606984Z           "end": 6.66,
+2026-12-03T10:24:49.4607217Z           "text": "今日は言い点気ですね。",
+2026-12-03T10:24:49.4607406Z           "range": 0,
+2026-12-03T10:24:49.4607569Z           "marks": {}
+2026-12-03T10:24:49.4607732Z         },
+2026-12-03T10:24:49.4607878Z         {
+2026-12-03T10:24:49.4608034Z           "start": 6.66,
+2026-12-03T10:24:49.4608224Z           "end": 10.4,
+2026-12-03T10:24:49.4608433Z           "text": "これから動画の文字を書くにします。",
+2026-12-03T10:24:49.4608641Z           "range": 0,
+2026-12-03T10:24:49.4608823Z           "marks": {}
+2026-12-03T10:24:49.4608986Z         },
+2026-12-03T10:24:49.4609137Z         {
+2026-12-03T10:24:49.4609289Z           "start": 10.4,
+2026-12-03T10:24:49.4609471Z           "end": 14.88,
+2026-12-03T10:24:49.4609698Z           "text": "こんにちは、道区リップ行房のテストです。",
+2026-12-03T10:24:49.4609900Z           "range": 0,
+2026-12-03T10:24:49.4610065Z           "marks": {}
+2026-12-03T10:24:49.4610221Z         },
+2026-12-03T10:24:49.4610367Z         {
+2026-12-03T10:24:49.4610528Z           "start": 14.88,
+2026-12-03T10:24:49.4610705Z           "end": 17.14,
+2026-12-03T10:24:49.4610910Z           "text": "今日は言い点気ですね。",
+2026-12-03T10:24:49.4611102Z           "range": 0,
+2026-12-03T10:24:49.4611270Z           "marks": {}
+2026-12-03T10:24:49.4611442Z         }
+2026-12-03T10:24:49.4611594Z       ],
+2026-12-03T10:24:49.4611862Z       "result": "文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:24:49.4612113Z       "exportTrace": [
+2026-12-03T10:24:49.4612409Z         "5.0s probeReady#1(VIDEO,4000.00) rs=4 ct=90.09 停止中 開始",
+2026-12-03T10:24:49.4612702Z         "5.0s probeReady#1 完了 true",
+2026-12-03T10:24:49.4612951Z         "5.0s pickMimeType#1() 開始",
+2026-12-03T10:24:49.4613198Z         "5.0s pickMimeType#1 戻り string",
+2026-12-03T10:24:49.4613472Z         "5.0s seekTo#1(VIDEO,0.00) rs=4 ct=90.09 停止中 開始",
+2026-12-03T10:24:49.4613725Z         "5.0s video:seeking t=0.00 rs=4",
+2026-12-03T10:24:49.4613978Z         "5.2s seekTo#1 完了 ",
+2026-12-03T10:24:49.4614246Z         "5.2s testCanvasClean#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4614496Z         "5.3s video:seeked t=0.00 rs=4",
+2026-12-03T10:24:49.4614753Z         "5.3s testCanvasClean#1 完了 true",
+2026-12-03T10:24:49.4615115Z         "5.3s exportWithWebCodecs#1(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4615722Z         "5.4s playMediaItem#1(VIDEO,0.00,30.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4616079Z         "5.4s seekTo#2(VIDEO,0.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4616355Z         "5.4s seekTo#2 完了 ",
+2026-12-03T10:24:49.4616613Z         "5.4s playWithRetry#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4616998Z         "5.4s video:play t=0.00 rs=4",
+2026-12-03T10:24:49.4617212Z         "5.4s video:playing t=0.00 rs=4",
+2026-12-03T10:24:49.4617457Z         "5.4s playWithRetry#1 完了 ",
+2026-12-03T10:24:49.4617671Z         "8.9s video:stalled t=3.42 rs=4",
+2026-12-03T10:24:49.4617880Z         "13.8s video:stalled t=8.33 rs=4",
+2026-12-03T10:24:49.4618101Z         "24.0s video:stalled t=18.55 rs=4",
+2026-12-03T10:24:49.4618318Z         "29.0s video:stalled t=23.50 rs=4",
+2026-12-03T10:24:49.4618543Z         "33.9s video:stalled t=28.43 rs=4",
+2026-12-03T10:24:49.4618786Z         "35.5s playMediaItem#1 完了 ",
+2026-12-03T10:24:49.4619141Z         "35.5s playMediaItem#2(VIDEO,60.00,90.00,function) rs=4 ct=30.01 停止中 開始",
+2026-12-03T10:24:49.4619507Z         "35.5s seekTo#3(VIDEO,60.00) rs=4 ct=30.01 停止中 開始",
+2026-12-03T10:24:49.4622055Z         "35.5s video:pause t=60.00 rs=4",
+2026-12-03T10:24:49.4622362Z         "35.5s video:seeking t=60.00 rs=4",
+2026-12-03T10:24:49.4622665Z         "35.6s video:seeked t=60.00 rs=4",
+2026-12-03T10:24:49.4623040Z         "35.6s seekTo#3 完了 ",
+2026-12-03T10:24:49.4623418Z         "35.6s playWithRetry#2(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:24:49.4623777Z         "35.6s video:play t=60.00 rs=4",
+2026-12-03T10:24:49.4624088Z         "35.6s video:playing t=60.00 rs=4",
+2026-12-03T10:24:49.4624437Z         "35.6s playWithRetry#2 完了 ",
+2026-12-03T10:24:49.4624718Z         "39.1s video:stalled t=63.48 rs=4",
+2026-12-03T10:24:49.4625075Z         "65.7s playMediaItem#2 完了 ",
+2026-12-03T10:24:49.4625359Z         "65.7s video:pause t=90.00 rs=4",
+2026-12-03T10:24:49.4625782Z         "65.8s decodeAudioRange16k#1(object,0.00,30.00) 開始",
+2026-12-03T10:24:49.4626216Z         "65.8s decodeAudioRange16k#1 完了 ",
+2026-12-03T10:24:49.4626627Z         "65.8s decodeAudioRange16k#2(object,60.00,90.00) 開始",
+2026-12-03T10:24:49.4627268Z         "65.9s decodeAudioRange16k#2 完了 ",
+2026-12-03T10:24:49.4627612Z         "65.9s getBgmPcm#1(object) 開始",
+2026-12-03T10:24:49.4627969Z         "66.5s getBgmPcm#1 完了 ",
+2026-12-03T10:24:49.4628230Z         "73.4s exportWithWebCodecs#1 完了 20.9MB",
+2026-12-03T10:24:49.4628563Z         "79.7s probeReady#2(VIDEO,4000.00) rs=4 ct=90.00 停止中 開始",
+2026-12-03T10:24:49.4628859Z         "79.7s probeReady#2 完了 true",
+2026-12-03T10:24:49.4629102Z         "79.7s pickMimeType#2() 開始",
+2026-12-03T10:24:49.4629352Z         "79.7s pickMimeType#2 戻り string",
+2026-12-03T10:24:49.4629635Z         "79.7s seekTo#4(VIDEO,0.00) rs=4 ct=90.00 停止中 開始",
+2026-12-03T10:24:49.4629898Z         "79.7s video:seeking t=0.00 rs=4",
+2026-12-03T10:24:49.4630131Z         "79.9s video:seeked t=0.00 rs=4",
+2026-12-03T10:24:49.4630388Z         "79.9s seekTo#4 完了 ",
+2026-12-03T10:24:49.4630692Z         "79.9s testCanvasClean#2(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4631004Z         "80.3s testCanvasClean#2 完了 true",
+2026-12-03T10:24:49.4631404Z         "80.3s exportWithWebCodecs#2(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4631853Z         "80.3s playMediaItem#3(VIDEO,60.00,90.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4632209Z         "80.3s seekTo#5(VIDEO,60.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:24:49.4632462Z         "80.3s video:seeking t=60.00 rs=4",
+2026-12-03T10:24:49.4632684Z         "80.4s video:seeked t=60.00 rs=4",
+2026-12-03T10:24:49.4632917Z         "80.4s seekTo#5 完了 ",
+2026-12-03T10:24:49.4633193Z         "80.4s playWithRetry#3(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:24:49.4633443Z         "80.4s video:play t=60.00 rs=4",
+2026-12-03T10:24:49.4633664Z         "80.4s video:playing t=60.00 rs=4",
+2026-12-03T10:24:49.4633908Z         "80.4s playWithRetry#3 完了 ",
+2026-12-03T10:24:49.4634370Z         "84.0s video:stalled t=63.51 rs=4",
+2026-12-03T10:24:49.4634899Z         "110.5s playMediaItem#3 完了 ",
+2026-12-03T10:24:49.4635208Z         "110.6s video:pause t=90.01 rs=4",
+2026-12-03T10:24:49.4645876Z         "110.6s decodeAudioRange16k#3(object,0.00,30.00) 開始",
+2026-12-03T10:24:49.4646225Z         "110.6s decodeAudioRange16k#3 完了 ",
+2026-12-03T10:24:49.4646650Z         "110.7s getBgmPcm#2(object) 開始",
+2026-12-03T10:24:49.4647163Z         "110.7s getBgmPcm#2 完了 ",
+2026-12-03T10:24:49.4647430Z         "117.4s exportWithWebCodecs#2 完了 21.0MB"
+2026-12-03T10:24:49.4647663Z       ],
+2026-12-03T10:24:49.4647827Z       "exportLog": "",
+2026-12-03T10:24:49.4648124Z       "exportStatus": "書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。"
+2026-12-03T10:24:49.4648383Z     }
+2026-12-03T10:24:49.4648535Z   ],
+2026-12-03T10:24:49.4648689Z   "console": [],
+2026-12-03T10:24:49.4648860Z   "errors": [],
+2026-12-03T10:24:49.4649093Z   "appTitle": "みっちーClip工房（かんたん編集）",
+2026-12-03T10:24:49.4649327Z   "audioEncoder": {
+2026-12-03T10:24:49.4649504Z     "aac": true,
+2026-12-03T10:24:49.4649693Z     "opus": true,
+2026-12-03T10:24:49.4649875Z     "videoEncoder": true,
+2026-12-03T10:24:49.4650285Z     "mediaRecorder": "video/mp4;codecs=avc1,mp4a.40.2 | video/mp4 | video/webm;codecs=vp8,opus"
+2026-12-03T10:24:49.4650750Z   },
+2026-12-03T10:24:49.4650910Z   "isIOS": true,
+2026-12-03T10:24:49.4651072Z   "env": {
+2026-12-03T10:24:49.4651471Z     "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1",
+2026-12-03T10:24:49.4651924Z     "mem": null,
+2026-12-03T10:24:49.4652091Z     "cores": 4,
+2026-12-03T10:24:49.4652265Z     "screen": "402x874@3",
+2026-12-03T10:24:49.4652462Z     "VideoEncoder": "function",
+2026-12-03T10:24:49.4652681Z     "AudioEncoder": "function",
+2026-12-03T10:24:49.4652881Z     "h264": true,
+2026-12-03T10:24:49.4653050Z     "aac": true,
+2026-12-03T10:24:49.4653211Z     "recAac": [
+2026-12-03T10:24:49.4653374Z       true,
+2026-12-03T10:24:49.4653540Z       true
+2026-12-03T10:24:49.4653709Z     ],
+2026-12-03T10:24:49.4653873Z     "rvfc": true,
+2026-12-03T10:24:49.4654041Z     "wakeLock": false,
+2026-12-03T10:24:49.4654230Z     "webgpu": false
+2026-12-03T10:24:49.4654406Z   },
+2026-12-03T10:24:49.4654554Z   "done": true,
+2026-12-03T10:24:49.4654728Z   "finished": "2026-12-03T10:24:46.120Z"
+2026-12-03T10:24:49.4654938Z }
+2026-12-03T10:24:49.4655124Z かかった時間 254 秒
+2026-12-03T10:24:49.4850748Z ##[group]Run python3 ios-test/bs/run_bs.py rse 1800 "iPhone SE 2022:18|iPhone SE 2022:17|iPhone SE 2022:16|iPhone SE 2022:15|iPhone SE 2020:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T10:24:49.4852149Z [36;1mpython3 ios-test/bs/run_bs.py rse 1800 "iPhone SE 2022:18|iPhone SE 2022:17|iPhone SE 2022:16|iPhone SE 2022:15|iPhone SE 2020:16" "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T10:24:49.4892232Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:24:49.4892488Z env:
+2026-12-03T10:24:49.4892825Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:24:49.4893191Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:24:49.4893500Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:24:49.4893877Z   BS_BUILD: preview-5
+2026-12-03T10:24:49.4894070Z ##[endgroup]
+2026-12-03T10:24:49.6328193Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T10:24:49.6329566Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T10:51:44.2461619Z 使う端末: iPhone SE 2022 iOS 18
+2026-12-03T10:51:44.2462010Z 接続まで 15 秒
+2026-12-03T10:51:44.2462279Z タップした: transcribeBtn 28 秒
+2026-12-03T10:51:44.2462592Z タップした: transcribeBtn 52 秒
+2026-12-03T10:51:44.2462937Z タップした: transcribeBtn 76 秒
+2026-12-03T10:51:44.2463566Z "Mozilla/5.0 (iPhone; CPU iPhone OS 15_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Mobile/15E148 Safari/604.1"
+2026-12-03T10:51:44.2464613Z ==== rse ====
+2026-12-03T10:51:44.2464821Z {
+2026-12-03T10:51:44.2465007Z   "target": "rse",
+2026-12-03T10:51:44.2465224Z   "mode": "tap",
+2026-12-03T10:51:44.2465463Z   "appUrl": "/preview/easy.html",
+2026-12-03T10:51:44.2466142Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Mobile/15E148 Safari/604.1",
+2026-12-03T10:51:44.2466988Z   "started": "2026-12-03T10:25:04.807Z",
+2026-12-03T10:51:44.2467282Z   "decode": {},
+2026-12-03T10:51:44.2467491Z   "flows": [
+2026-12-03T10:51:44.2467683Z     {
+2026-12-03T10:51:44.2467891Z       "file": "real150.mp4",
+2026-12-03T10:51:44.2468143Z       "timeline": [
+2026-12-03T10:51:44.2468444Z         "3.5s 動画を選択",
+2026-12-03T10:51:44.2468884Z         "4.0s 状態: 範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。",
+2026-12-03T10:51:44.2469281Z         "13.6s 動画の長さ=NaN",
+2026-12-03T10:51:44.2469572Z         "14.4s 保存メモ: ",
+2026-12-03T10:51:44.2469895Z         "14.4s 範囲数取得失敗 Can't find variable: state",
+2026-12-03T10:51:44.2470359Z         "14.4s 作業用コピー確認失敗 Can't find variable: ownedWorkNames",
+2026-12-03T10:51:44.2470730Z         "14.4s transcribeBtn.disabled=true",
+2026-12-03T10:51:44.2471173Z         "14.4s タップ要求 1回目",
+2026-12-03T10:51:44.2471445Z         "39.6s タップ要求 2回目",
+2026-12-03T10:51:44.2471727Z         "64.7s タップ要求 3回目",
+2026-12-03T10:51:44.2471997Z         "89.7s 文字起こし開始",
+2026-12-03T10:51:44.2472289Z         "1590.3s 制限時間内に終わらず"
+2026-12-03T10:51:44.2472542Z       ],
+2026-12-03T10:51:44.2472777Z       "segments": "err Can't find variable: state",
+2026-12-03T10:51:44.2473236Z       "result": "範囲を追加すると押せるようになります。初回は音声認識モデルのダウンロードで数分かかることがあります。"
+2026-12-03T10:51:44.2473572Z     }
+2026-12-03T10:51:44.2473755Z   ],
+2026-12-03T10:51:44.2473953Z   "console": [],
+2026-12-03T10:51:44.2474164Z   "errors": [
+2026-12-03T10:51:44.2475954Z     "harness: eval code@\neval@[native code]\n@http://bs-local.com:8000/ios-test/harness.html?target=rse&mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun&t=1796293504:261:29\nasyncFunctionResume@[native code]\n@[native code]\npromiseReactionJobWithoutPromise@[native code]\npromiseReactionJob@[native code]"
+2026-12-03T10:51:44.2477828Z   ],
+2026-12-03T10:51:44.2478284Z   "env": {
+2026-12-03T10:51:44.2478852Z     "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Mobile/15E148 Safari/604.1",
+2026-12-03T10:51:44.2479522Z     "mem": null,
+2026-12-03T10:51:44.2479736Z     "cores": 4,
+2026-12-03T10:51:44.2479957Z     "screen": "375x667@2",
+2026-12-03T10:51:44.2480233Z     "VideoEncoder": "undefined",
+2026-12-03T10:51:44.2480522Z     "AudioEncoder": "undefined",
+2026-12-03T10:51:44.2480802Z     "recAac": [
+2026-12-03T10:51:44.2481012Z       true,
+2026-12-03T10:51:44.2481207Z       true
+2026-12-03T10:51:44.2481398Z     ],
+2026-12-03T10:51:44.2481596Z     "rvfc": true,
+2026-12-03T10:51:44.2481810Z     "wakeLock": false,
+2026-12-03T10:51:44.2482054Z     "webgpu": false
+2026-12-03T10:51:44.2482636Z   },
+2026-12-03T10:51:44.2493477Z   "appTitle": "みっちーClip工房（かんたん編集）",
+2026-12-03T10:51:44.2493830Z   "audioEncoder": {
+2026-12-03T10:51:44.2494069Z     "aac": false,
+2026-12-03T10:51:44.2494319Z     "opus": false,
+2026-12-03T10:51:44.2494573Z     "videoEncoder": false,
+2026-12-03T10:51:44.2494922Z     "mediaRecorder": "video/mp4;codecs=avc1,mp4a.40.2 | video/mp4"
+2026-12-03T10:51:44.2495292Z   },
+2026-12-03T10:51:44.2495498Z   "isIOS": "n/a",
+2026-12-03T10:51:44.2495746Z   "done": true,
+2026-12-03T10:51:44.2495988Z   "finished": "2026-12-03T10:51:43.231Z"
+2026-12-03T10:51:44.2496290Z }
+2026-12-03T10:51:44.2496581Z かかった時間 1615 秒
+2026-12-03T10:51:44.2721088Z ##[group]Run python3 ios-test/bs/run_bs.py r16pro 1800 "iPhone 16:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"
+2026-12-03T10:51:44.2722723Z [36;1mpython3 ios-test/bs/run_bs.py r16pro 1800 "iPhone 16:18" "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun"[0m
+2026-12-03T10:51:44.2763620Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:51:44.2763940Z env:
+2026-12-03T10:51:44.2764340Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:51:44.2764723Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:51:44.2765067Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:51:44.2765377Z   BS_BUILD: preview-5
+2026-12-03T10:51:44.2765657Z ##[endgroup]
+2026-12-03T10:51:44.4218264Z /home/runner/.local/lib/python3.14/site-packages/selenium/webdriver/remote/remote_connection.py:449: UserWarning: Embedding username and password in URL could be insecure, use ClientConfig instead
+2026-12-03T10:51:44.4219619Z   headers = self.get_remote_connection_headers(parsed_url, self._client_config.keep_alive)
+2026-12-03T10:56:21.4577153Z 使う端末: iPhone 16 iOS 18
+2026-12-03T10:56:21.4577525Z 接続まで 17 秒
+2026-12-03T10:56:21.4577795Z タップした: transcribeBtn 30 秒
+2026-12-03T10:56:21.4578092Z タップした: playAllBtn 56 秒
+2026-12-03T10:56:21.4578438Z タップした: exportBtn 124 秒
+2026-12-03T10:56:21.4578737Z タップした: exportBtn 195 秒
+2026-12-03T10:56:21.4579342Z "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+2026-12-03T10:56:21.4580018Z ==== r16pro ====
+2026-12-03T10:56:21.4580267Z {
+2026-12-03T10:56:21.4580491Z   "target": "r16pro",
+2026-12-03T10:56:21.4580756Z   "mode": "tap",
+2026-12-03T10:56:21.4581021Z   "appUrl": "/preview/pro.html",
+2026-12-03T10:56:21.4581469Z   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+2026-12-03T10:56:21.4581964Z   "started": "2026-12-03T10:52:03.198Z",
+2026-12-03T10:56:21.4582187Z   "decode": {},
+2026-12-03T10:56:21.4582352Z   "flows": [
+2026-12-03T10:56:21.4582505Z     {
+2026-12-03T10:56:21.4582668Z       "file": "real150.mp4",
+2026-12-03T10:56:21.4582861Z       "timeline": [
+2026-12-03T10:56:21.4583090Z         "4.4s 動画を選択",
+2026-12-03T10:56:21.4583423Z         "4.9s 状態: 範囲を追加して「文字起こしする」を押してください。初回はモデルのダウンロードで数分かかることがあります。",
+2026-12-03T10:56:21.4583755Z         "14.4s 動画の長さ=150 素材dur=150 track=true",
+2026-12-03T10:56:21.4584102Z         "15.2s 保存メモ: 素材はこの端末の中に保存されています（合計 74.0 MB）。次回開いても、そのまま続きから使えます。",
+2026-12-03T10:56:21.4584390Z         "15.2s 範囲数=2",
+2026-12-03T10:56:21.4584693Z         "15.3s 作業用コピー確認失敗 Can't find variable: ownedWorkNames",
+2026-12-03T10:56:21.4584967Z         "15.3s transcribeBtn.disabled=false",
+2026-12-03T10:56:21.4585229Z         "15.6s タップ要求 1回目",
+2026-12-03T10:56:21.4585437Z         "19.6s ボタンが押された",
+2026-12-03T10:56:21.4585641Z         "19.8s 文字起こし開始",
+2026-12-03T10:56:21.4585889Z         "20.8s 状態: 音を読んでいます：範囲1／2",
+2026-12-03T10:56:21.4586176Z         "21.8s 状態: モデルをダウンロード中：generation_config.json 100%",
+2026-12-03T10:56:21.4586519Z         "22.8s 状態: モデルをダウンロード中：onnx/encoder_model_quantized.onnx 26%",
+2026-12-03T10:56:21.4587063Z         "23.8s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 29%",
+2026-12-03T10:56:21.4587803Z         "24.8s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 54%",
+2026-12-03T10:56:21.4588163Z         "25.8s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 77%",
+2026-12-03T10:56:21.4588525Z         "26.8s 状態: モデルをダウンロード中：onnx/decoder_model_merged_quantized.onnx 100%",
+2026-12-03T10:56:21.4588850Z         "27.8s 状態: 文字起こし中です… 範囲1／2　全体 1%（目安）",
+2026-12-03T10:56:21.4589123Z         "28.8s 状態: 文字起こし中です… 範囲1／2　全体 4%（目安）",
+2026-12-03T10:56:21.4589374Z         "29.8s 状態: 文字起こし中です… 範囲1／2　全体 7%（目安）",
+2026-12-03T10:56:21.4589621Z         "30.8s 状態: 文字起こし中です… 範囲1／2　全体 10%（目安）",
+2026-12-03T10:56:21.4590091Z         "31.8s 状態: 文字起こし中です… 範囲1／2　全体 13%（目安）",
+2026-12-03T10:56:21.4590341Z         "32.8s 状態: 文字起こし中です… 範囲1／2　全体 15%（目安）",
+2026-12-03T10:56:21.4590590Z         "33.8s 状態: 文字起こし中です… 範囲1／2　全体 18%（目安）",
+2026-12-03T10:56:21.4590831Z         "34.8s 状態: 文字起こし中です… 範囲2／2　全体 51%（目安）",
+2026-12-03T10:56:21.4591072Z         "36.2s 状態: 文字起こし中です… 範囲2／2　全体 55%（目安）",
+2026-12-03T10:56:21.4591329Z         "37.2s 状態: 文字起こし中です… 範囲2／2　全体 58%（目安）",
+2026-12-03T10:56:21.4591583Z         "38.2s 状態: 文字起こし中です… 範囲2／2　全体 61%（目安）",
+2026-12-03T10:56:21.4591834Z         "39.2s 状態: 文字起こし中です… 範囲2／2　全体 64%（目安）",
+2026-12-03T10:56:21.4592077Z         "40.2s 状態: 文字起こし中です… 範囲2／2　全体 66%（目安）",
+2026-12-03T10:56:21.4592364Z         "41.2s 状態: 文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:56:21.4592714Z         "41.2s 使った方式: cpu / 範囲: [[0,30],[60,90]] / 選択モデル: Xenova/whisper-base",
+2026-12-03T10:56:21.4593031Z         "41.2s 編集プレビュー開始（長さ 60.0秒）",
+2026-12-03T10:56:21.4593380Z         "41.2s プレビュー動画が音を拾う仕組みにつながっている=false / 拾う用の別動画=false / 動画の保存場所=なし",
+2026-12-03T10:56:21.4593673Z         "41.5s タップ要求 2回目",
+2026-12-03T10:56:21.4593884Z         "45.5s ボタンが押された",
+2026-12-03T10:56:21.4594116Z         "48.1s 表示: 編集プレビュー中（1／2）",
+2026-12-03T10:56:21.4594344Z         "48.1s 場面 1 開始 t=2.3",
+2026-12-03T10:56:21.4594561Z         "76.1s 表示: 編集プレビュー中（2／2）",
+2026-12-03T10:56:21.4594776Z         "76.1s 場面 2 開始 t=60.2",
+2026-12-03T10:56:21.4595028Z         "77.1s 経過 30秒 映像t=61.2 rs=4",
+2026-12-03T10:56:21.4595398Z         "106.4s 編集プレビュー終了: かかった時間 59.4秒（本来 60.0秒）/ 最長の固まり 0秒 / 動画エラー 0回 / まだ再生中=false",
+2026-12-03T10:56:21.4595715Z         "106.8s 書き出し開始（予定の長さ 60.0秒）",
+2026-12-03T10:56:21.4595935Z         "107.1s タップ要求 3回目",
+2026-12-03T10:56:21.4596210Z         "109.1s 書き出し: 選んだ範囲をつなげて1本の縦型動画にします。書き出し中は画面を閉じないでください。",
+2026-12-03T10:56:21.4596476Z         "113.1s ボタンが押された",
+2026-12-03T10:56:21.4596928Z         "113.2s 書き出し: 書き出し中… 0%",
+2026-12-03T10:56:21.4597199Z         "177.3s 書き出し: 書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。",
+2026-12-03T10:56:21.4597502Z         "177.3s 完成動画: 21.3MB video/mp4",
+2026-12-03T10:56:21.4597818Z         "177.4s 完成動画の音: 長さ 60.0秒 / 音量 0.0839 / 最初の3秒 0.0934 / 最後の3秒 0.0837",
+2026-12-03T10:56:21.4598114Z         "177.5s 完成動画の長さ: 60.0秒 / 大きさ 720x1280",
+2026-12-03T10:56:21.4598368Z         "177.8s 2回目の書き出し開始（最後の字幕だけ直した）",
+2026-12-03T10:56:21.4598592Z         "178.2s タップ要求 4回目",
+2026-12-03T10:56:21.4598947Z         "183.9s ボタンが押された",
+2026-12-03T10:56:21.4599239Z         "246.4s 2回目の書き出し: 68.6秒 / 記録: 前回と同じ場面（1／2）は、作り直さずに使います。 / ",
+2026-12-03T10:56:21.4599557Z         "246.5s 2回目の完成動画の長さ: 60.0秒 / 大きさ 720x1280 / エラー なし"
+2026-12-03T10:56:21.4599780Z       ],
+2026-12-03T10:56:21.4599942Z       "segments": [
+2026-12-03T10:56:21.4600117Z         {
+2026-12-03T10:56:21.4600276Z           "start": 0,
+2026-12-03T10:56:21.4600449Z           "end": 4.4,
+2026-12-03T10:56:21.4600666Z           "text": "こんにちは、道区リップ工房のテストです。",
+2026-12-03T10:56:21.4600878Z           "range": 0,
+2026-12-03T10:56:21.4601047Z           "marks": {}
+2026-12-03T10:56:21.4601209Z         },
+2026-12-03T10:56:21.4601512Z         {
+2026-12-03T10:56:21.4601669Z           "start": 4.4,
+2026-12-03T10:56:21.4601845Z           "end": 6.66,
+2026-12-03T10:56:21.4602065Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:56:21.4602259Z           "range": 0,
+2026-12-03T10:56:21.4602424Z           "marks": {}
+2026-12-03T10:56:21.4602579Z         },
+2026-12-03T10:56:21.4602745Z         {
+2026-12-03T10:56:21.4602907Z           "start": 6.66,
+2026-12-03T10:56:21.4603080Z           "end": 10.4,
+2026-12-03T10:56:21.4603294Z           "text": "これから動画の文字を確認します。",
+2026-12-03T10:56:21.4603495Z           "range": 0,
+2026-12-03T10:56:21.4603664Z           "marks": {}
+2026-12-03T10:56:21.4603823Z         },
+2026-12-03T10:56:21.4603965Z         {
+2026-12-03T10:56:21.4604112Z           "start": 10.4,
+2026-12-03T10:56:21.4604278Z           "end": 14.9,
+2026-12-03T10:56:21.4604493Z           "text": "こんにちは、道区リップ行房のテストです。",
+2026-12-03T10:56:21.4604689Z           "range": 0,
+2026-12-03T10:56:21.4604850Z           "marks": {}
+2026-12-03T10:56:21.4605018Z         },
+2026-12-03T10:56:21.4605160Z         {
+2026-12-03T10:56:21.4605314Z           "start": 14.9,
+2026-12-03T10:56:21.4605484Z           "end": 17.2,
+2026-12-03T10:56:21.4605683Z           "text": "今日はいい点気ですね。",
+2026-12-03T10:56:21.4605864Z           "range": 0,
+2026-12-03T10:56:21.4606021Z           "marks": {}
+2026-12-03T10:56:21.4606193Z         }
+2026-12-03T10:56:21.4606334Z       ],
+2026-12-03T10:56:21.4606573Z       "result": "文字起こし完了：17 件のセリフが見つかりました。範囲の端は字幕の切れ目に合わせました。",
+2026-12-03T10:56:21.4606953Z       "exportTrace": [
+2026-12-03T10:56:21.4607146Z         "1.3s video:stalled t=90.06 rs=4",
+2026-12-03T10:56:21.4607456Z         "6.3s probeReady#1(VIDEO,4000.00) rs=1 ct=1.00 再生中 開始",
+2026-12-03T10:56:21.4607740Z         "6.3s probeReady#1 完了 true",
+2026-12-03T10:56:21.4607977Z         "6.3s pickMimeType#1() 開始",
+2026-12-03T10:56:21.4608221Z         "6.3s pickMimeType#1 戻り string",
+2026-12-03T10:56:21.4608511Z         "6.3s seekTo#1(VIDEO,0.00) rs=4 ct=90.06 停止中 開始",
+2026-12-03T10:56:21.4608762Z         "6.4s video:seeking t=0.00 rs=4",
+2026-12-03T10:56:21.4608975Z         "6.5s video:seeked t=0.00 rs=4",
+2026-12-03T10:56:21.4609209Z         "6.5s seekTo#1 完了 ",
+2026-12-03T10:56:21.4609482Z         "6.5s testCanvasClean#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4609761Z         "6.6s testCanvasClean#1 完了 true",
+2026-12-03T10:56:21.4610138Z         "6.6s exportWithWebCodecs#1(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4610524Z         "7.1s decodeAudioRange16k#1(object,0.00,30.00) 開始",
+2026-12-03T10:56:21.4610805Z         "7.1s decodeAudioRange16k#1 完了 ",
+2026-12-03T10:56:21.4611082Z         "7.1s decodeAudioRange16k#2(object,60.00,90.00) 開始",
+2026-12-03T10:56:21.4611353Z         "7.1s decodeAudioRange16k#2 完了 ",
+2026-12-03T10:56:21.4611596Z         "7.2s getBgmPcm#1(object) 開始",
+2026-12-03T10:56:21.4611834Z         "8.3s getBgmPcm#1 完了 ",
+2026-12-03T10:56:21.4612164Z         "8.4s playMediaItem#1(VIDEO,0.00,30.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4612638Z         "8.4s seekTo#2(VIDEO,0.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4612899Z         "8.4s seekTo#2 完了 ",
+2026-12-03T10:56:21.4613152Z         "8.4s playWithRetry#1(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4613402Z         "8.4s video:play t=0.00 rs=4",
+2026-12-03T10:56:21.4613611Z         "8.4s video:playing t=0.00 rs=4",
+2026-12-03T10:56:21.4613959Z         "8.4s playWithRetry#1 完了 ",
+2026-12-03T10:56:21.4614168Z         "11.6s video:stalled t=3.19 rs=4",
+2026-12-03T10:56:21.4614388Z         "19.4s video:stalled t=10.96 rs=4",
+2026-12-03T10:56:21.4614612Z         "24.4s video:stalled t=15.92 rs=4",
+2026-12-03T10:56:21.4614818Z         "29.7s video:stalled t=21.26 rs=4",
+2026-12-03T10:56:21.4615024Z         "34.7s video:stalled t=26.26 rs=4",
+2026-12-03T10:56:21.4615264Z         "38.4s playMediaItem#1 完了 ",
+2026-12-03T10:56:21.4615605Z         "38.4s playMediaItem#2(VIDEO,60.00,90.00,function) rs=4 ct=29.98 停止中 開始",
+2026-12-03T10:56:21.4615991Z         "38.4s seekTo#3(VIDEO,60.00) rs=4 ct=29.98 停止中 開始",
+2026-12-03T10:56:21.4616231Z         "38.5s video:pause t=60.00 rs=4",
+2026-12-03T10:56:21.4616438Z         "38.5s video:seeking t=60.00 rs=4",
+2026-12-03T10:56:21.4616776Z         "38.6s video:seeked t=60.00 rs=4",
+2026-12-03T10:56:21.4617048Z         "38.6s seekTo#3 完了 ",
+2026-12-03T10:56:21.4617324Z         "38.6s playWithRetry#2(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:56:21.4617566Z         "38.6s video:play t=60.00 rs=4",
+2026-12-03T10:56:21.4617773Z         "38.6s video:playing t=60.00 rs=4",
+2026-12-03T10:56:21.4618015Z         "38.6s playWithRetry#2 完了 ",
+2026-12-03T10:56:21.4618219Z         "42.1s video:stalled t=63.51 rs=4",
+2026-12-03T10:56:21.4618423Z         "47.1s video:stalled t=68.46 rs=4",
+2026-12-03T10:56:21.4618629Z         "52.1s video:stalled t=73.48 rs=4",
+2026-12-03T10:56:21.4618844Z         "57.1s video:stalled t=78.47 rs=4",
+2026-12-03T10:56:21.4619052Z         "62.1s video:stalled t=83.44 rs=4",
+2026-12-03T10:56:21.4619272Z         "67.1s video:stalled t=88.42 rs=4",
+2026-12-03T10:56:21.4619510Z         "68.7s playMediaItem#2 完了 ",
+2026-12-03T10:56:21.4619714Z         "68.7s video:pause t=90.02 rs=4",
+2026-12-03T10:56:21.4619983Z         "69.3s exportWithWebCodecs#1 完了 21.3MB",
+2026-12-03T10:56:21.4620214Z         "72.0s video:stalled t=90.02 rs=4",
+2026-12-03T10:56:21.4620512Z         "77.2s probeReady#2(VIDEO,4000.00) rs=4 ct=0.00 再生中 開始",
+2026-12-03T10:56:21.4620802Z         "77.2s probeReady#2 完了 true",
+2026-12-03T10:56:21.4621044Z         "77.2s pickMimeType#2() 開始",
+2026-12-03T10:56:21.4621278Z         "77.2s pickMimeType#2 戻り string",
+2026-12-03T10:56:21.4621556Z         "77.2s seekTo#4(VIDEO,0.00) rs=4 ct=90.02 停止中 開始",
+2026-12-03T10:56:21.4621800Z         "77.2s video:seeking t=0.00 rs=4",
+2026-12-03T10:56:21.4622006Z         "77.3s video:seeked t=0.00 rs=4",
+2026-12-03T10:56:21.4622245Z         "77.3s seekTo#4 完了 ",
+2026-12-03T10:56:21.4622509Z         "77.3s testCanvasClean#2(VIDEO) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4622800Z         "77.7s testCanvasClean#2 完了 true",
+2026-12-03T10:56:21.4623163Z         "77.7s exportWithWebCodecs#2(VIDEO,object,60.00,realtime) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4623553Z         "77.7s decodeAudioRange16k#3(object,0.00,30.00) 開始",
+2026-12-03T10:56:21.4623833Z         "77.8s decodeAudioRange16k#3 完了 ",
+2026-12-03T10:56:21.4624225Z         "77.9s getBgmPcm#2(object) 開始",
+2026-12-03T10:56:21.4624462Z         "77.9s getBgmPcm#2 完了 ",
+2026-12-03T10:56:21.4624788Z         "77.9s playMediaItem#3(VIDEO,60.00,90.00,function) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4625138Z         "77.9s seekTo#5(VIDEO,60.00) rs=4 ct=0.00 停止中 開始",
+2026-12-03T10:56:21.4625375Z         "77.9s video:seeking t=60.00 rs=4",
+2026-12-03T10:56:21.4625582Z         "78.0s video:seeked t=60.00 rs=4",
+2026-12-03T10:56:21.4625809Z         "78.0s seekTo#5 完了 ",
+2026-12-03T10:56:21.4626081Z         "78.0s playWithRetry#3(VIDEO) rs=4 ct=60.00 停止中 開始",
+2026-12-03T10:56:21.4626324Z         "78.0s video:play t=60.00 rs=4",
+2026-12-03T10:56:21.4626642Z         "78.0s video:playing t=60.00 rs=4",
+2026-12-03T10:56:21.4627024Z         "78.0s playWithRetry#3 完了 ",
+2026-12-03T10:56:21.4627237Z         "88.7s video:stalled t=70.61 rs=4",
+2026-12-03T10:56:21.4627444Z         "93.6s video:stalled t=75.54 rs=4",
+2026-12-03T10:56:21.4627651Z         "97.9s video:stalled t=79.85 rs=4",
+2026-12-03T10:56:21.4627876Z         "102.5s video:stalled t=84.48 rs=4",
+2026-12-03T10:56:21.4628097Z         "107.1s video:stalled t=89.08 rs=4",
+2026-12-03T10:56:21.4628345Z         "108.1s playMediaItem#3 完了 ",
+2026-12-03T10:56:21.4628556Z         "108.1s video:pause t=90.02 rs=4",
+2026-12-03T10:56:21.4628816Z         "138.8s exportWithWebCodecs#2 完了 21.4MB"
+2026-12-03T10:56:21.4629031Z       ],
+2026-12-03T10:56:21.4629196Z       "exportLog": "",
+2026-12-03T10:56:21.4629479Z       "exportStatus": "書き出しが終わりました。下のプレビューで確認して、ダウンロードしてください。"
+2026-12-03T10:56:21.4629721Z     }
+2026-12-03T10:56:21.4629864Z   ],
+2026-12-03T10:56:21.4630014Z   "console": [],
+2026-12-03T10:56:21.4630200Z   "errors": [],
+2026-12-03T10:56:21.4630432Z   "appTitle": "みっちーClip工房（こだわり編集）",
+2026-12-03T10:56:21.4630645Z   "audioEncoder": {
+2026-12-03T10:56:21.4630812Z     "aac": false,
+2026-12-03T10:56:21.4630975Z     "opus": false,
+2026-12-03T10:56:21.4631152Z     "videoEncoder": true,
+2026-12-03T10:56:21.4631482Z     "mediaRecorder": "video/mp4;codecs=avc1,mp4a.40.2 | video/mp4 | video/webm;codecs=vp8,opus"
+2026-12-03T10:56:21.4631839Z   },
+2026-12-03T10:56:21.4631995Z   "isIOS": true,
+2026-12-03T10:56:21.4632166Z   "env": {
+2026-12-03T10:56:21.4632561Z     "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+2026-12-03T10:56:21.4632986Z     "mem": null,
+2026-12-03T10:56:21.4633144Z     "cores": 4,
+2026-12-03T10:56:21.4633313Z     "screen": "393x852@3",
+2026-12-03T10:56:21.4633548Z     "VideoEncoder": "function",
+2026-12-03T10:56:21.4633754Z     "AudioEncoder": "undefined",
+2026-12-03T10:56:21.4633954Z     "h264": true,
+2026-12-03T10:56:21.4634117Z     "recAac": [
+2026-12-03T10:56:21.4634277Z       true,
+2026-12-03T10:56:21.4634432Z       true
+2026-12-03T10:56:21.4634580Z     ],
+2026-12-03T10:56:21.4634739Z     "rvfc": true,
+2026-12-03T10:56:21.4634899Z     "wakeLock": false,
+2026-12-03T10:56:21.4635079Z     "webgpu": false
+2026-12-03T10:56:21.4635249Z   },
+2026-12-03T10:56:21.4635393Z   "done": true,
+2026-12-03T10:56:21.4635565Z   "finished": "2026-12-03T10:56:20.058Z"
+2026-12-03T10:56:21.4635774Z }
+2026-12-03T10:56:21.4635959Z かかった時間 277 秒
+2026-12-03T10:56:21.4838621Z ##[group]Run python3 - <<'PY'
+2026-12-03T10:56:21.4838914Z [36;1mpython3 - <<'PY'[0m
+2026-12-03T10:56:21.4839138Z [36;1mimport os, json, urllib.request, base64[0m
+2026-12-03T10:56:21.4839503Z [36;1mu, k = os.environ["BROWSERSTACK_USERNAME"], os.environ["BROWSERSTACK_ACCESS_KEY"][0m
+2026-12-03T10:56:21.4839911Z [36;1mauth = "Basic " + base64.b64encode(f"{u}:{k}".encode()).decode()[0m
+2026-12-03T10:56:21.4840197Z [36;1mdef get(url):[0m
+2026-12-03T10:56:21.4840475Z [36;1m    req = urllib.request.Request(url, headers={"Authorization": auth})[0m
+2026-12-03T10:56:21.4840847Z [36;1m    return json.load(urllib.request.urlopen(req, timeout=30))[0m
+2026-12-03T10:56:21.4841143Z [36;1mtry:[0m
+2026-12-03T10:56:21.4841411Z [36;1m    plan = get("https://api.browserstack.com/automate/plan.json")[0m
+2026-12-03T10:56:21.4842109Z [36;1m    print("プラン:", {k2: plan.get(k2) for k2 in ("automate_plan", "parallel_sessions_running", "parallel_sessions_max_allowed")})[0m
+2026-12-03T10:56:21.4842625Z [36;1mexcept Exception as e: print("プラン取得失敗", e)[0m
+2026-12-03T10:56:21.4842866Z [36;1mtry:[0m
+2026-12-03T10:56:21.4843150Z [36;1m    builds = get("https://api.browserstack.com/automate/builds.json?limit=5")[0m
+2026-12-03T10:56:21.4843658Z [36;1m    b = next((x["automation_build"] for x in builds if x["automation_build"]["name"] == os.environ["BS_BUILD"]), None)[0m
+2026-12-03T10:56:21.4844041Z [36;1m    if b:[0m
+2026-12-03T10:56:21.4844364Z [36;1m        ss = get(f"https://api.browserstack.com/automate/builds/{b['hashed_id']}/sessions.json")[0m
+2026-12-03T10:56:21.4844719Z [36;1m        for x in ss:[0m
+2026-12-03T10:56:21.4844941Z [36;1m            s0 = x["automation_session"][0m
+2026-12-03T10:56:21.4845431Z [36;1m            print(s0.get("name"), "|", s0.get("device"), s0.get("os_version"), "|", s0.get("status"), "|", s0.get("duration"), "秒 |", s0.get("reason"), "|", s0.get("public_url"))[0m
+2026-12-03T10:56:21.4845925Z [36;1mexcept Exception as e: print("記録取得失敗", e)[0m
+2026-12-03T10:56:21.4846170Z [36;1mPY[0m
+2026-12-03T10:56:21.4874274Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:56:21.4874487Z env:
+2026-12-03T10:56:21.4874783Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:56:21.4875034Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:56:21.4875249Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:56:21.4875450Z   BS_BUILD: preview-5
+2026-12-03T10:56:21.4875640Z ##[endgroup]
+2026-12-03T10:56:22.7503716Z プラン: {'automate_plan': 'Free', 'parallel_sessions_running': 0, 'parallel_sessions_max_allowed': 5}
+2026-12-03T10:56:22.7504946Z r16pro | iPhone 16 18.5 | done | 276 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/f7c375c2b0431909eb96b67d962ba771d87923ea/sessions/d134767623cf9b892888209ee60707a267e42752?auth_token=0251924428145f548dbe18fac8cb01dfedc0e2b0a652ea0286303ec6600b5fa9
+2026-12-03T10:56:22.7506591Z rse | iPhone SE 2022 15.4 | done | 1614 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/f7c375c2b0431909eb96b67d962ba771d87923ea/sessions/83d1446dfd237e4243291c80edd93c906ec8c670?auth_token=93e18e08a1087e41fe0f20135ba69acfe23be9417a3bd432cafeb3c51212ea2a
+2026-12-03T10:56:22.7508372Z r17 | iPhone 17 26.5 | done | 253 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/f7c375c2b0431909eb96b67d962ba771d87923ea/sessions/f24a3cea56e25610e2dbd58c301042170a3074aa?auth_token=e7fc4124bcb0581fe7528588e49270f5496962f02789b4cf2a502f5313c62cde
+2026-12-03T10:56:22.7509891Z r16 | iPhone 16 18.6 | done | 275 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/f7c375c2b0431909eb96b67d962ba771d87923ea/sessions/c9a6dad3eccdde599766c86d43975b4bc4011e80?auth_token=94452a1eeb955353ce04a073927fc1a50d4d178b9ab03cf110317afdea3082b9
+2026-12-03T10:56:22.7511377Z r15 | iPhone 15 17.4 | done | 265 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/f7c375c2b0431909eb96b67d962ba771d87923ea/sessions/f63fa0e03c349cf11038136d332983d0d422f483?auth_token=dd266e9e2483aa22160d3e94e94c15e4c1979987d7e084aeac02a8b702fb3d65
+2026-12-03T10:56:22.7513302Z r14 | iPhone 14 18.3 | done | 273 秒 | CLIENT_STOPPED_SESSION | https://automate.browserstack.com/builds/f7c375c2b0431909eb96b67d962ba771d87923ea/sessions/d6cb893a69484c5ad74101eb1fbdbe7c799f7454?auth_token=f374a7efbd8a5ba423a9e09c02914c8a897481a108042fea758aa09c92d90743
+2026-12-03T10:56:22.7622866Z ##[group]Run ./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon stop || true
+2026-12-03T10:56:22.7623569Z [36;1m./BrowserStackLocal --key "$BROWSERSTACK_ACCESS_KEY" --local-identifier "$BS_LOCAL_ID" --daemon stop || true[0m
+2026-12-03T10:56:22.7652240Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:56:22.7652455Z env:
+2026-12-03T10:56:22.7652748Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:56:22.7653057Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:56:22.7653434Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:56:22.7653630Z   BS_BUILD: preview-5
+2026-12-03T10:56:22.7653818Z ##[endgroup]
+2026-12-03T10:56:24.1020360Z {"status":"success","message":"BrowserStackLocal stopped successfully"}
+2026-12-03T10:56:24.6231211Z ##[group]Run tail -40 server.log || true
+2026-12-03T10:56:24.6231502Z [36;1mtail -40 server.log || true[0m
+2026-12-03T10:56:24.6260004Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:56:24.6260211Z env:
+2026-12-03T10:56:24.6260533Z   BROWSERSTACK_USERNAME: ***
+2026-12-03T10:56:24.6260781Z   BROWSERSTACK_ACCESS_KEY: ***
+2026-12-03T10:56:24.6260991Z   BS_LOCAL_ID: svm-47082590847
+2026-12-03T10:56:24.6261187Z   BS_BUILD: preview-5
+2026-12-03T10:56:24.6261372Z ##[endgroup]
+2026-12-03T10:56:24.6330968Z 127.0.0.1 - - [03/Dec/2026 10:50:04] "POST /result?target=rse HTTP/1.1" 204 -
+2026-12-03T10:56:24.6331562Z 127.0.0.1 - - [03/Dec/2026 10:50:19] "POST /result?target=rse HTTP/1.1" 204 -
+2026-12-03T10:56:24.6332001Z 127.0.0.1 - - [03/Dec/2026 10:50:34] "POST /result?target=rse HTTP/1.1" 204 -
+2026-12-03T10:56:24.6332335Z 127.0.0.1 - - [03/Dec/2026 10:50:49] "POST /result?target=rse HTTP/1.1" 204 -
+2026-12-03T10:56:24.6332744Z 127.0.0.1 - - [03/Dec/2026 10:51:05] "POST /result?target=rse HTTP/1.1" 204 -
+2026-12-03T10:56:24.6333075Z 127.0.0.1 - - [03/Dec/2026 10:51:20] "POST /result?target=rse HTTP/1.1" 204 -
+2026-12-03T10:56:24.6333403Z 127.0.0.1 - - [03/Dec/2026 10:51:35] "POST /result?target=rse HTTP/1.1" 204 -
+2026-12-03T10:56:24.6333878Z 127.0.0.1 - - [03/Dec/2026 10:51:43] "POST /result?target=rse&done=1 HTTP/1.1" 204 -
+2026-12-03T10:56:24.6335197Z 127.0.0.1 - - [03/Dec/2026 10:52:01] code 400, message Bad request version ('ðKÐvÇ\\x9c\\x9càá264\\x10í\\x00*zz\\x13\\x01\\x13\\x02\\x13\\x03À,À+Ì©À0À/Ì¨À')
+2026-12-03T10:56:24.6337110Z 127.0.0.1 - - [03/Dec/2026 10:52:01] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03¥\x1e/XÝj\x95ý\x8fS`Ðe\x05gîNµ-\x9f\x9d]ño½¬Fä\x03G\x82e \x99\x92\x86\x91\x80KÉ\x06ò_\x0eô\x7fè^hú\x1cðKÐvÇ\x9c\x9càá264\x10í\x00*zz\x13\x01\x13\x02\x13\x03À,À+Ì©À0À/Ì¨À" 400 -
+2026-12-03T10:56:24.6338066Z 127.0.0.1 - - [03/Dec/2026 10:52:02] code 400, message Bad request version ('\\x06\\x13ü\\x00*zz\\x13\\x01\\x13\\x02\\x13\\x03À,À+Ì©À0À/Ì¨À')
+2026-12-03T10:56:24.6339052Z 127.0.0.1 - - [03/Dec/2026 10:52:02] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03º\x94ØÌu×Y©$ñóaD`4\x1cÞ\x1a/\x8deÈvËÒç \x1b *õ4 Znê!_\\/ä\x96ö\x83u\x16\x04_\\½î\x7fvîÉ\x1fØ·\x83¹\x91\x85\x06\x13ü\x00*zz\x13\x01\x13\x02\x13\x03À,À+Ì©À0À/Ì¨À" 400 -
+2026-12-03T10:56:24.6340027Z 127.0.0.1 - - [03/Dec/2026 10:52:02] code 400, message Bad HTTP/0.9 request type ('\\x16\\x03\\x01\\x02\\x00\\x01\\x00\\x01ü\\x03\\x03BªÑ".\\x9e0N¬1Ì\\x8bÖ»Ø\\x17\\x86kdj¦ÒRÇÕäXØ0ÖÄE')
+2026-12-03T10:56:24.6341024Z 127.0.0.1 - - [03/Dec/2026 10:52:02] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03BªÑ".\x9e0N¬1Ì\x8bÖ»Ø\x17\x86kdj¦ÒRÇÕäXØ0ÖÄE fÎg¨G>I8Ð§\x1aá¹\x16\x18&\x9b\x9c)8vý'ò¢ªM\x0fÐ\x04\x00b\x00*jj\x13\x01\x13\x02\x13\x03À,À+Ì©À0À/Ì¨À" 400 -
+2026-12-03T10:56:24.6341877Z 127.0.0.1 - - [03/Dec/2026 10:52:02] code 400, message Bad request version ('\\x10=\\x00*êê\\x13\\x01\\x13\\x02\\x13\\x03À,À+Ì©À0À/Ì¨À')
+2026-12-03T10:56:24.6342825Z 127.0.0.1 - - [03/Dec/2026 10:52:02] "\x16\x03\x01\x02\x00\x01\x00\x01ü\x03\x03b\x0c£ ï½o¦ÂÉyJÎ¦W\x0c\x12ÿ`}Nä6¦:¶þ\x83_\x05B\x0f ¼vðÌ7w¨¨e+ËÍQ¸\x96Üïý\x08Fß\x17\x18ì\x08ª\x01yÀ \x10=\x00*êê\x13\x01\x13\x02\x13\x03À,À+Ì©À0À/Ì¨À" 400 -
+2026-12-03T10:56:24.6343863Z 127.0.0.1 - - [03/Dec/2026 10:52:03] "GET /ios-test/harness.html?target=r16pro&mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real150.mp4&ranges=0-30,60-90&playall=1&export=1&reexport=1&bgm=peaksun&t=1796295121 HTTP/1.1" 200 -
+2026-12-03T10:56:24.6344584Z 127.0.0.1 - - [03/Dec/2026 10:52:03] code 404, message File not found
+2026-12-03T10:56:24.6344896Z 127.0.0.1 - - [03/Dec/2026 10:52:03] "GET /favicon.ico HTTP/1.1" 404 -
+2026-12-03T10:56:24.6345257Z 127.0.0.1 - - [03/Dec/2026 10:52:03] "GET /preview/pro.html?t=1796295123199 HTTP/1.1" 200 -
+2026-12-03T10:56:24.6345664Z 127.0.0.1 - - [03/Dec/2026 10:52:03] "GET /%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3192.png HTTP/1.1" 200 -
+2026-12-03T10:56:24.6346271Z 127.0.0.1 - - [03/Dec/2026 10:52:04] "GET /preview/materials/materials.json HTTP/1.1" 200 -
+2026-12-03T10:56:24.6346947Z 127.0.0.1 - - [03/Dec/2026 10:52:06] "GET /preview/pro.html?t=1796295126515 HTTP/1.1" 200 -
+2026-12-03T10:56:24.6347347Z 127.0.0.1 - - [03/Dec/2026 10:52:07] "GET /%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3192.png HTTP/1.1" 200 -
+2026-12-03T10:56:24.6347737Z 127.0.0.1 - - [03/Dec/2026 10:52:07] "GET /preview/materials/materials.json HTTP/1.1" 200 -
+2026-12-03T10:56:24.6348103Z 127.0.0.1 - - [03/Dec/2026 10:52:10] "GET /preview/pro.html?t=1796295129845 HTTP/1.1" 200 -
+2026-12-03T10:56:24.6348469Z 127.0.0.1 - - [03/Dec/2026 10:52:10] "GET /%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3192.png HTTP/1.1" 200 -
+2026-12-03T10:56:24.6348843Z 127.0.0.1 - - [03/Dec/2026 10:52:10] "GET /preview/materials/materials.json HTTP/1.1" 200 -
+2026-12-03T10:56:24.6349217Z 127.0.0.1 - - [03/Dec/2026 10:52:13] "GET /ios-test/v/real150.mp4 HTTP/1.1" 200 -
+2026-12-03T10:56:24.6349621Z 127.0.0.1 - - [03/Dec/2026 10:52:28] "POST /ready?target=r16pro&btn=transcribeBtn HTTP/1.1" 204 -
+2026-12-03T10:56:24.6350005Z 127.0.0.1 - - [03/Dec/2026 10:52:48] "POST /result?target=r16pro HTTP/1.1" 204 -
+2026-12-03T10:56:24.6350386Z 127.0.0.1 - - [03/Dec/2026 10:52:54] "POST /ready?target=r16pro&btn=playAllBtn HTTP/1.1" 204 -
+2026-12-03T10:56:24.6350753Z 127.0.0.1 - - [03/Dec/2026 10:53:30] "POST /result?target=r16pro HTTP/1.1" 204 -
+2026-12-03T10:56:24.6351078Z 127.0.0.1 - - [03/Dec/2026 10:53:59] "POST /result?target=r16pro HTTP/1.1" 204 -
+2026-12-03T10:56:24.6351440Z 127.0.0.1 - - [03/Dec/2026 10:54:00] "POST /ready?target=r16pro&btn=exportBtn HTTP/1.1" 204 -
+2026-12-03T10:56:24.6351808Z 127.0.0.1 - - [03/Dec/2026 10:54:07] "GET /bgm/bgm-peaksun.b64 HTTP/1.1" 200 -
+2026-12-03T10:56:24.6352152Z 127.0.0.1 - - [03/Dec/2026 10:55:10] "POST /result?target=r16pro HTTP/1.1" 204 -
+2026-12-03T10:56:24.6352505Z 127.0.0.1 - - [03/Dec/2026 10:55:11] "POST /ready?target=r16pro&btn=exportBtn HTTP/1.1" 204 -
+2026-12-03T10:56:24.6352859Z 127.0.0.1 - - [03/Dec/2026 10:56:20] "POST /result?target=r16pro HTTP/1.1" 204 -
+2026-12-03T10:56:24.6353209Z 127.0.0.1 - - [03/Dec/2026 10:56:20] "POST /result?target=r16pro&done=1 HTTP/1.1" 204 -
+2026-12-03T10:56:24.6438584Z Post job cleanup.
+2026-12-03T10:56:24.7136209Z [command]/usr/bin/git version
+2026-12-03T10:56:24.7172603Z git version 2.56.1
+2026-12-03T10:56:24.7202480Z Temporarily overriding HOME='/home/runner/work/_temp/486ac3ae-f053-4549-8641-0cbb85a7ca9a' before making global git config changes
+2026-12-03T10:56:24.7203631Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:56:24.7206323Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/short-video-maker/short-video-maker
+2026-12-03T10:56:24.7240780Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:56:24.7271767Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:56:24.7556926Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:56:24.7605888Z http.https://github.com/.extraheader
+2026-12-03T10:56:24.7618278Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T10:56:24.7651479Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:56:24.7948111Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:56:24.7980621Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:56:24.8353362Z Cleaning up orphan processes
+2026-12-03T10:56:24.8579561Z Terminate orphan process: pid (3340) (python3)
+2026-12-03T10:56:24.8686921Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
