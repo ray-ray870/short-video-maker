@@ -3812,7 +3812,7 @@ self.onmessage = async (e) => {
       self.postMessage({ type: "ready" });
     } else if (d.type === "gen") {
       // 改行したところは少し間（0.6秒）、空行は長めの間（1.2秒）。「。」の区切りは短い間（0.12秒）
-      const lines = String(d.text).replace(/\r/g, "").split("\n");
+      const lines = String(d.text).replace(/\\r/g, "").split("\\n");
       const blocks = [];
       lines.forEach((ln) => {
         if (!ln.trim()) { if (blocks.length) blocks[blocks.length - 1].gap = 1.2; return; }
