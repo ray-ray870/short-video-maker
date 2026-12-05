@@ -296,6 +296,15 @@
   .where-box{ background:#f4effa; border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.7; color:#3d2a55; margin-top:10px; }
   .where-box b{ color:#5b2a86; }
   .next-note{ font-size:14px; color:#5b4a70; margin-top:10px; line-height:1.7; }
+
+  /* 写真だけで作る時 */
+  .pp-banner{ background:#fff3b0; border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.6; color:#5b2a86; font-weight:700; margin:8px 0; }
+  .pp-opt{ display:flex; gap:8px; align-items:flex-start; background:#fff; border:2px solid #d9a400; border-radius:12px; padding:10px 12px; margin:10px 0; font-size:15px; font-weight:700; color:#3d2a55; cursor:pointer; }
+  .pp-opt input{ width:22px; height:22px; margin-top:2px; flex:none; }
+  .pp-opt small{ display:block; font-weight:400; color:#6b5a80; font-size:13px; }
+  .pp-head{ display:flex; align-items:center; gap:10px; }
+  .pp-thumb{ width:44px; height:56px; object-fit:cover; border-radius:6px; flex:none; }
+  .pp-sec{ font-size:13px; color:#1e7a45; font-weight:700; }
 </style>
 </head>
 <body>
@@ -305,7 +314,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v155・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v156・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -497,6 +506,8 @@
           <button type="button" id="mixOnBtn">動画の音も使う</button>
         </div>
         <p class="hint">「動画の音も使う」にすると、元の動画の音も少し小さめに重なります。</p>
+        <div class="pp-banner" id="ppBanner" style="display:none">📷 写真だけの時は、AIナレーションで声を付けられます（付けなくても作れます）</div>
+        <label class="pp-opt" id="ppOpt" style="display:none"><input type="checkbox" id="ppCheck" checked><span>写真1枚ごとにセリフを書く<small>声を作ると、写真を見せる時間が声の長さに自動で合います</small></span></label>
         <div class="seg-list" id="boxList"></div>
         <button type="button" class="secondary" id="addBoxBtn" style="margin-top:10px;">＋ BOXを追加する</button>
         <div class="fit-line" id="narrFitTotal" style="display:none"></div>
@@ -874,7 +885,27 @@ function boxSpeechSec(b) {
   // そのBOXの読み上げが占める秒数（生成後は実際の秒数、生成前は目安）
   return b.audioDur > 0 ? b.audioDur : boxEstSec(b);
 }
+/* 写真だけで作る時：写真1枚ごとにセリフ（BOX）を1つ持ち、写真を見せる時間を声の長さに合わせる */
+function photoOnly() { return !!(state.items && state.items.length) && state.items.every((it) => it.kind === "photo"); }
+function perPhotoActive() { return state.mode === "narr" && state.perPhoto !== false && photoOnly(); }
+function syncPerPhotoBoxes() {
+  if (!perPhotoActive()) return false;
+  const tl = buildTimeline();
+  const photos = state.items;
+  let changed = state.boxes.length !== photos.length;
+  const old = state.boxes.slice();
+  state.boxes = photos.map((it, i) => {
+    const b = old[i] || { text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null };
+    const piece = tl.find((q) => q.item === it);
+    b.start = piece ? piece.offset : 0;
+    b.photoItem = it;
+    return b;
+  });
+  return changed;
+}
 function deriveBoxEnd(b) {
+  // 写真ごとのセリフでは、その写真を見せている間がBOXの時間
+  if (b.photoItem && perPhotoActive()) { b.end = (b.start || 0) + itemOutputSec(b.photoItem); return b.end; }
   // BOXの終わりは「始まり＋読み上げの秒数」で自動で決まる
   const total = totalOutputSec();
   if (total > 0) b.start = Math.max(0, Math.min(b.start || 0, Math.max(0, total - 0.5)));
@@ -1823,18 +1854,25 @@ els.fileInput.addEventListener("change", async () => {
     const r = applyPendingItem(it);
     if (r) restoredNotes.push(r);
   }
-  // 新しい素材を選んだら、前に作った完成動画の保存は消す
-  try { await idbDel("resultVideo"); } catch (e) {}
-  await delExportCache();
   state.resultDownloaded = false;
   updDownloadBtn();
   els.resultCard.style.display = "none";
   if (state.mode === "narr") state.narrReady = false;
-  await persistItems();
-  showSavedVideoNote();
+  // 保存を待たずに、すぐプレビューに出す（保存は裏で続ける。写真が多い・大きい時に画面が止まらないように）
   if (!state.currentItem) selectItem(first);
   else { renderItems(); renderBand(); updateActionButtons(); }
   if (first) setStatus(els.rangeStatus, "素材を追加しました。①の一覧で順番を確認してください。", "ok");
+  // 写真だけなら、セリフはAIナレーション（写真1枚ごと）にする
+  if (photoOnly() && state.mode !== "narr") { state.perPhoto = true; setMode("narr"); }
+  else if (state.mode === "narr") { renderBoxes(); syncNarrationSegments(); }
+  const timeout = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(res, ms))]);
+  (async () => {
+    // 新しい素材を選んだら、前に作った完成動画の保存は消す
+    try { await timeout(idbDel("resultVideo"), 8000); } catch (e) {}
+    try { await timeout(delExportCache(), 8000); } catch (e) {}
+    await timeout(persistItems(), 20000);
+    showSavedVideoNote();
+  })();
   if (restoredNotes.length) {
     if (state.currentItem) selectItem(state.currentItem);
     setStatus(els.rangeStatus, restoredNotes.join("\n"), restoredNotes.some((t) => t.indexOf("長さが違います") >= 0) ? "warn" : "ok");
@@ -3084,7 +3122,8 @@ function setMode(m) {
   els.asrPanel.style.display = m === "asr" ? "block" : "none";
   els.narrPanel.style.display = m === "narr" ? "block" : "none";
   if (m === "narr") {
-    const imported = importAsrToBoxes();
+    const imported = photoOnly() ? false : importAsrToBoxes();
+    if (perPhotoActive()) syncPerPhotoBoxes();
     if (!state.boxes.length && state.items.length) {
       state.boxes = [{ start: 0, end: Math.max(1, totalOutputSec()), text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null }];
     }
@@ -3154,6 +3193,7 @@ els.mixOnBtn.addEventListener("click", () => { state.narrMixOrig = true; updMixB
 
 function syncNarrationSegments() {
   if (state.mode !== "narr") return;
+  if (perPhotoActive()) { const ch = syncPerPhotoBoxes(); state.boxes.forEach((b) => deriveBoxEnd(b)); if (ch && els.boxList) setTimeout(renderBoxes, 0); }
   if (state.narrNoSub) { state.segments = []; return; }
   // 字幕は「つないだ全体の時間」で持つ（プレビュー・書き出し共通）
   const segs = [];
@@ -3216,6 +3256,9 @@ function joinedTimeNow() {
 }
 function renderBoxes() {
   if (!els.boxList) return;
+  if (perPhotoActive()) syncPerPhotoBoxes();
+  const pp = perPhotoActive();
+  updPhotoNarrUi();
   els.boxList.innerHTML = "";
   state.boxes.forEach((b, idx) => {
     if (!(b.subText || "").trim() && (b.text || "").trim()) b.subText = b.text;
@@ -3225,6 +3268,13 @@ function renderBoxes() {
     const head = document.createElement("div");
     head.className = "time";
     head.textContent = "BOX " + (idx + 1) + "（つないだ動画の時間で指定）";
+    if (pp && b.photoItem) {
+      head.textContent = "";
+      head.className = "time pp-head";
+      const th = document.createElement("img"); th.className = "pp-thumb"; th.src = b.photoItem.url; th.alt = "";
+      const lb = document.createElement("span"); lb.innerHTML = "<b>写真" + (idx + 1) + "</b>　<span class=\"pp-sec\">⏱ " + (b.audioDur > 0 ? "声に合わせて " : "") + itemOutputSec(b.photoItem) + "秒</span>";
+      head.appendChild(th); head.appendChild(lb);
+    }
     div.appendChild(head);
     const trow = document.createElement("div");
     trow.className = "box-times";
@@ -3270,7 +3320,7 @@ function renderBoxes() {
       updFitTotal();
     }
     refreshTimes();
-    div.appendChild(trow);
+    if (!pp) div.appendChild(trow);
     const mrow = document.createElement("div");
     mrow.className = "mark-row";
     const mkStartBtn = document.createElement("button");
@@ -3295,7 +3345,7 @@ function renderBoxes() {
     };
     mkStartBtn.addEventListener("click", applyMark);
     mrow.appendChild(mkStartBtn); mrow.appendChild(mkMsg);
-    div.appendChild(mrow);
+    if (!pp) div.appendChild(mrow);
     const editBox = document.createElement("div");
     editBox.className = "edit-box";
     const elab = document.createElement("div");
@@ -3411,10 +3461,11 @@ function renderBoxes() {
       syncNarrationSegments();
       saveState();
     });
-    foot.appendChild(del);
+    if (!pp) foot.appendChild(del);
     div.appendChild(foot);
     els.boxList.appendChild(div);
   });
+  if (els.addBoxBtn) els.addBoxBtn.style.display = pp ? "none" : "";
   refreshBoxSpans();
   updFitTotal();
   saveState();
@@ -3865,7 +3916,7 @@ async function generateNarrationInner() {
   state.boxes.forEach((b) => deriveBoxEnd(b));
   const targets = state.boxes.filter((b) => (b.text || "").trim());
   if (!targets.length) throw new Error("BOXに文字を入れてください");
-  if (!state.ranges.length) throw new Error("先に切り抜き範囲を決めてください");
+  if (!(totalOutputSec() > 0)) throw new Error(photoOnly() ? "先に①で写真を選んでください" : "先に切り抜き範囲を決めてください");
   els.narrGenBtn.disabled = true;
   els.narrProgress.style.display = "block";
   els.narrProgress.value = 0;
@@ -3905,11 +3956,22 @@ async function generateNarrationInner() {
       }
       els.narrProgress.value = Math.round(((i + 1) / targets.length) * 100);
     }
+    if (perPhotoActive()) {
+      // 写真を見せる時間を、声の長さ＋少しの間に合わせる（1〜30秒）
+      state.boxes.forEach((b) => {
+        if (!b.photoItem || !(b.audioDur > 0)) return;
+        b.photoItem.photoSec = Math.max(1, Math.min(30, Math.ceil(b.audioDur + 0.5)));
+      });
+      syncPerPhotoBoxes();
+      state.boxes.forEach((b) => deriveBoxEnd(b));
+      try { renderItems(); renderBand(); renderRangeSummary(); updPreviewClock(); persistItems(); } catch (e) {}
+    }
     state.narrPcm16 = assembleNarration();
     state.narrReady = true;
+    syncNarrationSegments();
     persistNarrAudio();
     renderBoxes();
-    setStatus(els.narrStatus, "ナレーション音声ができました。「▶️ 試しに聞く」で確認できます。そのままステップ4で書き出してください。", "ok");
+    setStatus(els.narrStatus, "ナレーション音声ができました。「▶️ 試しに聞く」で確認できます。そのまま⑤で動画を作ってください。", "ok");
   } finally {
     els.narrProgress.style.display = "none";
     els.narrGenBtn.disabled = false;
@@ -5431,6 +5493,7 @@ function buildSaveData() {
       narrMixOrig: state.narrMixOrig || false,
       bgmId: state.bgmId || "none",
       bgmVol: state.bgmVol || "mid",
+      perPhoto: state.perPhoto !== false,
       boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, genKey: b.genKey || "" })),
       bgMode: state.bgMode || "blur",
       topText: state.topText || "",
@@ -5509,6 +5572,7 @@ async function restoreSave(withVideo, d) {
   state.bgmVol = d.bgmVol || "mid";
   updBgmVolBtns();
   renderBgmList();
+  state.perPhoto = d.perPhoto !== false;
   state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: b.genKey || "", playUrl: null }));
   state.narrReady = false;
   state.narrPcm16 = null;
@@ -5941,17 +6005,27 @@ function setupSteps(STEPS) {
   let here = null;
   if (addBtn) { here = document.createElement("div"); here.className = "st-here"; here.innerHTML = "<span>👉 今ここ：下のボタンで追加してください</span>"; here.style.display = "none"; addBtn.insertAdjacentElement("beforebegin", here); }
   function update() {
-    const done = STEPS.map((st) => { if (st.optional) return true; try { return !!st.done(); } catch (e) { return false; } });
+    STEPS.forEach((st) => { st.optNow = !!st.optional || (st.optionalIf ? (function () { try { return !!st.optionalIf(); } catch (e) { return false; } })() : false); });
+    const done = STEPS.map((st) => { if (st.optNow) return true; try { return !!st.done(); } catch (e) { return false; } });
     const cur = done.indexOf(false);
-    const sums = STEPS.map((st, i) => (done[i] && !st.optional ? (function () { try { return st.sum(); } catch (e) { return ""; } })() : ""));
+    const sums = STEPS.map((st, i) => (done[i] && !st.optNow ? (function () { try { return st.sum(); } catch (e) { return ""; } })() : ""));
     const dr = document.getElementById("draftRange");
     const draftReady = !!(addBtn && !addBtn.disabled && dr && dr.style.display !== "none" && /〜/.test(dr.textContent || ""));
-    const sig = done.join() + "|" + cur + "|" + JSON.stringify(manualOpen) + "|" + sums.join("|") + "|" + draftReady;
+    const sig = STEPS.map((st) => st.optNow ? 1 : 0).join("") + "|" + done.join() + "|" + cur + "|" + JSON.stringify(manualOpen) + "|" + sums.join("|") + "|" + draftReady;
     if (sig === lastSig) return;
     lastSig = sig;
     if (here) { here.style.display = draftReady ? "" : "none"; addBtn.classList.toggle("st-here-btn", draftReady); }
     STEPS.forEach((st, i) => {
       if (!st.card || st.optional) return;
+      if (st.optNow) {
+        // その時だけ「お好みで」になる手順（写真だけの時の③など）
+        st.card.classList.remove("st-now", "st-done", "st-later", "st-collapsed");
+        st.badge.className = "st-badge opt"; st.badge.textContent = st.optLabel || "お好みで（なくてもOK）"; st.badge.style.display = "";
+        if (st.num) st.num.textContent = st.numText;
+        st.sumEl.style.display = "none"; st.waitEl.style.display = "none"; st.isDone = undefined;
+        return;
+      }
+      st.badge.className = "st-badge"; st.badge.textContent = "👉 今ここ";
       const was = st.isDone; st.isDone = done[i];
       if (was !== undefined && was !== st.isDone) manualOpen[i] = false; // 状態が変わったら、たたみ方は元に戻す
       const isNow = i === cur, later = cur >= 0 && i > cur;
@@ -5981,7 +6055,7 @@ setupSteps([
   { sel: ".s2", fold: false,
     done: () => state.items.length > 0 && (state.items.some((it) => (it.ranges || []).length > 0) || state.items.every((it) => it.kind === "photo")),
     sum: () => { const n = state.items.reduce((a, it) => a + (it.ranges || []).length, 0); const sec = state.items.reduce((a, it) => a + itemOutputSec(it), 0); return "使う場面：" + n + "か所（全体で約" + fmtJaDur(sec) + "）。続けて追加することもできます"; } },
-  { sel: ".s3", fold: false,
+  { sel: ".s3", fold: false, optionalIf: () => photoOnly() && !(state.mode === "narr" && state.narrReady), optLabel: "お好みで（声なしでも作れます）",
     done: () => state.mode === "narr" ? !!state.narrReady : (state.segments.length > 0 && els.asrProgress.style.display !== "block"),
     sum: () => state.mode === "narr" ? "AIナレーションの音声ができました" : "字幕：" + state.segments.length + "件（下で直せます）" },
   { sel: ".s4", optional: true },
@@ -6098,8 +6172,8 @@ function draftIsReady() {
   return !!(dr && dr.style.display !== "none" && /〜/.test(dr.textContent || ""));
 }
 setupWhy([
-  { id: "addRangeBtn", reason: () => { const cur = state.currentItem; if (!cur) return "先に①で動画を選んでください"; if (cur.kind !== "video") return "写真は範囲を決めずに、そのまま使います（秒数は①で変えられます）"; return draftIsReady() ? "" : "「ここから」と「ここまで」を押すと、追加できます"; } },
-  { id: "transcribeBtn", reason: () => { if (!els.transcribeBtn.disabled) return ""; const cur = state.currentItem; if (!cur) return "先に①で動画を選んでください"; if (cur.kind !== "video") return "写真は文字起こしできません。①で動画を選んでください"; if (!cur.ranges.length) return "先に②で、使う場面を1つ以上追加してください"; return ""; } },
+  { id: "addRangeBtn", reason: () => { const cur = state.currentItem; if (!cur) return state.items.length ? "①の一覧から素材をタップしてください" : "先に①で動画を選んでください"; if (cur.kind !== "video") return "写真は範囲を決めずに、そのまま使います（秒数は①で変えられます）"; return draftIsReady() ? "" : "「ここから」と「ここまで」を押すと、追加できます"; } },
+  { id: "transcribeBtn", reason: () => { if (!els.transcribeBtn.disabled) return ""; const cur = state.currentItem; if (!cur) return state.items.length ? "①の一覧から素材をタップしてください" : "先に①で動画を選んでください"; if (photoOnly()) return "写真だけの時は、上の「🗣 AIナレーションで作る」で声を付けられます"; if (cur.kind !== "video") return "写真は文字起こしできません。①で動画を選んでください"; if (!cur.ranges.length) return "先に②で、使う場面を1つ以上追加してください"; return ""; } },
   { id: "exportBtn", reason: () => { if (!els.exportBtn.disabled) return ""; if (!state.items.length) return "先に①で動画・写真を選んでください"; return "先に②で、使う場面を1つ以上追加してください"; } },
 ]);
 /* 保存した動画の場所の案内（端末に合わせて） */
@@ -6113,6 +6187,23 @@ setupWhy([
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/\/preview\//.test(location.pathname)) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
+/* ---------- 写真だけで作る時の案内とチェック ---------- */
+function updPhotoNarrUi() {
+  const po = photoOnly();
+  const bn = document.getElementById("ppBanner"), op = document.getElementById("ppOpt"), ck = document.getElementById("ppCheck");
+  if (bn) bn.style.display = po ? "" : "none";
+  if (op) op.style.display = po ? "" : "none";
+  if (ck) ck.checked = state.perPhoto !== false;
+}
+(function () {
+  const ck = document.getElementById("ppCheck");
+  if (ck) ck.addEventListener("change", () => {
+    state.perPhoto = ck.checked;
+    if (!ck.checked) state.boxes.forEach((b) => { delete b.photoItem; });
+    state.narrReady = false;
+    renderBoxes(); syncNarrationSegments(); saveState();
+  });
+})();
 </script>
 </body>
 </html>
