@@ -20,7 +20,7 @@
     $("addBoxBtn").click(); await sleep(200);
     ok("BOXを2つ追加", state.boxes.length === 2, state.boxes.length + "個");
     state.boxes[0].text = "これはナレーションのテストです。"; state.boxes[0].subText = state.boxes[0].text;
-    state.boxes[1].text = "二つ目の文章も読み上げます。"; state.boxes[1].subText = state.boxes[1].text;
+    state.boxes[1].text = "二つ目の文章も\n読み上げます。"; state.boxes[1].subText = state.boxes[1].text;
     renderBoxes();
     const t0 = Date.now();
     $("narrGenBtn").click();
