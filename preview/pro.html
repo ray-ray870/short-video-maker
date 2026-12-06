@@ -308,6 +308,10 @@
   .pp-warn{ font-size:13px; color:#a05a00; font-weight:700; margin-top:4px; }
   .pp-allhead{ font-weight:800; color:#5b2a86; }
   .pp-adv{ display:block; width:100%; text-align:left; margin:12px 0; background:#f4effa; border:none; border-radius:12px; padding:12px; font:inherit; font-size:15px; font-weight:800; color:#5b2a86; cursor:pointer; }
+  .pp-live{ margin:8px 0 2px; padding:10px 12px; border-radius:12px; background:#e6f6ec; color:#1e7a45; font-size:15px; font-weight:800; line-height:1.6; }
+  .pp-live small{ display:block; font-weight:400; font-size:13px; color:#3d6b50; }
+  .pp-live.warn{ background:#fff1e0; color:#a05a00; }
+  .pp-live.warn small{ color:#a05a00; }
   .pp-adv small{ display:block; font-weight:400; font-size:13px; color:#6b5a80; margin-top:2px; }
   .pp-head{ display:flex; align-items:center; gap:10px; }
   .pp-thumb{ width:44px; height:56px; object-fit:cover; border-radius:6px; flex:none; }
@@ -898,6 +902,13 @@ function fitVerdict(useSec, boxDur) {
   if (useSec <= boxDur) return { cls: "fit-ok", msg: "合っています" };
   if (useSec <= boxDur * 1.25) return { cls: "fit-long", msg: "少し長いです（自動で少し速めて入れます）" };
   return { cls: "fit-over", msg: "長すぎます（入りきりません）" };
+}
+function pauseSec(text) {
+  // 改行0.6秒、空行1.2秒（読み上げの部品と同じ）
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  let sec = 0, seen = false, pend = 0;
+  lines.forEach((ln) => { if (!ln.trim()) { if (seen) pend = 1.2; return; } if (seen) sec += pend || 0.6; seen = true; pend = 0; });
+  return sec;
 }
 function boxSpeechSec(b) {
   // そのBOXの読み上げが占める秒数（生成後は実際の秒数、生成前は目安）
@@ -3430,11 +3441,35 @@ function renderBoxes() {
     const cnt = document.createElement("div");
     const updCnt = () => {
       const n = (ta.value || "").length;
+      if (ap) { cnt.className = "char-count"; cnt.textContent = n + "文字"; return; }
       cnt.className = "char-count" + (n > 44 ? " over" : "");
       cnt.textContent = n + "文字（目安は33〜44文字）" + (n > 44 ? "　長いと読み上げが速くなります" : "");
     };
     ta.addEventListener("input", () => { b.text = ta.value; b.linked = false; b.genKey = ""; b.audioDur = 0; state.narrReady = false; updCnt(); if (updFitFn) updFitFn(); updFitTotal(); syncNarrationSegments(); saveState(); });
     ta.addEventListener("change", () => renderBoxes());
+    let updLive = null;
+    if (ap) {
+      const live = document.createElement("div"); live.className = "pp-live";
+      updLive = () => {
+        const total = totalOutputSec();
+        const has = b.audioDur > 0;
+        const narr = has ? b.audioDur : (boxEstSec(b) + pauseSec(b.text));
+        const n = state.items.length || 1;
+        let html = "📏 写真の合計 " + total.toFixed(1) + "秒 ／ ナレーション " + (has ? "" : "約") + narr.toFixed(1) + "秒";
+        let cls = "pp-live";
+        if (!(b.text || "").trim()) html = "📏 写真の合計 " + total.toFixed(1) + "秒 ／ ナレーション 0秒<small>文を書くと、ナレーションの長さの目安が出ます</small>";
+        else if (state.allSecMode !== "each") {
+          const per = Math.max(1, Math.min(30, Math.round(((narr + 0.5) / n) * 10) / 10));
+          html += "<small>" + (has ? "写真の秒数は、ナレーションに合わせて均等にしてあります（1枚 " + per.toFixed(1) + "秒）" : "声を作ると、写真の秒数がナレーションに合わせて均等に変わります（1枚 約" + per.toFixed(1) + "秒）") + "</small>";
+        } else if (narr > total + 0.05) {
+          cls += " warn";
+          html += "<small>ナレーションが" + (narr - total).toFixed(1) + "秒長いので、最後が切れます。写真の秒数を長くするか、文を短くしてください</small>";
+        } else html += "<small>写真の合計の中に収まっています</small>";
+        live.className = cls; live.innerHTML = html;
+      };
+      ta.addEventListener("input", () => updLive());
+      b._liveEl = live;
+    }
     updCnt();
     editBox.appendChild(elab); editBox.appendChild(ta); editBox.appendChild(cnt);
     if (!state.narrNoSub) {
@@ -3449,13 +3484,16 @@ function renderBoxes() {
       const scnt = document.createElement("div");
       const updSCnt = () => {
         const n = (sta.value || "").length;
+        if (ap) { scnt.className = "char-count"; scnt.textContent = n ? n + "文字" : "空っぽなら読み方と同じ字幕になります"; if (updLive) updLive(); return; }
         scnt.className = "char-count" + (n > 44 ? " over" : "");
         scnt.textContent = n ? (n + "文字（目安は33〜44文字）") : "空っぽなら読み方と同じ字幕になります";
       };
       sta.addEventListener("input", () => { b.subText = sta.value; if (b.linked) { b.text = sta.value; ta.value = sta.value; b.genKey = ""; b.audioDur = 0; state.narrReady = false; updCnt(); } updSCnt(); refreshBoxSpans(); saveState(); });
       sta.addEventListener("change", () => renderBoxes());
       updSCnt();
-      subBox.appendChild(slab); subBox.appendChild(sta); subBox.appendChild(scnt);
+      subBox.appendChild(slab); subBox.appendChild(sta);
+      if (b._liveEl) subBox.appendChild(b._liveEl);
+      subBox.appendChild(scnt);
       div.appendChild(subBox);
       const lrow = document.createElement("div");
       lrow.style.cssText = "margin-top:6px;";
@@ -3478,6 +3516,7 @@ function renderBoxes() {
       div.appendChild(editBox);
     }
     if (!editBox.parentNode) div.appendChild(editBox);
+    if (updLive) { if (b._liveEl && !b._liveEl.parentNode) editBox.appendChild(b._liveEl); updLive(); }
     if (!b.marks || typeof b.marks !== "object") b.marks = {};
     const subSrc = (b.subText && b.subText.trim()) ? b.subText : (b.text || "");
     const chunks = state.narrNoSub ? [] : splitChunks(subSrc);
