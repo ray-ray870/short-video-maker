@@ -308,6 +308,11 @@
   .pp-warn{ font-size:13px; color:#a05a00; font-weight:700; margin-top:4px; }
   .pp-allhead{ font-weight:800; color:#5b2a86; }
   .pp-adv{ display:block; width:100%; text-align:left; margin:12px 0; background:#f4effa; border:none; border-radius:12px; padding:12px; font:inherit; font-size:15px; font-weight:800; color:#5b2a86; cursor:pointer; }
+  .pp-each{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .pp-each .row{ display:flex; align-items:center; gap:10px; }
+  .pp-each img{ width:44px; height:44px; object-fit:cover; border-radius:8px; flex:0 0 auto; }
+  .pp-each b{ flex:1 1 auto; white-space:nowrap; font-size:16px; color:#3b1d5c; }
+  .pp-each select{ flex:0 0 110px; width:110px; font-size:16px; padding:8px 10px; border-radius:10px; }
   .pp-live{ margin:8px 0 2px; padding:10px 12px; border-radius:12px; background:#e6f6ec; color:#1e7a45; font-size:15px; font-weight:800; line-height:1.6; }
   .pp-live small{ display:block; font-weight:400; font-size:13px; color:#3d6b50; }
   .pp-live.warn{ background:#fff1e0; color:#a05a00; }
@@ -530,6 +535,7 @@
             <b>⏱ 写真の表示秒数</b>
             <div class="pp-choice"><button type="button" id="ppEvenBtn">声の長さで<br>均等に分ける</button><button type="button" id="ppEachBtn">写真ごとに<br>決める</button></div>
             <p class="hint" id="ppAllSecHint" style="margin:4px 0 0"></p>
+            <div id="ppEachList" class="pp-each" style="display:none"></div>
           </div>
         </div>
         <div class="seg-list" id="boxList"></div>
@@ -1852,7 +1858,7 @@ function renderItems() {
         saveState();
       };
       sec.addEventListener("input", () => applySec(false));
-      sec.addEventListener("change", () => { applySec(true); persistItems(); });
+      sec.addEventListener("change", () => { applySec(true); persistItems(); try { renderBoxes(); } catch (e) {} });
       row.appendChild(sec);
       const unit = document.createElement("div"); unit.className = "meta"; unit.textContent = "秒";
       row.appendChild(unit);
@@ -6449,7 +6455,32 @@ function updPhotoNarrUi() {
   const ev = state.allSecMode !== "each";
   $p("ppEvenBtn").classList.toggle("on", ev);
   $p("ppEachBtn").classList.toggle("on", !ev);
-  $p("ppAllSecHint").textContent = ev ? "声を作ると、全部の写真が同じ秒数ずつになるように自動で分けます。" : "①の一覧で、写真ごとに秒数を変えられます。ナレーションが写真の合計より長いと、途中で切れます。";
+  $p("ppAllSecHint").textContent = ev ? "声を作ると、全部の写真が同じ秒数ずつになるように自動で分けます。" : "写真ごとに秒数を選んでください。ナレーションが写真の合計より長いと、最後が切れます。";
+  // 通し＋写真ごとに決める：その場で写真ごとの秒数を選ぶ
+  const list = $p("ppEachList");
+  if (list) {
+    const show = m === "all" && !ev;
+    list.style.display = show ? "" : "none";
+    list.innerHTML = "";
+    if (show) state.items.forEach((it, i) => {
+      if (it.kind !== "photo") return;
+      const row = document.createElement("div"); row.className = "row";
+      const im = document.createElement("img"); im.src = it.url; im.alt = "";
+      const nm = document.createElement("b"); nm.textContent = "写真" + (i + 1);
+      const sel = document.createElement("select"); sel.setAttribute("aria-label", "写真" + (i + 1) + "の表示秒数");
+      const cur = Math.max(1, Math.round(it.photoSec || 3));
+      const ch = PHOTO_SEC_CHOICES.includes(cur) ? PHOTO_SEC_CHOICES : PHOTO_SEC_CHOICES.concat([cur]).sort((a, b) => a - b);
+      ch.forEach((v) => { const o = document.createElement("option"); o.value = String(v); o.textContent = v + "秒"; sel.appendChild(o); });
+      sel.value = String(cur);
+      sel.addEventListener("change", () => {
+        it.photoSec = parseInt(sel.value, 10); it.secAuto = false;
+        syncPerPhotoBoxes(); state.boxes.forEach((x) => deriveBoxEnd(x)); syncNarrationSegments();
+        try { renderItems(); renderBand(); renderRangeSummary(); updPreviewClock(); } catch (e) {}
+        renderBoxes(); persistItems(); saveState();
+      });
+      row.appendChild(im); row.appendChild(nm); row.appendChild(sel); list.appendChild(row);
+    });
+  }
 }
 (function () {
   const $p = (id) => document.getElementById(id);
