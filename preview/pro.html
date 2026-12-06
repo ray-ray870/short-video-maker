@@ -325,7 +325,7 @@
     <img class="brand-icon" src="../アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v156・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（プレビュー版 v157・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -958,6 +958,8 @@ function syncAllPhotoBox() {
     const text = state.boxes.map((b) => (b.text || "").trim()).filter(Boolean).join("\n");
     const sub = state.boxes.map((b) => (b.subText || b.text || "").trim()).filter(Boolean).join("\n");
     const keep = state.boxes.length === 1 ? state.boxes[0] : null;
+    // 写真ごとの文を控えておく（写真ごとに戻した時に、元の写真へ戻すため）
+    if (state.boxes.length > 1) state.perBackup = { merged: text, list: state.boxes.map((b) => ({ text: b.text || "", subText: b.subText || "", linked: b.linked !== false })) };
     state.boxes = [keep || { text, subText: sub, marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null }];
   }
   state.boxes[0].start = 0; delete state.boxes[0].photoItem; state.boxes[0].allPhotos = true;
@@ -969,7 +971,21 @@ function syncPerPhotoBoxes() {
   const tl = buildTimeline();
   const photos = state.items;
   let changed = state.boxes.length !== photos.length;
-  const old = state.boxes.slice();
+  let old = state.boxes.slice();
+  if (old.length === 1 && old[0].allPhotos && photos.length > 1) {
+    // 通しから写真ごとに戻す：通しの文がそのままなら控えを戻す。変わっていたら1行ずつ写真に分ける
+    const a = old[0], bk = state.perBackup;
+    const mk = (t, st, ln) => ({ text: t, subText: st, marks: {}, linked: ln, pcm: null, audioDur: 0, genKey: "", playUrl: null });
+    if (bk && bk.list && bk.list.length === photos.length && (a.text || "").trim() === (bk.merged || "").trim()) {
+      old = bk.list.map((x) => mk(x.text, x.subText, x.linked));
+    } else {
+      const lines = (a.text || "").split("\n").map((t) => t.trim()).filter(Boolean);
+      const sl = ((a.subText && a.subText.trim()) ? a.subText : (a.text || "")).split("\n").map((t) => t.trim()).filter(Boolean);
+      const pick = (arr, i) => i < photos.length - 1 ? (arr[i] || "") : arr.slice(i).join("\n");
+      old = photos.map((_, i) => { const t = pick(lines, i), st = pick(sl, i); return mk(t, st === t ? "" : st, st === t || !st); });
+    }
+    state.perBackup = null; changed = true;
+  }
   state.boxes = photos.map((it, i) => {
     const b = old[i] || { text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null };
     const piece = tl.find((q) => q.item === it);
@@ -5691,7 +5707,7 @@ function buildSaveData() {
       narrMixOrig: state.narrMixOrig || false,
       bgmId: state.bgmId || "none",
       bgmVol: state.bgmVol || "mid",
-      photoNarr: state.photoNarr === "all" ? "all" : "per", allSecMode: state.allSecMode || "even", ppAdvanced: !!state.ppAdvanced,
+      photoNarr: state.photoNarr === "all" ? "all" : "per", allSecMode: state.allSecMode || "even", ppAdvanced: !!state.ppAdvanced, perBackup: state.perBackup || null,
       boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, genKey: b.genKey || "" })),
       bgMode: state.bgMode || "blur",
       topText: state.topText || "",
@@ -5771,7 +5787,8 @@ async function restoreSave(withVideo, d) {
   state.bgmVol = d.bgmVol || "mid";
   updBgmVolBtns();
   renderBgmList();
-  state.photoNarr = d.photoNarr === "all" ? "all" : "per"; state.ppAdvanced = !!d.ppAdvanced; state.allSecMode = d.allSecMode === "each" ? "each" : "even";
+  state.ppAdvanced = !!d.ppAdvanced; state.photoNarr = d.photoNarr === "all" && state.ppAdvanced ? "all" : "per";
+  state.perBackup = d.perBackup && Array.isArray(d.perBackup.list) ? d.perBackup : null; state.allSecMode = d.allSecMode === "each" ? "each" : "even";
   state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: b.genKey || "", playUrl: null }));
   state.narrReady = false;
   state.narrPcm16 = null;
@@ -6441,7 +6458,7 @@ function updPhotoNarrUi() {
   if ($p("ppAllBtn")) $p("ppAllBtn").addEventListener("click", () => change(() => { state.photoNarr = "all"; }));
   if ($p("ppEvenBtn")) $p("ppEvenBtn").addEventListener("click", () => change(() => { state.allSecMode = "even"; }));
   if ($p("ppEachBtn")) $p("ppEachBtn").addEventListener("click", () => change(() => { state.allSecMode = "each"; }));
-  if ($p("ppAdvBtn")) $p("ppAdvBtn").addEventListener("click", () => { const before = photoNarrMode(); state.ppAdvanced = !state.ppAdvanced; if (photoNarrMode() !== before) state.narrReady = false; renderBoxes(); syncNarrationSegments(); saveState(); });
+  if ($p("ppAdvBtn")) $p("ppAdvBtn").addEventListener("click", () => { const before = photoNarrMode(); state.ppAdvanced = !state.ppAdvanced; if (!state.ppAdvanced) state.photoNarr = "per"; if (photoNarrMode() !== before) state.narrReady = false; renderBoxes(); syncNarrationSegments(); saveState(); });
 })();
 </script>
 </body>
