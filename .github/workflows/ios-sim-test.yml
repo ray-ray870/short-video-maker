@@ -6,6 +6,10 @@ on:
     branches: [ios-sim-test]
     paths: [".github/workflows/ios-sim-test.yml"]
   workflow_dispatch:
+    inputs:
+      only:
+        description: "写真＋字幕だけのテストだけ行う（1）"
+        default: "0"
 jobs:
   test:
     runs-on: macos-15
@@ -45,10 +49,13 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
+      - name: "v156 写真だけ＋字幕だけ（こだわり）"
+        run: bash ios-test/run_target.sh u_photo 1200 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&uitest=1&scripts=uitest5.js"
       - name: "v149 いろいろな使い方 かんたん"
+        if: always() && github.event.inputs.only != '1'
         run: bash ios-test/run_target.sh u_easy 1800 "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real5.mov&uitest=1"
       - name: "v149 いろいろな使い方 こだわり"
-        if: always()
+        if: always() && github.event.inputs.only != '1'
         run: bash ios-test/run_target.sh u_pro 1800 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&uitest=1"
       - name: Server log
         if: always()
