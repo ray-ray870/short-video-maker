@@ -25,6 +25,8 @@
 
   // ---------- 2. 範囲 ----------
   await step("範囲", async () => {
+    // 準備の段階で0〜10秒の範囲が入っているので、まず空にしてから試す（重なると追加できないため）
+    state.ranges.splice(0, state.ranges.length); renderRanges(); updateActionButtons(); await sleep(200);
     setv("rangeStartM", "0"); setv("rangeStartS", "5"); setv("rangeEndM", "0"); setv("rangeEndS", "15");
     ok("作りかけの黄色い枠（手入力）", $("draftRange") && $("draftRange").style.display !== "none" && /範囲1/.test($("draftRange").textContent), $("draftRange") && $("draftRange").textContent);
     $("addRangeBtn").click(); await sleep(300);

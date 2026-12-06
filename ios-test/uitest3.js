@@ -18,7 +18,7 @@
     ok("ナレーションに切り替え", state.mode === "narr", state.mode);
     $("addBoxBtn").click(); await sleep(200);
     $("addBoxBtn").click(); await sleep(200);
-    ok("BOXを2つ追加", state.boxes.length === 2, state.boxes.length + "個");
+    ok("BOXを2つ追加（最初からある1つ＋2つ）", state.boxes.length === 3, state.boxes.length + "個");
     state.boxes[0].text = "これはナレーションのテストです。"; state.boxes[0].subText = state.boxes[0].text;
     state.boxes[1].text = "二つ目の文章も\n読み上げます。"; state.boxes[1].subText = state.boxes[1].text;
     renderBoxes();
