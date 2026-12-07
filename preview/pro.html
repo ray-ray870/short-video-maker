@@ -288,6 +288,8 @@
   .wait-panel.err .wp-eta, .wait-panel.err .wp-alive{ display:none; }
 
   /* 押せないボタンの理由 */
+  .s2.photo-only > p.hint:not(.photo-note), .s2.photo-only #nowRangeText, .s2.photo-only #draftRange, .s2.photo-only > .row, .s2.photo-only #addRangeBtn, .s2.photo-only .why, .s2.photo-only #rangeStatus, .s2.photo-only #rangeTotal, .s2.photo-only #rangeList{ display:none !important; }
+  .photo-note{ font-weight:700; color:#3d6b50 !important; }
   .why{ display:flex; gap:6px; align-items:flex-start; margin:6px 2px 0; font-size:14px; font-weight:700; color:#8a5a00; line-height:1.5; }
   .why b{ font-size:15px; flex:none; }
 
@@ -455,6 +457,7 @@
       <section class="card s2">
         <h2><span class="step">2</span>切り抜き範囲を決める（何か所でもOK）</h2>
         <p class="hint">プレビューを再生して、使いたい場面の「ここから」「ここまで」を押してください。数字で直接直すこともできます。1か所だけでも大丈夫です。</p>
+        <p class="hint photo-note" id="photoRangeNote" style="display:none">📷 写真だけなので、切り抜きはありません。下の一覧が、それぞれの写真を見せる秒数です。秒数は③の「⚙ くわしく設定」で変えられます。</p>
         <div id="rangeSummary" class="range-summary" style="display:none"></div>
         <div class="now-range" id="nowRangeText">今は 範囲1 を作っています</div>
         <div class="draft-range" id="draftRange"></div>
@@ -2072,6 +2075,19 @@ els.addRangeBtn.addEventListener("click", () => {
   updateActionButtons();
   updateNowRange();
 });
+function updRangeCardMode() {
+  // 写真だけの時は、範囲を決める操作を出さない
+  const po = !!(state.items && state.items.length) && state.items.every((it) => it.kind === "photo");
+  const card = document.querySelector(".s2");
+  if (card) {
+    card.classList.toggle("photo-only", po);
+    const h = card.querySelector("h2"); const tn = h && [...h.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (tn) tn.textContent = po ? "写真の秒数（切り抜きなし）" : "切り抜き範囲を決める（何か所でもOK）";
+  }
+  if ($("photoRangeNote")) $("photoRangeNote").style.display = po ? "" : "none";
+  return po;
+}
+setInterval(() => { try { const po = !!(state.items && state.items.length) && state.items.every((it) => it.kind === "photo"); const c = document.querySelector(".s2"); if (c && c.classList.contains("photo-only") !== po) renderRangeSummary(); } catch (e) {} }, 700);
 function renderRangeSummary() {
   const el = $("rangeSummary");
   if (!el) return;
@@ -2080,7 +2096,8 @@ function renderRangeSummary() {
   el.innerHTML = "";
   const title = document.createElement("div");
   title.className = "rs-title";
-  title.textContent = "全部の素材の切り抜き状況";
+  const po = updRangeCardMode();
+  title.textContent = po ? "写真ごとの秒数" : "全部の素材の切り抜き状況";
   el.appendChild(title);
   state.items.forEach((it) => {
     const line = document.createElement("div");
