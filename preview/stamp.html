@@ -753,6 +753,75 @@ async function readSampleRange(file, idx, i0, i1, deadline) {
   return arr;
 }
 
+let mp4boxPromise = null;
+function loadMp4Box() {
+  if (window.MP4Box) return Promise.resolve(window.MP4Box);
+  if (!mp4boxPromise) mp4boxPromise = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js"; sc.onload = () => window.MP4Box ? res(window.MP4Box) : rej(new Error("読み込めませんでした")); sc.onerror = () => { mp4boxPromise = null; rej(new Error("部品を読み込めませんでした")); }; document.head.appendChild(sc); });
+  return mp4boxPromise;
+}
+async function encodeFast(file, enc, out, octx, W, H, prog, getErr) {
+  // 早送り：動画を再生せずに、ファイルから1コマずつ取り出して描き直す
+  if (typeof VideoDecoder === "undefined") throw new Error("1コマずつ取り出す部品がありません");
+  const MP4Box = await loadMp4Box();
+  const buf = await file.arrayBuffer();
+  const mp4 = MP4Box.createFile();
+  let info = null; const samples = [];
+  mp4.onError = () => {};
+  mp4.onReady = (i) => { info = i; const vt = i.videoTracks && i.videoTracks[0]; if (vt) { mp4.setExtractionOptions(vt.id, null, { nbSamples: 1000000 }); mp4.start(); } };
+  mp4.onSamples = (id, user, ss) => { for (const x of ss) samples.push(x); };
+  buf.fileStart = 0; mp4.appendBuffer(buf); mp4.flush();
+  const vt = info && info.videoTracks && info.videoTracks[0];
+  if (!vt || !samples.length) throw new Error("動画の中身を読めませんでした");
+  // 回転の情報がある動画（スマホで撮ったまま等）は、再生しながら作る方にまかせる
+  const mx = vt.matrix || [];
+  if (mx.length >= 5 && (mx[1] !== 0 || mx[3] !== 0 || mx[0] < 0 || mx[4] < 0)) throw new Error("回転の情報がある動画です");
+  let description = null;
+  const trak = mp4.getTrackById(vt.id);
+  for (const e of trak.mdia.minf.stbl.stsd.entries) {
+    const box = e.avcC || e.hvcC || e.vpcC || e.av1C;
+    if (box) { const DS = MP4Box.DataStream || window.DataStream; const ds = new DS(undefined, 0, DS.BIG_ENDIAN); box.write(ds); description = new Uint8Array(ds.buffer, 8); break; }
+  }
+  const dcfg = { codec: vt.codec, codedWidth: vt.video ? vt.video.width : vt.track_width, codedHeight: vt.video ? vt.video.height : vt.track_height };
+  if (description) dcfg.description = description;
+  const sup = await VideoDecoder.isConfigSupported(dcfg);
+  if (!sup.supported) throw new Error("この形式（" + vt.codec + "）は早送りで取り出せません");
+  let decErr = null, n = 0, t0 = null, lastKey = -10, lastTs = -1;
+  const total = samples.length;
+  const FPSd = Math.round(1000000 / 30);
+  const dec = new VideoDecoder({
+    output: (frame) => {
+      try {
+        if (t0 === null) t0 = frame.timestamp;
+        const t = Math.max(0, (frame.timestamp - t0) / 1000000);
+        octx.drawImage(frame, 0, 0, W, H);
+        const ts = Math.round(t * 1000000);
+        frame.close();
+        if (ts <= lastTs) return;
+        drawStamps(octx, t);
+        const key = t - lastKey >= 2; if (key) lastKey = t;
+        const fr = new VideoFrame(out, { timestamp: ts, duration: FPSd });
+        enc.encode(fr, { keyFrame: key || n === 0 }); fr.close();
+        n++; lastTs = ts;
+        prog.value = Math.min(99, Math.round(n / total * 100));
+      } catch (e) { decErr = e; try { frame.close(); } catch (x) {} }
+    },
+    error: (e) => { decErr = e; },
+  });
+  dec.configure(dcfg);
+  const wait = async () => { while ((dec.decodeQueueSize > 6 || enc.encodeQueueSize > 6) && !decErr && !getErr()) await new Promise((r) => setTimeout(r, 4)); };
+  for (let i = 0; i < samples.length; i++) {
+    const sm = samples[i];
+    if (decErr) throw decErr;
+    if (getErr()) throw getErr();
+    dec.decode(new EncodedVideoChunk({ type: sm.is_sync ? "key" : "delta", timestamp: Math.round(1000000 * sm.cts / sm.timescale), duration: Math.round(1000000 * sm.duration / sm.timescale), data: sm.data }));
+    if (i % 4 === 0) await wait();
+  }
+  await dec.flush(); dec.close();
+  if (decErr) throw decErr;
+  // ほとんど取り出せなかった時は、再生しながら作る方にまかせる
+  if (n < Math.max(1, total * 0.8)) throw new Error("取り出せたコマが少なすぎました（" + n + "／" + total + "）");
+  return n;
+}
 async function copyAudioChunks(file) {
   // 元の動画のAACの音を、作り直さずにそのまま使う（どの端末でも同じ音になる）
   const idx = await readMp4AudioIndexFromFile(file, Date.now() + 30000);
@@ -787,20 +856,31 @@ $("saveBtn").addEventListener("click", async () => {
     const muxer = new mod.Muxer(muxOpts);
     let encErr = null;
     // 作った映像は一度ためて、あとで箱（mp4）に入れる（こだわり編集と同じやり方）
-    const vchunks = []; let decCfg = null;
+    let vchunks = []; let decCfg = null;
     const copyDesc = (d) => { try { if (!d) return null; if (d instanceof ArrayBuffer) return new Uint8Array(d.slice(0)); if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)); } catch (e) {} return null; };
-    const enc = new VideoEncoder({
+    const makeEnc = () => { const e2 = new VideoEncoder({
       output: (chunk, meta) => {
         if (meta && meta.decoderConfig && !decCfg) decCfg = { codec: meta.decoderConfig.codec, codedWidth: meta.decoderConfig.codedWidth || W, codedHeight: meta.decoderConfig.codedHeight || H, description: copyDesc(meta.decoderConfig.description) };
         const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
         vchunks.push({ data: d, type: chunk.type, ts: chunk.timestamp, dur: chunk.duration || Math.round(1000000 / FPS) });
       },
       error: (e) => { encErr = e; },
-    });
-    enc.configure(vcfg);
+    }); e2.configure(vcfg); return e2; };
+    let enc = makeEnc();
     const out = document.createElement("canvas"); out.width = W; out.height = H;
     const octx = out.getContext("2d");
     setStatus($("saveStatus"), "スタンプ付きの動画を作っています…（画面を閉じずに、そのままお待ちください）");
+    // まずは早送り（動画のファイルから1コマずつ取り出す）。できない時は、再生しながら作る
+    let fastN = 0, fastNote = "";
+    try { fastN = await encodeFast(st.file, enc, out, octx, W, H, prog, () => encErr); }
+    catch (e) { fastNote = (e && e.message) || String(e); fastN = 0; }
+    if (fastN > 0) { window.__stampMode = "fast"; }
+    else {
+      window.__stampMode = "realtime"; window.__stampFastNote = fastNote;
+      try { enc.close(); } catch (e) {}
+      encErr = null; vchunks = []; decCfg = null; enc = makeEnc();
+    }
+    if (!fastN) {
     v.muted = true; v.currentTime = 0;
     await new Promise((r) => { v.onseeked = () => r(); setTimeout(r, 2000); });
     let n = 0, lastTs = -1, lastKey = -10;
@@ -831,6 +911,8 @@ $("saveBtn").addEventListener("click", async () => {
     });
     await done;
     v.pause();
+    window.__stampFrames = n;
+    }
     await enc.flush(); enc.close();
     if (encErr) throw encErr;
     // 映像：最初の鍵になる画（key）から入れる。時間は前より後ろになるように並べる
@@ -854,7 +936,7 @@ $("saveBtn").addEventListener("click", async () => {
     const rv = document.createElement("video"); rv.src = url; rv.controls = true; rv.playsInline = true; $("result").appendChild(rv);
     const a = document.createElement("a"); a.href = url; a.download = name; a.className = "dl"; a.textContent = "⬇ スマホに保存する"; $("result").appendChild(a);
     setStatus($("saveStatus"), "できました！ 下の動画で確かめて、「⬇ スマホに保存する」を押してください。" + (audio ? "" : "（元の動画の音を読み取れなかったので、音なしで作りました）"), "ok");
-    window.__stampResult = { blob, frames: n, audio: !!audio };
+    window.__stampResult = { blob, frames: window.__stampMode === "fast" ? fastN : window.__stampFrames, audio: !!audio, mode: window.__stampMode };
   } catch (e) {
     setStatus($("saveStatus"), "うまく作れませんでした：" + (e && e.message ? e.message : e) + "　もう一度「💾 スタンプ付きで保存する」を押してください。", "warn");
   } finally {
