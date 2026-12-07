@@ -5246,7 +5246,8 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   const waitImg = async (img) => {
     if (img && !img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 2000); });
   };
-  const buildPcm = async () => {
+  // 確認用：完成動画の音を作る部品（自動チェックで声が入っているかを調べる）
+  const buildPcm = window.__svmBuildPcm = async () => {
     const pieces = [];
     const narrPcm = (state.mode === "narr" && !subOnly() && state.narrPcm16) ? state.narrPcm16 : null;
     for (const it of items) {
