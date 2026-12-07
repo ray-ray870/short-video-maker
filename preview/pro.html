@@ -4256,9 +4256,11 @@ function highlightFlags(text, marks) {
     if (!p || !code) return;
     const pm = /^#(\d+):([\s\S]+)$/.exec(p);
     if (pm) {
-      // 押した場所だけに色を付ける
-      const i = +pm[1];
-      if (text.substr(i, pm[2].length) === pm[2]) for (let k = i; k < i + pm[2].length && k < flags.length; k++) flags[k] = code;
+      // 押した場所だけに色を付ける（前後の空白などで少しずれた時は、一番近い同じ言葉に付ける）
+      const want = +pm[1], w = pm[2];
+      let best = -1, bd = 1e9, f = text.indexOf(w);
+      while (f >= 0) { const dd = Math.abs(f - want); if (dd < bd) { bd = dd; best = f; } f = text.indexOf(w, f + 1); }
+      if (best >= 0 && bd <= 3) for (let k = best; k < best + w.length && k < flags.length; k++) flags[k] = code;
       return;
     }
     let at = 0;
