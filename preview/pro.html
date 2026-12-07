@@ -532,7 +532,7 @@
         </div>
         <div class="pp-banner" id="ppBanner" style="display:none">📷 写真ごとにセリフを書くと、字幕と声になります（書かなくても作れます）。秒数は声に合わせて自動で決まります</div>
         <div id="ppOpt" style="display:none">
-          <div class="pp-choice"><button type="button" id="ppPerBtn">📷 写真ごとに<br>文を書く</button><button type="button" id="ppAllBtn">📜 全部で1つの<br>文を書く</button></div>
+          <div class="pp-choice"><button type="button" id="ppPerBtn">📷 写真ごとに<br>文を書く</button><button type="button" id="ppAllBtn">📜 通しで<br>ナレーション</button></div>
           <p class="hint" id="ppHint" style="margin:4px 0 6px"></p>
           <div class="pp-allsec" id="ppAllSec" style="display:none">
             <b>⏱ 写真の表示秒数</b>
@@ -3481,7 +3481,7 @@ function renderBoxes() {
       box.appendChild(lb); box.appendChild(row);
       head.appendChild(th); head.appendChild(box);
     } else if (ap) {
-      head.textContent = "全部で1つの文";
+      head.textContent = "ナレーション（通し）";
       head.className = "time pp-allhead";
     }
     div.appendChild(head);
@@ -6621,7 +6621,7 @@ function updPhotoNarrUi() {
   const adv = $p("ppAdvBtn");
   if (adv) {
     adv.style.display = po ? "" : "none";
-    adv.innerHTML = (state.ppAdvanced ? "▼ ⚙ くわしく設定を閉じる" : "▶ ⚙ くわしく設定") + "<small>表示秒数・字幕の色付け・全部で1つの文</small>";
+    adv.innerHTML = (state.ppAdvanced ? "▼ ⚙ くわしく設定を閉じる" : "▶ ⚙ くわしく設定") + "<small>表示秒数・字幕の色付け・通しのナレーション</small>";
   }
   if (!po) return;
   const m = photoNarrMode();
@@ -6629,7 +6629,7 @@ function updPhotoNarrUi() {
   $p("ppAllBtn").classList.toggle("on", m === "all");
   $p("ppHint").textContent = m === "per"
     ? "写真1枚ごとに文を書きます。表示秒数は写真ごとに選べます。改行すると、そこで少し間を空けて読みます。"
-    : "全部の写真を通して、1つの文を読みます。写真は①の順番で切りかわります。改行すると少し間、空行（改行2回）でさらに長い間になります。";
+    : "全部の写真を通して、1つのナレーションを流します。写真は①の順番で切りかわります。改行すると少し間、空行（改行2回）でさらに長い間になります。";
   $p("ppAllSec").style.display = m === "all" ? "" : "none";
   const ev = state.allSecMode !== "each";
   $p("ppEvenBtn").classList.toggle("on", ev);
