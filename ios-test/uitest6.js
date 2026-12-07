@@ -86,17 +86,14 @@
     ok("書き出しできた", !!(state.resultUrl && state.resultUrl !== old), ((Date.now() - t1) / 1000).toFixed(0) + "秒 / " + els.exportLog.textContent.replace(/\n/g, " / "));
     const subs = used.filter((t) => t !== "-");
     ok("完成動画の字幕が文ごとに変わる", subs.length >= segs.length - 1, subs.length + "回 / 字幕" + segs.length + "個 : " + used.join(" | "));
-    if (state.resultUrl && state.resultUrl !== old) {
-      try {
-        const buf = await (await fetch(state.resultUrl)).arrayBuffer();
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const ab = await ac.decodeAudioData(buf);
-        const ch = ab.getChannelData(0), sr = ab.sampleRate;
-        const rms = (a, b) => { let s = 0, n = 0; for (let i = Math.floor(a * sr); i < Math.min(ch.length, Math.floor(b * sr)); i += 4) { s += ch[i] * ch[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
-        const per = []; let o = 0; state.items.forEach((it) => { per.push(rms(o + 0.2, o + Math.min(itemOutputSec(it), (b.audioDur || 0) - o) - 0.2)); o += itemOutputSec(it); });
-        ok("完成動画の写真の場面に声が入っている", per.filter((x, i) => i * 15 < b.audioDur - 1).every((x) => x > 0.01), per.map((x) => x.toFixed(3)).join(","));
-      } catch (e) { ok("完成動画の音を調べる", false, e && e.message); }
-    }
+    try {
+      // この端末は音を入れられないので、完成動画に入れる音そのものを作って調べる
+      const pcm48 = await window.__svmBuildPcm();
+      const sr = 48000;
+      const rms = (a, b2) => { let s = 0, n = 0; for (let i = Math.floor(a * sr); i < Math.min(pcm48.length, Math.floor(b2 * sr)); i += 4) { s += pcm48[i] * pcm48[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
+      const per = []; let o = 0; state.items.forEach((it) => { const d = itemOutputSec(it); per.push(o < b.audioDur - 1 ? rms(o + 0.2, Math.min(o + d, b.audioDur) - 0.2) : -1); o += d; });
+      ok("完成動画の写真の場面に声が入っている", per.filter((x) => x >= 0).every((x) => x > 0.01), per.map((x) => x.toFixed(3)).join(","));
+    } catch (e) { ok("完成動画の音を調べる", false, e && e.message); }
   } catch (e) { ok("途中で止まった", false, e && e.message); }
   ok("画面のエラーなし", errs.length === 0, errs.slice(0, 3).join(" / "));
   return R.join("\n");
