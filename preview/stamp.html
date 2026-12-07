@@ -387,7 +387,8 @@ function draw() {
   try { vctx.drawImage(v, 0, 0, st.W, st.H); } catch (e) {}
   drawStamps(vctx, t);
   const s = st.sel;
-  if (s && st.stamps.indexOf(s) >= 0 && !st.exporting) {
+  // 今の場面で出ていないスタンプは、選んでいても枠と✖を出さない
+  if (s && st.stamps.indexOf(s) >= 0 && !st.exporting && stampVisible(s, t)) {
     const sc = st.W / view.clientWidth;
     vctx.save(); vctx.translate(s.x, s.y); vctx.rotate(s.rot);
     vctx.setLineDash([10 * sc, 8 * sc]); vctx.lineWidth = 3 * sc; vctx.strokeStyle = "#fff";
@@ -432,7 +433,7 @@ view.addEventListener("pointerdown", (e) => {
     drag = { mode: "pinch", s, d0: Math.hypot(b.x - a.x, b.y - a.y), a0: Math.atan2(b.y - a.y, b.x - a.x), w0: s.w, h0: s.h, r0: s.rot };
     return;
   }
-  if (s && st.stamps.indexOf(s) >= 0) {
+  if (s && st.stamps.indexOf(s) >= 0 && stampVisible(s, v.currentTime || 0)) {
     const hp = handlePos(s);
     const near = (q) => Math.hypot(p.x - q.x, p.y - q.y) <= R;
     if (near(hp.tl)) { removeStamp(s); drag = null; return; }

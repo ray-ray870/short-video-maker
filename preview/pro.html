@@ -3608,7 +3608,7 @@ function renderBoxes() {
         let cls = "pp-live";
         if (!(b.text || "").trim()) html = "📏 写真の合計 " + total.toFixed(1) + "秒 ／ ナレーション 0秒<small>文を書くと、ナレーションの長さの目安が出ます</small>";
         else if (state.allSecMode !== "each") {
-          const per = Math.max(1, Math.min(30, Math.round(((narr + 0.5) / n) * 10) / 10));
+          const per = Math.max(1, Math.min(30, Math.ceil(((narr + 0.5) / n) * 10 - 1e-9) / 10));
           html += "<small>" + (has ? "写真の秒数は、ナレーションに合わせて均等にしてあります（1枚 " + per.toFixed(1) + "秒）" : "声を作ると、写真の秒数がナレーションに合わせて均等に変わります（1枚 約" + per.toFixed(1) + "秒）") + "</small>";
         } else if (narr > total + 0.05) {
           cls += " warn";
@@ -4262,10 +4262,22 @@ async function generateNarrationInner() {
       // 通し：声の長さ＋少しの間を、写真の枚数で均等に分ける（1枚1〜30秒）
       const b0 = state.boxes[0];
       if (b0 && b0.audioDur > 0) {
-        const per = Math.max(1, Math.min(30, Math.round(((b0.audioDur + 0.5) / state.items.length) * 10) / 10));
+        // 切り上げにして、合計が「声＋0.5秒」より短くならないようにする
+        const per = Math.max(1, Math.min(30, Math.ceil(((b0.audioDur + 0.5) / state.items.length) * 10 - 1e-9) / 10));
         state.items.forEach((it) => { it.photoSec = per; });
       }
       try { renderItems(); renderBand(); renderRangeSummary(); updPreviewClock(); persistItems(); } catch (e) {}
+    }
+    let extendNote = "";
+    if (allPhotoActive() && state.allSecMode === "each") {
+      // 自分で決める：写真の合計が声より短い時は、最後の写真だけのばして、声が最後まで入るようにする
+      const b0 = state.boxes[0], last = state.items[state.items.length - 1];
+      const need = b0 && b0.audioDur > 0 ? b0.audioDur + 0.5 - totalOutputSec() : 0;
+      if (last && need > 0.001) {
+        last.photoSec = Math.min(30, Math.ceil(((last.photoSec || 3) + need) * 10 - 1e-9) / 10); last.secAuto = false;
+        extendNote = "最後の写真を" + last.photoSec + "秒にのばしました（声が最後まで入るように）。";
+        try { renderItems(); renderBand(); renderRangeSummary(); updPreviewClock(); persistItems(); } catch (e) {}
+      }
     }
     if (perPhotoActive()) {
       // 写真を見せる時間を、声の長さ＋少しの間に合わせる（1〜30秒）。秒数を決めた写真はそのまま
@@ -4282,7 +4294,7 @@ async function generateNarrationInner() {
     syncNarrationSegments();
     persistNarrAudio();
     renderBoxes();
-    setStatus(els.narrStatus, "ナレーション音声ができました。「▶️ 試しに聞く」で確認できます。そのまま⑤で動画を作ってください。", "ok");
+    setStatus(els.narrStatus, extendNote + "ナレーション音声ができました。「▶️ 試しに聞く」で確認できます。そのまま⑤で動画を作ってください。", "ok");
   } finally {
     els.narrProgress.style.display = "none";
     els.narrGenBtn.disabled = false;
