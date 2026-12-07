@@ -76,6 +76,27 @@
     const s1 = segs.find((x) => x.text.indexOf("天文館") >= 0 && Object.keys(x.marks || {}).some((k) => /^#/.test(k)));
     const s2 = segs.filter((x) => x.text.indexOf("天文館") >= 0 && x !== s1);
     ok("字幕の色も押した所だけ", !!s1 && s2.every((x) => !Object.keys(x.marks || {}).some((k) => /天文館/.test(k))), (s1 ? JSON.stringify(s1.marks) : "なし") + " / " + s2.map((x) => JSON.stringify(x.marks)).join(","));
+    // 完成動画：写真の場面にもナレーションの声が入っているか・字幕が写真の途中でも変わるか
+    const used = []; const orig = window.composeSrc;
+    window.composeSrc = function (ctx, W, H, bc, bcv, src, seg) { try { if (ctx && ctx.canvas && ctx.canvas.id === "outCanvas") { const t = seg ? seg.text.slice(0, 8) : "-"; if (used[used.length - 1] !== t) used.push(t); } } catch (x) {} return orig.apply(this, arguments); };
+    const old = state.resultUrl, t1 = Date.now();
+    els.exportBtn.disabled = false; els.exportBtn.click();
+    const ex = await wait(() => (state.resultUrl && state.resultUrl !== old) || /エラー|止まってしまいました/.test(els.exportStatus.textContent), 900000);
+    window.composeSrc = orig;
+    ok("書き出しできた", !!(state.resultUrl && state.resultUrl !== old), ((Date.now() - t1) / 1000).toFixed(0) + "秒 / " + els.exportLog.textContent.replace(/\n/g, " / "));
+    const subs = used.filter((t) => t !== "-");
+    ok("完成動画の字幕が文ごとに変わる", subs.length >= segs.length - 1, subs.length + "回 / 字幕" + segs.length + "個 : " + used.join(" | "));
+    if (state.resultUrl && state.resultUrl !== old) {
+      try {
+        const buf = await (await fetch(state.resultUrl)).arrayBuffer();
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const ab = await ac.decodeAudioData(buf);
+        const ch = ab.getChannelData(0), sr = ab.sampleRate;
+        const rms = (a, b) => { let s = 0, n = 0; for (let i = Math.floor(a * sr); i < Math.min(ch.length, Math.floor(b * sr)); i += 4) { s += ch[i] * ch[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
+        const per = []; let o = 0; state.items.forEach((it) => { per.push(rms(o + 0.2, o + Math.min(itemOutputSec(it), (b.audioDur || 0) - o) - 0.2)); o += itemOutputSec(it); });
+        ok("完成動画の写真の場面に声が入っている", per.filter((x, i) => i * 15 < b.audioDur - 1).every((x) => x > 0.01), per.map((x) => x.toFixed(3)).join(","));
+      } catch (e) { ok("完成動画の音を調べる", false, e && e.message); }
+    }
   } catch (e) { ok("途中で止まった", false, e && e.message); }
   ok("画面のエラーなし", errs.length === 0, errs.slice(0, 3).join(" / "));
   return R.join("\n");
