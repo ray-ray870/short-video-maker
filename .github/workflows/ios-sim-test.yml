@@ -49,6 +49,9 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
+      - name: "v157 スタンプ（早送りと再生しながら）"
+        if: always()
+        run: bash ios-test/run_target.sh u_stamp 1500 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&uitest=1&scripts=uitest8.js"
       - name: "v157 通しの字幕・単語・色付け・AIナレーション（こだわり）"
         if: always()
         run: bash ios-test/run_target.sh u_words 2400 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&uitest=1&scripts=uitest6.js"

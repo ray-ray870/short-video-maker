@@ -27,6 +27,9 @@ jobs:
         run: |
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
+      - name: "v157 スタンプ（早送りと再生しながら）"
+        if: always()
+        run: python3 ios-test/run_chrome.py u_stamp 1500 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&uitest=1&scripts=uitest8.js"
       - name: "v157 通しの字幕・進み具合・単語・色付け"
         run: python3 ios-test/run_chrome.py u_words 1800 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&uitest=1&scripts=uitest6.js"
       - name: "v157 かんたんの色付け"

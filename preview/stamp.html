@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>みっちーClip工房（スタンプ）プレビュー版 v157</title>
+<link rel="icon" href="../アイコン512.png">
+<style>
+  :root{ --bg:#f2edfa; --card:#fff; --ink:#2e1a47; --sub:#7c6e99; --accent:#5b2a86; --deep:#3b2163; --line:#ddd2f0; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; -webkit-tap-highlight-color:transparent; }
+  header{ background:var(--deep); color:#fff; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  header a{ color:#fff; text-decoration:none; font-size:22px; font-weight:800; }
+  header h1{ margin:0; font-size:18px; }
+  .ver{ font-size:11px; opacity:.75; margin-left:auto; }
+  .wrap{ max-width:720px; margin:0 auto; }
+  .card{ background:var(--card); margin:10px 12px; border-radius:16px; padding:14px; box-shadow:0 2px 8px rgba(91,42,134,.08); }
+  .card h2{ margin:0 0 8px; font-size:17px; }
+  .hint{ color:var(--sub); font-size:13px; line-height:1.6; margin:4px 0; }
+  button{ font:inherit; border:none; border-radius:14px; padding:12px; font-weight:800; font-size:15px; cursor:pointer; background:#efe6fb; color:var(--accent); }
+  button.main{ background:var(--accent); color:#fff; width:100%; font-size:17px; padding:15px; }
+  button:disabled{ opacity:.45; }
+  .row{ display:flex; gap:8px; margin-top:8px; }
+  .row > *{ flex:1; }
+  .seg button{ border:2px solid #d9c8ef; background:#fff; font-size:14px; padding:10px 4px; }
+  .seg button.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  /* 上に付いてくるプレビュー */
+  #stage{ position:sticky; top:0; z-index:10; background:#1b0f2e; box-shadow:0 4px 10px rgba(0,0,0,.25); display:none; }
+  #canvasBox{ position:relative; margin:0 auto; touch-action:none; }
+  #view{ display:block; width:100%; height:100%; }
+  .bar{ display:flex; align-items:center; gap:10px; padding:8px 12px; background:#fff; }
+  .bar button{ padding:8px 14px; background:var(--accent); color:#fff; min-width:92px; }
+  .bar input[type=range]{ flex:1; accent-color:#f5c518; }
+  .bar .t{ font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .tabs{ display:flex; gap:6px; margin:6px 0 10px; }
+  .tabs button{ flex:1; font-size:14px; padding:9px 4px; }
+  .tabs button.on{ background:var(--accent); color:#fff; }
+  .grid{ display:flex; flex-wrap:wrap; gap:8px; }
+  .grid button{ width:52px; height:52px; padding:0; font-size:30px; background:#f7f2fd; display:flex; align-items:center; justify-content:center; }
+  .grid button img{ max-width:46px; max-height:46px; }
+  .grid.big button{ width:76px; height:76px; }
+  .grid.big button img{ max-width:68px; max-height:68px; }
+  #toast{ position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#2e1a47; color:#fff; padding:10px 14px; border-radius:14px; display:none; z-index:50; font-size:14px; align-items:center; gap:12px; box-shadow:0 6px 16px rgba(0,0,0,.3); }
+  #toast button{ background:#f5c518; color:#2e1a47; padding:6px 12px; font-size:14px; }
+  .status{ font-size:14px; line-height:1.6; margin:8px 0 0; }
+  .status.warn{ color:#b3261e; font-weight:700; }
+  .status.ok{ color:#1e7a45; font-weight:700; }
+  progress{ width:100%; height:10px; margin-top:8px; display:none; accent-color:var(--accent); }
+  #result video{ width:100%; max-height:60vh; background:#000; border-radius:12px; margin-top:8px; }
+  .dl{ display:block; text-align:center; background:#1e7a45; color:#fff !important; text-decoration:none; padding:14px; border-radius:14px; font-weight:900; margin-top:10px; }
+  .pick{ display:flex; flex-direction:column; gap:10px; }
+  .timebox{ display:none; margin-top:8px; padding:10px; border-radius:12px; background:#f7f2fd; font-size:14px; }
+  .lbl{ font-weight:800; margin-top:12px; font-size:15px; }
+  input[type=file]{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+</style>
+</head>
+<body>
+<header><a href="./" aria-label="トップに戻る">‹</a><h1>🌟 スタンプを付ける</h1><span class="ver">プレビュー版 v157</span></header>
+<div class="wrap">
+  <section class="card" id="pickCard">
+    <h2>① 動画を選ぶ</h2>
+    <p class="hint">スタンプを付けたい動画を選んでください。元の動画の音はそのまま残ります。</p>
+    <div class="pick">
+      <button type="button" id="lastEasyBtn" style="display:none">✂️ かんたん編集で作った動画を使う</button>
+      <button type="button" id="lastProBtn" style="display:none">🎬 こだわり編集で作った動画を使う</button>
+      <label><button type="button" class="main" id="pickBtn">📂 スマホの動画を選ぶ</button><input type="file" id="fileInput" accept="video/*"></label>
+    </div>
+    <p class="status" id="pickStatus"></p>
+  </section>
+</div>
+<div id="stage">
+  <div id="canvasBox"><canvas id="view"></canvas></div>
+  <div class="bar"><button type="button" id="playBtn">▶ 再生</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生する位置"><span class="t" id="timeText">0:00 / 0:00</span></div>
+</div>
+<div class="wrap" id="editArea" style="display:none">
+  <p class="hint" style="text-align:center">スタンプは指で動かせます。右下の丸で大きさと向き、2本指でも変えられます</p>
+  <section class="card">
+    <h2>② スタンプを選ぶ</h2>
+    <div class="tabs" id="tabs">
+      <button type="button" data-tab="emoji" class="on">😊 絵文字</button>
+      <button type="button" data-tab="mitchie">🐧 みっちー</button>
+      <button type="button" data-tab="mine">🖼 自分の画像</button>
+      <button type="button" data-tab="mosaic">🔲 モザイク</button>
+    </div>
+    <div id="pane-emoji" class="grid"></div>
+    <div id="pane-mitchie" class="grid big" style="display:none"></div>
+    <div id="pane-mine" style="display:none">
+      <p class="hint">スマホの画像を選ぶと、スタンプとして使えます（背景が透明な画像だと、なじみます）。</p>
+      <label><button type="button" id="mineBtn">🖼 画像を選ぶ</button><input type="file" id="mineInput" accept="image/*" multiple></label>
+      <div id="mineGrid" class="grid big" style="margin-top:10px"></div>
+    </div>
+    <div id="pane-mosaic" style="display:none">
+      <p class="hint">顔などを隠すモザイクです。四角は、辺の丸で縦だけ・横だけも伸ばせます。</p>
+      <div class="row"><button type="button" id="addMosRect">🔲 四角のモザイク</button><button type="button" id="addMosCircle">⚪ 丸のモザイク</button></div>
+    </div>
+  </section>
+  <section class="card" id="selCard" style="display:none">
+    <h2 id="selTitle">③ 選んだスタンプ</h2>
+    <div class="lbl">出す時間</div>
+    <div class="row seg" id="timeSeg"><button type="button" data-v="all" class="on">最初から最後まで</button><button type="button" data-v="range">時間を決める</button></div>
+    <div class="timebox" id="timeBox">
+      <div id="rangeText">0:00.0 〜 0:00.0</div>
+      <div class="row"><button type="button" id="setInBtn">⏱ ここから</button><button type="button" id="setOutBtn">ここまで ⏱</button></div>
+      <p class="hint">プレビューを止めた場面で押すと、その時間になります。</p>
+    </div>
+    <div id="animWrap">
+      <div class="lbl">動き</div>
+      <div class="row seg" id="animSeg"><button type="button" data-v="none" class="on">止まったまま</button><button type="button" data-v="pop">ポンと出る</button><button type="button" data-v="float">ふわふわ</button></div>
+    </div>
+    <div id="mosWrap" style="display:none">
+      <div class="lbl">モザイクの強さ</div>
+      <div class="row seg" id="mosSeg"><button type="button" data-v="1">弱い</button><button type="button" data-v="2" class="on">ふつう</button><button type="button" data-v="3">強い</button></div>
+    </div>
+    <div class="row"><button type="button" id="delBtn">🗑 このスタンプを消す</button></div>
+  </section>
+  <section class="card">
+    <button type="button" class="main" id="saveBtn">💾 スタンプ付きで保存する</button>
+    <progress id="saveProg" max="100" value="0"></progress>
+    <p class="status" id="saveStatus">スタンプを置いたら押してください。動画の長さと同じくらいの時間がかかります。</p>
+    <div id="result"></div>
+  </section>
+</div>
+<div id="toast"><span id="toastMsg"></span><button type="button" id="undoBtn">元に戻す</button></div>
+<video id="src" playsinline muted preload="auto" style="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0.01"></video>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const EMOJIS = ["✨","🎄","❤️","😊","🎉","⭐","🌸","👍","🍰","☕","😆","🥰","😢","😮","👏","🙏","💡","🔥","🎁","🎂","🍜","🍙","🐧","🐱","🌈","☀️","🌙","❄️","🍁","🎵","💯","❗","❓","➡️","⭕","❌"];
+const MITCHIE = ["mitchie-mitchie","mitchie-family","mitchie-pink","mitchie-blue","mitchie-tea"];
+const st = { file: null, url: "", W: 720, H: 1280, dur: 0, stamps: [], sel: null, playing: false, undo: null, exporting: false };
+const v = $("src"), view = $("view"), vctx = view.getContext("2d");
+const imgCache = {};
+function loadImg(src) {
+  if (imgCache[src]) return imgCache[src];
+  const im = new Image(); im.src = src; imgCache[src] = im;
+  im.onload = () => draw();
+  return im;
+}
+const fmt = (t) => { t = Math.max(0, t || 0); return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"); };
+const fmt1 = (t) => { t = Math.max(0, t || 0); return Math.floor(t / 60) + ":" + (t % 60).toFixed(1).padStart(4, "0"); };
+function setStatus(el, msg, cls) { el.textContent = msg; el.className = "status" + (cls ? " " + cls : ""); }
+function isIOS() { return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+
+/* ---------- 動画を選ぶ ---------- */
+function idbGetFrom(db, key) {
+  return new Promise((res) => {
+    try {
+      const rq = indexedDB.open(db, 1);
+      rq.onupgradeneeded = () => { try { rq.result.createObjectStore("files"); } catch (e) {} };
+      rq.onsuccess = () => { try { const g = rq.result.transaction("files").objectStore("files").get(key); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); } catch (e) { res(null); } };
+      rq.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+async function checkLast() {
+  const e = await idbGetFrom("svm-files-easy", "resultVideo");
+  if (e && e.blob) { $("lastEasyBtn").style.display = ""; $("lastEasyBtn").onclick = () => openVideo(e.blob, "かんたん編集の動画"); }
+  const p = await idbGetFrom("svm-files-preview", "resultVideo");
+  if (p && p.blob) { $("lastProBtn").style.display = ""; $("lastProBtn").onclick = () => openVideo(p.blob, "こだわり編集の動画"); }
+}
+$("pickBtn").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", () => { const f = $("fileInput").files && $("fileInput").files[0]; $("fileInput").value = ""; if (f) openVideo(f, f.name); });
+async function openVideo(blob, name) {
+  setStatus($("pickStatus"), "動画を読み込んでいます…");
+  if (st.url) { try { URL.revokeObjectURL(st.url); } catch (e) {} }
+  st.file = blob; st.url = URL.createObjectURL(blob);
+  v.src = st.url;
+  const ok = await new Promise((r) => { v.onloadedmetadata = () => r(true); v.onerror = () => r(false); setTimeout(() => r(false), 15000); });
+  if (!ok || !v.videoWidth) { setStatus($("pickStatus"), "この動画は読み込めませんでした。別の動画を選んでください。", "warn"); return; }
+  st.dur = v.duration || 0;
+  // 出来上がりの大きさ：元の動画と同じ（長い辺は1280まで）
+  let W = v.videoWidth, H = v.videoHeight;
+  const s = Math.min(1, 1280 / Math.max(W, H));
+  W = Math.round(W * s / 2) * 2; H = Math.round(H * s / 2) * 2;
+  st.W = W; st.H = H;
+  view.width = W; view.height = H;
+  layoutStage();
+  $("stage").style.display = "block"; $("editArea").style.display = "block";
+  setStatus($("pickStatus"), "「" + name + "」を読み込みました（" + fmt(st.dur) + "）。", "ok");
+  try { v.currentTime = 0.01; } catch (e) {}
+  v.onseeked = () => draw();
+  v.ontimeupdate = () => { updTime(); if (!st.playing) draw(); };
+  v.onended = () => { st.playing = false; $("playBtn").textContent = "▶ 再生"; };
+  setTimeout(() => window.scrollTo({ top: $("stage").offsetTop, behavior: "smooth" }), 100);
+  draw();
+}
+function layoutStage() {
+  // プレビューは画面の高さの約6割（縦長）。横長の動画は幅いっぱい
+  const maxH = Math.round(window.innerHeight * 0.58), maxW = Math.min(window.innerWidth, 720);
+  let h = maxH, w = Math.round(h * st.W / st.H);
+  if (w > maxW) { w = maxW; h = Math.round(w * st.H / st.W); }
+  const box = $("canvasBox"); box.style.width = w + "px"; box.style.height = h + "px";
+}
+window.addEventListener("resize", () => { if (st.file) layoutStage(); });
+
+/* ---------- 再生 ---------- */
+$("playBtn").addEventListener("click", () => {
+  if (!st.file || st.exporting) return;
+  if (st.playing) { v.pause(); st.playing = false; $("playBtn").textContent = "▶ 再生"; draw(); return; }
+  if (v.currentTime >= st.dur - 0.05) v.currentTime = 0;
+  v.muted = false;
+  v.play().then(() => { st.playing = true; $("playBtn").textContent = "⏸ 止める"; loop(); }).catch(() => { v.muted = true; v.play().then(() => { st.playing = true; $("playBtn").textContent = "⏸ 止める"; loop(); }).catch(() => {}); });
+});
+function loop() { if (!st.playing) return; draw(); updTime(); requestAnimationFrame(loop); }
+let seeking = false;
+$("seek").addEventListener("input", () => { seeking = true; if (st.playing) { v.pause(); st.playing = false; $("playBtn").textContent = "▶ 再生"; } const t = st.dur * $("seek").value / 1000; try { v.currentTime = t; } catch (e) {} $("timeText").textContent = fmt(t) + " / " + fmt(st.dur); });
+$("seek").addEventListener("change", () => { seeking = false; });
+function updTime() { if (!seeking) $("seek").value = st.dur ? Math.round(v.currentTime / st.dur * 1000) : 0; $("timeText").textContent = fmt(v.currentTime) + " / " + fmt(st.dur); }
+
+/* ---------- スタンプ ---------- */
+let seq = 0;
+function addStamp(kind, src, extra) {
+  if (!st.file) return;
+  const base = Math.min(st.W, st.H);
+  const s = Object.assign({ id: ++seq, kind, src, x: st.W / 2, y: st.H * 0.4, w: base * 0.3, h: base * 0.3, rot: 0, anim: "none", time: "all", t0: v.currentTime || 0, t1: Math.min(st.dur, (v.currentTime || 0) + 3), shape: "rect", strength: 2 }, extra || {});
+  if (kind === "img") {
+    const im = loadImg(src);
+    const fit = () => { if (im.naturalWidth) { s.h = s.w * im.naturalHeight / im.naturalWidth; draw(); } };
+    if (im.complete) fit(); else im.addEventListener("load", fit, { once: true });
+  }
+  if (kind === "mosaic") { s.w = base * 0.3; s.h = base * 0.3; s.anim = "none"; }
+  st.stamps.push(s); select(s);
+  if (!st.playing) draw();
+}
+function select(s) { st.sel = s; updSelCard(); draw(); }
+function updSelCard() {
+  const s = st.sel;
+  $("selCard").style.display = s ? "" : "none";
+  if (!s) return;
+  $("selTitle").textContent = "③ 選んだスタンプ（" + (s.kind === "emoji" ? s.src : s.kind === "mosaic" ? (s.shape === "circle" ? "丸のモザイク" : "四角のモザイク") : "画像") + "）";
+  [...$("timeSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.v === s.time));
+  $("timeBox").style.display = s.time === "range" ? "block" : "none";
+  $("rangeText").textContent = fmt1(s.t0) + " 〜 " + fmt1(s.t1) + "（" + Math.max(0, s.t1 - s.t0).toFixed(1) + "秒）";
+  $("animWrap").style.display = s.kind === "mosaic" ? "none" : "";
+  $("mosWrap").style.display = s.kind === "mosaic" ? "" : "none";
+  [...$("animSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.v === s.anim));
+  [...$("mosSeg").children].forEach((b) => b.classList.toggle("on", +b.dataset.v === s.strength));
+}
+$("timeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.time = b.dataset.v; if (st.sel.time === "range" && !(st.sel.t1 > st.sel.t0)) { st.sel.t0 = v.currentTime; st.sel.t1 = Math.min(st.dur, v.currentTime + 3); } updSelCard(); draw(); });
+$("animSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.anim = b.dataset.v; updSelCard(); draw(); });
+$("mosSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.strength = +b.dataset.v; updSelCard(); draw(); });
+$("setInBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; s.t0 = v.currentTime; if (s.t1 <= s.t0 + 0.2) s.t1 = Math.min(st.dur, s.t0 + 3); updSelCard(); draw(); });
+$("setOutBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; s.t1 = v.currentTime; if (s.t1 <= s.t0 + 0.2) s.t0 = Math.max(0, s.t1 - 3); updSelCard(); draw(); });
+function removeStamp(s) {
+  const i = st.stamps.indexOf(s); if (i < 0) return;
+  st.stamps.splice(i, 1); st.undo = { s, i };
+  if (st.sel === s) select(null); else draw();
+  $("toastMsg").textContent = "スタンプを消しました";
+  $("toast").style.display = "flex";
+  clearTimeout(removeStamp.t); removeStamp.t = setTimeout(() => { $("toast").style.display = "none"; st.undo = null; }, 5000);
+}
+$("delBtn").addEventListener("click", () => { if (st.sel) removeStamp(st.sel); });
+$("undoBtn").addEventListener("click", () => { const u = st.undo; if (!u) return; st.stamps.splice(Math.min(u.i, st.stamps.length), 0, u.s); st.undo = null; $("toast").style.display = "none"; select(u.s); });
+
+// 選ぶ画面
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...$("tabs").children].forEach((x) => x.classList.toggle("on", x === b));
+  ["emoji", "mitchie", "mine", "mosaic"].forEach((t) => { $("pane-" + t).style.display = t === b.dataset.tab ? "" : "none"; });
+});
+EMOJIS.forEach((em) => { const b = document.createElement("button"); b.type = "button"; b.textContent = em; b.setAttribute("aria-label", em + " を置く"); b.onclick = () => addStamp("emoji", em); $("pane-emoji").appendChild(b); });
+MITCHIE.forEach((nm) => { const src = "stamps/" + nm + ".png"; const b = document.createElement("button"); b.type = "button"; const im = document.createElement("img"); im.src = src; im.alt = "みっちー"; b.appendChild(im); b.onclick = () => addStamp("img", src); $("pane-mitchie").appendChild(b); });
+$("mineBtn").addEventListener("click", () => $("mineInput").click());
+$("mineInput").addEventListener("change", () => {
+  [...($("mineInput").files || [])].forEach((f) => {
+    const src = URL.createObjectURL(f);
+    const b = document.createElement("button"); b.type = "button"; const im = document.createElement("img"); im.src = src; im.alt = "自分の画像"; b.appendChild(im);
+    b.onclick = () => addStamp("img", src); $("mineGrid").appendChild(b);
+    addStamp("img", src);
+  });
+  $("mineInput").value = "";
+});
+$("addMosRect").addEventListener("click", () => addStamp("mosaic", "", { shape: "rect" }));
+$("addMosCircle").addEventListener("click", () => addStamp("mosaic", "", { shape: "circle" }));
+
+/* ---------- 描く ---------- */
+function stampVisible(s, t) { return s.time === "all" || (t >= s.t0 && t < s.t1); }
+function animTransform(s, t) {
+  // 返す：[大きさの倍率, 上下のずれ, 追加の回転]
+  const start = s.time === "range" ? s.t0 : 0;
+  if (s.anim === "pop") { const u = (t - start) / 0.3; if (u < 0) return [0, 0, 0]; if (u >= 1) return [1, 0, 0]; return [u < 0.6 ? (u / 0.6) * 1.25 : 1.25 - (u - 0.6) / 0.4 * 0.25, 0, 0]; }
+  if (s.anim === "float") { const p = Math.sin((t - start) / 2.4 * Math.PI * 2); return [1, p * s.h * 0.06, p * 0.1]; }
+  return [1, 0, 0];
+}
+let mosCanvas = null;
+function drawMosaic(ctx, s) {
+  if (!mosCanvas) mosCanvas = document.createElement("canvas");
+  const x0 = Math.max(0, Math.round(s.x - s.w / 2)), y0 = Math.max(0, Math.round(s.y - s.h / 2));
+  const x1 = Math.min(ctx.canvas.width, Math.round(s.x + s.w / 2)), y1 = Math.min(ctx.canvas.height, Math.round(s.y + s.h / 2));
+  const w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return;
+  const block = Math.max(4, Math.round(Math.min(st.W, st.H) * [0, 0.018, 0.03, 0.05][s.strength || 2]));
+  const sw = Math.max(1, Math.round(w / block)), sh = Math.max(1, Math.round(h / block));
+  mosCanvas.width = sw; mosCanvas.height = sh;
+  const m = mosCanvas.getContext("2d"); m.imageSmoothingEnabled = true;
+  m.drawImage(ctx.canvas, x0, y0, w, h, 0, 0, sw, sh);
+  ctx.save();
+  ctx.beginPath();
+  if (s.shape === "circle") ctx.ellipse(x0 + w / 2, y0 + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); else ctx.rect(x0, y0, w, h);
+  ctx.clip();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(mosCanvas, 0, 0, sw, sh, x0, y0, w, h);
+  ctx.restore();
+}
+function drawStamps(ctx, t) {
+  // モザイクを先に（映像だけをぼかす）、そのあと絵のスタンプ
+  st.stamps.forEach((s) => { if (s.kind === "mosaic" && stampVisible(s, t)) drawMosaic(ctx, s); });
+  st.stamps.forEach((s) => {
+    if (s.kind === "mosaic" || !stampVisible(s, t)) return;
+    const [k, dy, dr] = animTransform(s, t); if (k <= 0) return;
+    ctx.save(); ctx.translate(s.x, s.y + dy); ctx.rotate(s.rot + dr); ctx.scale(k, k);
+    if (s.kind === "emoji") {
+      ctx.font = Math.round(s.w * 0.86) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s.src, 0, s.h * 0.04);
+    } else {
+      const im = loadImg(s.src); if (im.complete && im.naturalWidth) ctx.drawImage(im, -s.w / 2, -s.h / 2, s.w, s.h);
+    }
+    ctx.restore();
+  });
+}
+function keepInside(s) {
+  // スタンプが画面の外に出て、✖やつまみに指が届かなくならないようにする
+  s.w = Math.min(s.w, st.W * 1.0); s.h = Math.min(s.h, st.H * 1.0);
+  const hx = Math.min(s.w / 2, st.W / 2), hy = Math.min(s.h / 2, st.H / 2);
+  s.x = Math.max(hx, Math.min(st.W - hx, s.x)); s.y = Math.max(hy, Math.min(st.H - hy, s.y));
+}
+function handlePos(s) {
+  // 右下（大きさ・向き）と左上（✖）の場所。モザイクは回さない
+  const c = Math.cos(s.rot), sn = Math.sin(s.rot);
+  const p = (dx, dy) => ({ x: s.x + dx * c - dy * sn, y: s.y + dx * sn + dy * c });
+  return { br: p(s.w / 2, s.h / 2), tl: p(-s.w / 2, -s.h / 2), r: p(s.w / 2, 0), b: p(0, s.h / 2) };
+}
+function draw() {
+  if (!st.file) return;
+  const t = v.currentTime || 0;
+  try { vctx.drawImage(v, 0, 0, st.W, st.H); } catch (e) {}
+  drawStamps(vctx, t);
+  const s = st.sel;
+  if (s && st.stamps.indexOf(s) >= 0 && !st.exporting) {
+    const sc = st.W / view.clientWidth;
+    vctx.save(); vctx.translate(s.x, s.y); vctx.rotate(s.rot);
+    vctx.setLineDash([10 * sc, 8 * sc]); vctx.lineWidth = 3 * sc; vctx.strokeStyle = "#fff";
+    vctx.shadowColor = "rgba(0,0,0,.6)"; vctx.shadowBlur = 4 * sc;
+    vctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h); vctx.restore();
+    const hp = handlePos(s), R = 14 * sc;
+    vctx.save(); vctx.shadowColor = "rgba(0,0,0,.4)"; vctx.shadowBlur = 4 * sc;
+    const dot = (p, fill, stroke, r) => { vctx.beginPath(); vctx.arc(p.x, p.y, r, 0, Math.PI * 2); vctx.fillStyle = fill; vctx.fill(); vctx.lineWidth = 3 * sc; vctx.strokeStyle = stroke; vctx.stroke(); };
+    dot(hp.br, "#fff", "#5b2a86", R);
+    if (s.kind === "mosaic" && s.shape !== "circle") { dot(hp.r, "#fff", "#5b2a86", R * 0.8); dot(hp.b, "#fff", "#5b2a86", R * 0.8); }
+    if (s.kind === "mosaic" && s.shape === "circle") { dot(hp.r, "#fff", "#5b2a86", R * 0.8); dot(hp.b, "#fff", "#5b2a86", R * 0.8); }
+    dot(hp.tl, "#e53935", "#fff", R * 1.1);
+    vctx.shadowBlur = 0; vctx.strokeStyle = "#fff"; vctx.lineWidth = 3.5 * sc; const d = R * 0.45;
+    vctx.beginPath(); vctx.moveTo(hp.tl.x - d, hp.tl.y - d); vctx.lineTo(hp.tl.x + d, hp.tl.y + d); vctx.moveTo(hp.tl.x - d, hp.tl.y + d); vctx.lineTo(hp.tl.x + d, hp.tl.y - d); vctx.stroke();
+    vctx.restore();
+  }
+}
+
+/* ---------- 指の操作 ---------- */
+const ptrs = new Map();
+let drag = null;
+function toCanvas(e) { const r = view.getBoundingClientRect(); return { x: (e.clientX - r.left) * st.W / r.width, y: (e.clientY - r.top) * st.H / r.height }; }
+function hitStamp(p) {
+  const t = v.currentTime || 0;
+  for (let i = st.stamps.length - 1; i >= 0; i--) {
+    const s = st.stamps[i]; if (!stampVisible(s, t) && s !== st.sel) continue;
+    const c = Math.cos(-s.rot), sn = Math.sin(-s.rot), dx = p.x - s.x, dy = p.y - s.y;
+    const lx = dx * c - dy * sn, ly = dx * sn + dy * c;
+    if (Math.abs(lx) <= s.w / 2 + 6 && Math.abs(ly) <= s.h / 2 + 6) return s;
+  }
+  return null;
+}
+view.addEventListener("pointerdown", (e) => {
+  if (!st.file || st.exporting) return;
+  view.setPointerCapture(e.pointerId);
+  const p = toCanvas(e); ptrs.set(e.pointerId, p);
+  if (st.playing) { v.pause(); st.playing = false; $("playBtn").textContent = "▶ 再生"; }
+  const s = st.sel, R = 22 * st.W / view.clientWidth;
+  if (ptrs.size === 2 && s) {
+    const [a, b] = [...ptrs.values()];
+    drag = { mode: "pinch", s, d0: Math.hypot(b.x - a.x, b.y - a.y), a0: Math.atan2(b.y - a.y, b.x - a.x), w0: s.w, h0: s.h, r0: s.rot };
+    return;
+  }
+  if (s && st.stamps.indexOf(s) >= 0) {
+    const hp = handlePos(s);
+    const near = (q) => Math.hypot(p.x - q.x, p.y - q.y) <= R;
+    if (near(hp.tl)) { removeStamp(s); drag = null; return; }
+    if (near(hp.br)) { drag = { mode: "corner", s, w0: s.w, h0: s.h, d0: Math.hypot(p.x - s.x, p.y - s.y), a0: Math.atan2(p.y - s.y, p.x - s.x), r0: s.rot }; return; }
+    if (s.kind === "mosaic" && near(hp.r)) { drag = { mode: "edgeX", s }; return; }
+    if (s.kind === "mosaic" && near(hp.b)) { drag = { mode: "edgeY", s }; return; }
+  }
+  const hit = hitStamp(p);
+  if (hit) { select(hit); drag = { mode: "move", s: hit, ox: p.x - hit.x, oy: p.y - hit.y }; }
+  else { select(null); drag = null; }
+});
+view.addEventListener("pointermove", (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = toCanvas(e); ptrs.set(e.pointerId, p);
+  if (!drag) return;
+  const s = drag.s, minS = Math.min(st.W, st.H) * 0.05;
+  if (drag.mode === "move") { s.x = p.x - drag.ox; s.y = p.y - drag.oy; }
+  else if (drag.mode === "corner") {
+    const d = Math.hypot(p.x - s.x, p.y - s.y), k = d / Math.max(1, drag.d0);
+    s.w = Math.max(minS, drag.w0 * k); s.h = Math.max(minS, drag.h0 * k);
+    if (s.kind !== "mosaic") s.rot = drag.r0 + (Math.atan2(p.y - s.y, p.x - s.x) - drag.a0);
+  }
+  else if (drag.mode === "edgeX") s.w = Math.max(minS, Math.abs(p.x - s.x) * 2);
+  else if (drag.mode === "edgeY") s.h = Math.max(minS, Math.abs(p.y - s.y) * 2);
+  else if (drag.mode === "pinch" && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()];
+    const k = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, drag.d0);
+    s.w = Math.max(minS, drag.w0 * k); s.h = Math.max(minS, drag.h0 * k);
+    if (s.kind !== "mosaic") s.rot = drag.r0 + (Math.atan2(b.y - a.y, b.x - a.x) - drag.a0);
+  }
+  keepInside(s);
+  draw();
+});
+const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2 && drag && drag.mode === "pinch") drag = null; if (!ptrs.size) drag = null; };
+view.addEventListener("pointerup", endPtr); view.addEventListener("pointercancel", endPtr);
+
+/* ---------- 保存（書き出し） ---------- */
+/* ---- MP4の音の目次を読む部品（こだわり編集と同じもの） ---- */
+const AAC_SR_TABLE = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+function boxTypeAt(bytes, o) {
+  return String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+}
+function readBoxes(bytes, start, end, deadline) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out = [];
+  let o = start;
+  while (o + 8 <= end) {
+    if (deadline && (out.length & 31) === 0 && Date.now() > deadline) throw new Error("解析が時間内に終わりませんでした");
+    let size = dv.getUint32(o, false);
+    let hdr = 8;
+    if (size === 1) { size = Number(dv.getBigUint64(o + 8, false)); hdr = 16; }
+    else if (size === 0) { size = end - o; }
+    if (size < hdr || o + size > end) break;
+    out.push({ type: boxTypeAt(bytes, o + 4), start: o + hdr, end: o + size });
+    o += size;
+  }
+  return out;
+}
+function findBox(bytes, start, end, type, deadline) {
+  const bs = readBoxes(bytes, start, end, deadline);
+  for (const b of bs) if (b.type === type) return b;
+  return null;
+}
+function readDescLen(bytes, o) {
+  let len = 0, n = 0;
+  while (n < 4) {
+    const c = bytes[o + n]; n++;
+    len = (len << 7) | (c & 0x7f);
+    if (!(c & 0x80)) break;
+  }
+  return { len, bytes: n };
+}
+/* esds から AudioSpecificConfig（profile／サンプリングレート番号／ch数）を取り出す */
+function parseEsdsAsc(bytes, start, end) {
+  let o = start + 4; // version/flags
+  if (o >= end || bytes[o] !== 0x03) return null;
+  let r = readDescLen(bytes, o + 1); o += 1 + r.bytes + 2; // tag+len+ES_ID
+  if (o >= end) return null;
+  const flags = bytes[o]; o += 1;
+  if (flags & 0x80) o += 2;
+  if (flags & 0x40) { if (o >= end) return null; const l = bytes[o]; o += 1 + l; }
+  if (flags & 0x20) o += 2;
+  if (o >= end || bytes[o] !== 0x04) return null;
+  r = readDescLen(bytes, o + 1); o += 1 + r.bytes;
+  const objectType = bytes[o]; o += 1 + 1 + 3 + 4 + 4; // objectType+streamType+bufferSize+maxBR+avgBR
+  if (objectType !== 0x40) return null; // AAC以外は対象外
+  if (o >= end || bytes[o] !== 0x05) return null;
+  r = readDescLen(bytes, o + 1); o += 1 + r.bytes;
+  if (o + 2 > end) return null;
+  const b0 = bytes[o], b1 = bytes[o + 1];
+  return { profile: b0 >> 3, srIndex: ((b0 & 0x07) << 1) | (b1 >> 7), channels: (b1 >> 3) & 0x0f };
+}
+/* MP4/MOV の moov（目次）から音声トラックの索引（各サンプルの位置・大きさ・時刻）を作る。
+   bytes は moov を含むバイト列、moov はその中の moov ボックスの範囲。対応外・壊れている場合は throw */
+function parseMp4AudioIndex(bytes, moov, deadline) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const traks = readBoxes(bytes, moov.start, moov.end, deadline).filter((b) => b.type === "trak");
+  for (const trak of traks) {
+    const mdia = findBox(bytes, trak.start, trak.end, "mdia", deadline);
+    if (!mdia) continue;
+    const hdlr = findBox(bytes, mdia.start, mdia.end, "hdlr", deadline);
+    if (hdlr && boxTypeAt(bytes, hdlr.start + 8) !== "soun") continue;
+    const mdhd = findBox(bytes, mdia.start, mdia.end, "mdhd", deadline);
+    let timescale = 0;
+    if (mdhd) {
+      const ver = bytes[mdhd.start];
+      timescale = ver === 1 ? dv.getUint32(mdhd.start + 24, false) : dv.getUint32(mdhd.start + 12, false);
+    }
+    const minf = findBox(bytes, mdia.start, mdia.end, "minf", deadline);
+    if (!minf) continue;
+    const stbl = findBox(bytes, minf.start, minf.end, "stbl", deadline);
+    if (!stbl) continue;
+    const stsd = findBox(bytes, stbl.start, stbl.end, "stsd", deadline);
+    if (!stsd) continue;
+    const entryCount = dv.getUint32(stsd.start + 4, false);
+    if (!entryCount) continue;
+    const eStart = stsd.start + 8;
+    const eType = boxTypeAt(bytes, eStart + 4);
+    let codec = null, asc = null, sampleRate = 0;
+    if (eType === "mp4a") {
+      codec = "aac";
+      sampleRate = Math.round(dv.getUint32(eStart + 8 + 24, false) / 65536);
+      // mp4aエントリの子ボックス（esds）を探す：固定部28バイトの後ろ
+      const childStart = eStart + 8 + 28;
+      const eEnd = eStart + dv.getUint32(eStart, false);
+      const esds = findBox(bytes, childStart, Math.min(eEnd, stsd.end), "esds", deadline);
+      if (esds) asc = parseEsdsAsc(bytes, esds.start, esds.end);
+      if (!asc) {
+        // esdsが読めない場合はサンプリングレートだけから最低限のASCを組み立てる
+        const ch = dv.getUint16(eStart + 8 + 16, false) || 2;
+        const sri = AAC_SR_TABLE.indexOf(sampleRate);
+        if (sri < 0) continue;
+        asc = { profile: 2, srIndex: sri, channels: ch };
+      }
+    } else if (eType === ".mp3" || eType === "mp3 ") {
+      codec = "mp3";
+    } else {
+      continue; // この音声トラックは対象外（AAC以外の音声など）
+    }
+    const stsz = findBox(bytes, stbl.start, stbl.end, "stsz", deadline);
+    const stco = findBox(bytes, stbl.start, stbl.end, "stco", deadline);
+    const co64 = findBox(bytes, stbl.start, stbl.end, "co64", deadline);
+    const stsc = findBox(bytes, stbl.start, stbl.end, "stsc", deadline);
+    const stts = findBox(bytes, stbl.start, stbl.end, "stts", deadline);
+    const sampleCount0 = stsz ? dv.getUint32(stsz.start + 8, false) : 0;
+    if (!sampleCount0) {
+      // 分割型MP4（YouTubeの保存などに多い）：サンプルの表は moof（分割ごとの目次）にある。トラック番号を返して後で読む
+      const tkhd = findBox(bytes, trak.start, trak.end, "tkhd", deadline);
+      if (!tkhd || !timescale) continue;
+      const tv = bytes[tkhd.start];
+      const trackId = dv.getUint32(tkhd.start + (tv === 1 ? 20 : 12), false);
+      return { codec, asc, timescale, fragmented: true, trackId, sampleRate };
+    }
+    if (!stsz || (!stco && !co64) || !stsc) continue;
+    const sampleSize = dv.getUint32(stsz.start + 4, false);
+    const sampleCount = dv.getUint32(stsz.start + 8, false);
+    if (!sampleCount || sampleCount > 2000000) continue;
+    const sizes = new Uint32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++) sizes[i] = sampleSize || dv.getUint32(stsz.start + 12 + i * 4, false);
+    const chunkOffsets = [];
+    if (stco) {
+      const n = dv.getUint32(stco.start + 4, false);
+      for (let i = 0; i < n; i++) chunkOffsets.push(dv.getUint32(stco.start + 8 + i * 4, false));
+    } else {
+      const n = dv.getUint32(co64.start + 4, false);
+      for (let i = 0; i < n; i++) chunkOffsets.push(Number(dv.getBigUint64(co64.start + 8 + i * 8, false)));
+    }
+    const stscEntries = [];
+    {
+      const n = dv.getUint32(stsc.start + 4, false);
+      for (let i = 0; i < n; i++) {
+        stscEntries.push({ first: dv.getUint32(stsc.start + 8 + i * 12, false), per: dv.getUint32(stsc.start + 12 + i * 12, false) });
+      }
+    }
+    const offsets = new Float64Array(sampleCount);
+    let sIdx = 0, eIdx = 0, per = 0;
+    for (let c = 0; c < chunkOffsets.length && sIdx < sampleCount; c++) {
+      while (eIdx < stscEntries.length && stscEntries[eIdx].first <= c + 1) { per = stscEntries[eIdx].per; eIdx++; }
+      let off = chunkOffsets[c];
+      for (let k = 0; k < per && sIdx < sampleCount; k++) {
+        offsets[sIdx] = off;
+        off += sizes[sIdx]; sIdx++;
+      }
+    }
+    if (sIdx !== sampleCount) continue;
+    // 各サンプルの開始時刻（秒）
+    const times = new Float64Array(sampleCount);
+    let durationSec = 0;
+    if (stts && timescale) {
+      const n = dv.getUint32(stts.start + 4, false);
+      let t = 0, i = 0;
+      for (let e = 0; e < n && i < sampleCount; e++) {
+        const cnt = dv.getUint32(stts.start + 8 + e * 8, false);
+        const delta = dv.getUint32(stts.start + 12 + e * 8, false);
+        for (let k = 0; k < cnt && i < sampleCount; k++) { times[i++] = t / timescale; t += delta; }
+      }
+      for (; i < sampleCount; i++) times[i] = t / timescale;
+      durationSec = t / timescale;
+    } else {
+      const step = codec === "aac" ? 1024 / (sampleRate || 44100) : 1152 / (sampleRate || 44100);
+      for (let i = 0; i < sampleCount; i++) times[i] = i * step;
+      durationSec = sampleCount * step;
+    }
+    let trackId = 0;
+    const tkhd2 = findBox(bytes, trak.start, trak.end, "tkhd", deadline);
+    if (tkhd2) trackId = dv.getUint32(tkhd2.start + (bytes[tkhd2.start] === 1 ? 20 : 12), false);
+    return { codec, asc, offsets, sizes, times, durationSec, sampleCount, timescale, trackId };
+  }
+  throw new Error("対応できる音声トラックがありません");
+}
+/* ファイルを丸ごと読まずに、先頭から箱（ボックス）の見出しだけをたどって moov（目次）だけを読む */
+async function readMp4AudioIndexFromFile(file, deadline) {
+  const size = file.size;
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (head.length < 16 || boxTypeAt(head, 4) !== "ftyp") throw new Error("MP4/MOVではありません");
+  let o = 0;
+  for (let n = 0; n < 100000 && o + 8 <= size; n++) {
+    if (Date.now() > deadline) throw new Error("解析が時間内に終わりませんでした");
+    const h = new Uint8Array(await file.slice(o, o + 16).arrayBuffer());
+    if (h.length < 8) break;
+    const hv = new DataView(h.buffer);
+    let bs = hv.getUint32(0, false), hdr = 8;
+    if (bs === 1) { if (h.length < 16) break; bs = Number(hv.getBigUint64(8, false)); hdr = 16; }
+    else if (bs === 0) bs = size - o;
+    if (bs < hdr) break;
+    if (boxTypeAt(h, 4) === "moov") {
+      if (bs > 80 * 1024 * 1024) throw new Error("目次が大きすぎます");
+      const buf = new Uint8Array(await file.slice(o, o + bs).arrayBuffer());
+      if (buf.length < bs) throw new Error("目次を読み切れませんでした");
+      let idx = parseMp4AudioIndex(buf, { start: hdr, end: bs }, deadline);
+      // 分割型（moov の後ろに moof が続く）なら、その分も読んでつなげる。最初の数秒だけ moov にある形にも対応
+      const hasMvex = !!findBox(buf, hdr, bs, "mvex", deadline);
+      if (idx.fragmented || (hasMvex && idx.trackId)) idx = await readFragmentedAudioIndex(file, buf, { start: hdr, end: bs }, o + bs, idx, deadline);
+      idx.movieDurationSec = 0;
+      try {
+        const mvhd = findBox(buf, hdr, bs, "mvhd", deadline);
+        if (mvhd) {
+          const mv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+          const ver = buf[mvhd.start];
+          const ts = ver === 1 ? mv.getUint32(mvhd.start + 20, false) : mv.getUint32(mvhd.start + 12, false);
+          const du = ver === 1 ? Number(mv.getBigUint64(mvhd.start + 24, false)) : mv.getUint32(mvhd.start + 16, false);
+          if (ts) idx.movieDurationSec = du / ts;
+        }
+      } catch (e) {}
+      // 分割型は mvhd に全体の長さが入っていないことがあるので、音の長さで補う
+      if (idx.durationSec && idx.movieDurationSec < idx.durationSec - 1) idx.movieDurationSec = idx.durationSec;
+      return idx;
+    }
+    o += bs;
+  }
+  throw new Error("moovが見つかりません");
+}
+/* 分割型MP4：moov の後ろに並ぶ moof（分割ごとの小さな目次）を順に読み、音声トラックのサンプル表を作る。
+   動画データ（mdat）は読み飛ばすので、大きなファイルでも軽い */
+async function readFragmentedAudioIndex(file, moovBuf, moov, startOff, info, deadline) {
+  const mdv = new DataView(moovBuf.buffer, moovBuf.byteOffset, moovBuf.byteLength);
+  // trex：分割ごとの既定値（長さ・大きさ）
+  let defDur = 0, defSize = 0;
+  const mvex = findBox(moovBuf, moov.start, moov.end, "mvex", deadline);
+  if (mvex) {
+    for (const b of readBoxes(moovBuf, mvex.start, mvex.end, deadline)) {
+      if (b.type !== "trex") continue;
+      if (mdv.getUint32(b.start + 4, false) !== info.trackId) continue;
+      defDur = mdv.getUint32(b.start + 12, false);
+      defSize = mdv.getUint32(b.start + 16, false);
+    }
+  }
+  const offs = [], sizes = [], times = [];
+  let nextTime = 0;
+  if (!info.fragmented && info.offsets) {
+    // moov に入っていた最初の分を先に入れておく
+    for (let i = 0; i < info.sampleCount; i++) { offs.push(info.offsets[i]); sizes.push(info.sizes[i]); times.push(info.times[i]); }
+    nextTime = Math.round(info.durationSec * info.timescale);
+  }
+  const size = file.size;
+  let o = startOff;
+  for (let n = 0; n < 500000 && o + 8 <= size; n++) {
+    if (Date.now() > deadline) throw new Error("解析が時間内に終わりませんでした");
+    const h = new Uint8Array(await file.slice(o, o + 16).arrayBuffer());
+    if (h.length < 8) break;
+    const hv = new DataView(h.buffer);
+    let bs = hv.getUint32(0, false), hdr = 8;
+    if (bs === 1) { if (h.length < 16) break; bs = Number(hv.getBigUint64(8, false)); hdr = 16; }
+    else if (bs === 0) bs = size - o;
+    if (bs < hdr) break;
+    if (boxTypeAt(h, 4) === "moof" && bs < 16 * 1024 * 1024) {
+      const mb = new Uint8Array(await file.slice(o, o + bs).arrayBuffer());
+      const dv = new DataView(mb.buffer, mb.byteOffset, mb.byteLength);
+      for (const traf of readBoxes(mb, hdr, bs, deadline)) {
+        if (traf.type !== "traf") continue;
+        const tfhd = findBox(mb, traf.start, traf.end, "tfhd", deadline);
+        if (!tfhd) continue;
+        const tf = dv.getUint32(tfhd.start, false) & 0xffffff;
+        if (dv.getUint32(tfhd.start + 4, false) !== info.trackId) continue;
+        let q = tfhd.start + 8;
+        let base = o; // 既定：moof の先頭
+        if (tf & 0x01) { base = Number(dv.getBigUint64(q, false)); q += 8; }
+        if (tf & 0x02) q += 4;
+        let tDur = defDur, tSize = defSize;
+        if (tf & 0x08) { tDur = dv.getUint32(q, false); q += 4; }
+        if (tf & 0x10) { tSize = dv.getUint32(q, false); q += 4; }
+        const tfdt = findBox(mb, traf.start, traf.end, "tfdt", deadline);
+        if (tfdt) {
+          const v = mb[tfdt.start];
+          nextTime = v === 1 ? Number(dv.getBigUint64(tfdt.start + 4, false)) : dv.getUint32(tfdt.start + 4, false);
+        }
+        let dataEnd = base; // 次の trun がデータ位置を持たない時は、前の trun の続き
+        for (const trun of readBoxes(mb, traf.start, traf.end, deadline)) {
+          if (trun.type !== "trun") continue;
+          const rf = dv.getUint32(trun.start, false) & 0xffffff;
+          const cnt = dv.getUint32(trun.start + 4, false);
+          let r = trun.start + 8;
+          let pos = dataEnd;
+          if (rf & 0x01) { pos = base + dv.getInt32(r, false); r += 4; }
+          if (rf & 0x04) r += 4;
+          for (let k = 0; k < cnt; k++) {
+            let d = tDur, sz = tSize;
+            if (rf & 0x100) { d = dv.getUint32(r, false); r += 4; }
+            if (rf & 0x200) { sz = dv.getUint32(r, false); r += 4; }
+            if (rf & 0x400) r += 4;
+            if (rf & 0x800) r += 4;
+            offs.push(pos); sizes.push(sz); times.push(nextTime / info.timescale);
+            pos += sz; nextTime += d;
+          }
+          dataEnd = pos;
+        }
+      }
+    }
+    o += bs;
+  }
+  if (!offs.length) throw new Error("対応できる音声トラックがありません");
+  return {
+    codec: info.codec, asc: info.asc,
+    offsets: Float64Array.from(offs), sizes: Uint32Array.from(sizes), times: Float64Array.from(times),
+    durationSec: nextTime / info.timescale, sampleCount: offs.length,
+  };
+}
+/* 索引をもとに、指定したサンプル（i0〜i1-1）の音声データだけをファイルから読み出す。
+   近くに並んでいる分はまとめて読むが、映像部分を大量に読まないよう、まとめる量に上限をつける */
+async function readSampleRange(file, idx, i0, i1, deadline) {
+  const list = [];
+  for (let i = i0; i < i1; i++) list.push(i);
+  list.sort((a, b) => idx.offsets[a] - idx.offsets[b]);
+  const out = {};
+  const GAP = 256 * 1024, MAXSPAN = 4 * 1024 * 1024;
+  let i = 0;
+  while (i < list.length) {
+    if (Date.now() > deadline) throw new Error("音声の読み出しが時間内に終わりませんでした");
+    const first = list[i];
+    const spanStart = idx.offsets[first];
+    let spanEnd = spanStart + idx.sizes[first];
+    let j = i + 1;
+    while (j < list.length) {
+      const k = list[j];
+      const o = idx.offsets[k];
+      if (o - spanEnd > GAP || (o + idx.sizes[k]) - spanStart > MAXSPAN) break;
+      spanEnd = Math.max(spanEnd, o + idx.sizes[k]);
+      j++;
+    }
+    if (spanEnd > file.size) throw new Error("サンプルの位置が不正です");
+    const buf = new Uint8Array(await file.slice(spanStart, spanEnd).arrayBuffer());
+    for (let q = i; q < j; q++) {
+      const k = list[q];
+      const rel = idx.offsets[k] - spanStart;
+      out[k] = buf.slice(rel, rel + idx.sizes[k]);
+    }
+    i = j;
+  }
+  const arr = [];
+  for (let k = i0; k < i1; k++) arr.push(out[k]);
+  return arr;
+}
+
+let mp4boxPromise = null;
+function loadMp4Box() {
+  if (window.MP4Box) return Promise.resolve(window.MP4Box);
+  if (!mp4boxPromise) mp4boxPromise = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js"; sc.onload = () => window.MP4Box ? res(window.MP4Box) : rej(new Error("読み込めませんでした")); sc.onerror = () => { mp4boxPromise = null; rej(new Error("部品を読み込めませんでした")); }; document.head.appendChild(sc); });
+  return mp4boxPromise;
+}
+async function encodeFast(file, enc, out, octx, W, H, prog, getErr) {
+  // 早送り：動画を再生せずに、ファイルから1コマずつ取り出して描き直す
+  if (typeof VideoDecoder === "undefined") throw new Error("1コマずつ取り出す部品がありません");
+  const MP4Box = await loadMp4Box();
+  const buf = await file.arrayBuffer();
+  const mp4 = MP4Box.createFile();
+  let info = null; const samples = [];
+  mp4.onError = () => {};
+  mp4.onReady = (i) => { info = i; const vt = i.videoTracks && i.videoTracks[0]; if (vt) { mp4.setExtractionOptions(vt.id, null, { nbSamples: 1000000 }); mp4.start(); } };
+  mp4.onSamples = (id, user, ss) => { for (const x of ss) samples.push(x); };
+  buf.fileStart = 0; mp4.appendBuffer(buf); mp4.flush();
+  const vt = info && info.videoTracks && info.videoTracks[0];
+  if (!vt || !samples.length) throw new Error("動画の中身を読めませんでした");
+  // 回転の情報がある動画（スマホで撮ったまま等）は、再生しながら作る方にまかせる
+  const mx = vt.matrix || [];
+  if (mx.length >= 5 && (mx[1] !== 0 || mx[3] !== 0 || mx[0] < 0 || mx[4] < 0)) throw new Error("回転の情報がある動画です");
+  let description = null;
+  const trak = mp4.getTrackById(vt.id);
+  for (const e of trak.mdia.minf.stbl.stsd.entries) {
+    const box = e.avcC || e.hvcC || e.vpcC || e.av1C;
+    if (box) { const DS = MP4Box.DataStream || window.DataStream; const ds = new DS(undefined, 0, DS.BIG_ENDIAN); box.write(ds); description = new Uint8Array(ds.buffer, 8); break; }
+  }
+  const dcfg = { codec: vt.codec, codedWidth: vt.video ? vt.video.width : vt.track_width, codedHeight: vt.video ? vt.video.height : vt.track_height };
+  if (description) dcfg.description = description;
+  const sup = await VideoDecoder.isConfigSupported(dcfg);
+  if (!sup.supported) throw new Error("この形式（" + vt.codec + "）は早送りで取り出せません");
+  let decErr = null, n = 0, t0 = null, lastKey = -10, lastTs = -1;
+  const total = samples.length;
+  const FPSd = Math.round(1000000 / 30);
+  const dec = new VideoDecoder({
+    output: (frame) => {
+      try {
+        if (t0 === null) t0 = frame.timestamp;
+        const t = Math.max(0, (frame.timestamp - t0) / 1000000);
+        octx.drawImage(frame, 0, 0, W, H);
+        const ts = Math.round(t * 1000000);
+        frame.close();
+        if (ts <= lastTs) return;
+        drawStamps(octx, t);
+        const key = t - lastKey >= 2; if (key) lastKey = t;
+        const fr = new VideoFrame(out, { timestamp: ts, duration: FPSd });
+        enc.encode(fr, { keyFrame: key || n === 0 }); fr.close();
+        n++; lastTs = ts;
+        prog.value = Math.min(99, Math.round(n / total * 100));
+      } catch (e) { decErr = e; try { frame.close(); } catch (x) {} }
+    },
+    error: (e) => { decErr = e; },
+  });
+  dec.configure(dcfg);
+  const wait = async () => { while ((dec.decodeQueueSize > 6 || enc.encodeQueueSize > 6) && !decErr && !getErr()) await new Promise((r) => setTimeout(r, 4)); };
+  for (let i = 0; i < samples.length; i++) {
+    const sm = samples[i];
+    if (decErr) throw decErr;
+    if (getErr()) throw getErr();
+    dec.decode(new EncodedVideoChunk({ type: sm.is_sync ? "key" : "delta", timestamp: Math.round(1000000 * sm.cts / sm.timescale), duration: Math.round(1000000 * sm.duration / sm.timescale), data: sm.data }));
+    if (i % 4 === 0) await wait();
+  }
+  await dec.flush(); dec.close();
+  if (decErr) throw decErr;
+  // ほとんど取り出せなかった時は、再生しながら作る方にまかせる
+  if (n < Math.max(1, total * 0.8)) throw new Error("取り出せたコマが少なすぎました（" + n + "／" + total + "）");
+  return n;
+}
+async function copyAudioChunks(file) {
+  // 元の動画のAACの音を、作り直さずにそのまま使う（どの端末でも同じ音になる）
+  const idx = await readMp4AudioIndexFromFile(file, Date.now() + 30000);
+  if (idx.codec !== "aac" || !idx.sampleCount) throw new Error("AACの音ではありません");
+  const asc = idx.asc || { profile: 2, srIndex: 3, channels: 2 };
+  const rate = AAC_SR_TABLE[asc.srIndex] || 48000;
+  const datas = await readSampleRange(file, idx, 0, idx.sampleCount, Date.now() + 120000);
+  const fdur = 1024 / rate;
+  const t0 = idx.times && idx.times.length ? idx.times[0] : 0;
+  const chunks = datas.map((d, j) => ({ data: d, ts: Math.max(0, Math.round(((idx.times ? idx.times[j] - t0 : j * fdur)) * 1000000)), dur: Math.round(fdur * 1000000) }));
+  return { chunks, rate, ch: asc.channels || 1, asc: new Uint8Array([((asc.profile & 31) << 3) | ((asc.srIndex >> 1) & 7), ((asc.srIndex & 1) << 7) | (((asc.channels || 1) & 15) << 3)]) };
+}
+$("saveBtn").addEventListener("click", async () => {
+  if (!st.file || st.exporting) return;
+  if (typeof VideoEncoder === "undefined") { setStatus($("saveStatus"), "この端末のブラウザでは、動画を保存できませんでした（動画を作る部品がありません）。", "warn"); return; }
+  st.exporting = true; $("saveBtn").disabled = true; $("playBtn").disabled = true;
+  const prog = $("saveProg"); prog.style.display = "block"; prog.value = 0;
+  if (st.playing) { v.pause(); st.playing = false; $("playBtn").textContent = "▶ 再生"; }
+  const keepSel = st.sel; st.sel = null; updSelCard();
+  try {
+    setStatus($("saveStatus"), "音を準備しています…");
+    let audio = null;
+    try { audio = await copyAudioChunks(st.file); } catch (e) { audio = null; }
+    const mod = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs");
+    const W = st.W, H = st.H, FPS = 30;
+    const vcfg = { codec: "avc1.64001f", width: W, height: H, bitrate: Math.round(W * H * 4), framerate: FPS, avc: { format: "avc" } };
+    if (W * H > 921600) vcfg.codec = "avc1.640028";
+    if (!(await VideoEncoder.isConfigSupported(vcfg)).supported) { vcfg.codec = "avc1.42E01F"; if (W * H > 921600) vcfg.codec = "avc1.42E028"; }
+    if (!(await VideoEncoder.isConfigSupported(vcfg)).supported) throw new Error("この端末では、この大きさの動画を作れません");
+    const muxOpts = { target: new mod.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H }, fastStart: "in-memory", firstTimestampBehavior: "offset" };
+    if (audio) muxOpts.audio = { codec: "aac", sampleRate: audio.rate, numberOfChannels: audio.ch };
+    const muxer = new mod.Muxer(muxOpts);
+    let encErr = null;
+    // 作った映像は一度ためて、あとで箱（mp4）に入れる（こだわり編集と同じやり方）
+    let vchunks = []; let decCfg = null;
+    const copyDesc = (d) => { try { if (!d) return null; if (d instanceof ArrayBuffer) return new Uint8Array(d.slice(0)); if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)); } catch (e) {} return null; };
+    const makeEnc = () => { const e2 = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && !decCfg) decCfg = { codec: meta.decoderConfig.codec, codedWidth: meta.decoderConfig.codedWidth || W, codedHeight: meta.decoderConfig.codedHeight || H, description: copyDesc(meta.decoderConfig.description) };
+        const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+        vchunks.push({ data: d, type: chunk.type, ts: chunk.timestamp, dur: chunk.duration || Math.round(1000000 / FPS) });
+      },
+      error: (e) => { encErr = e; },
+    }); e2.configure(vcfg); return e2; };
+    let enc = makeEnc();
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const octx = out.getContext("2d");
+    setStatus($("saveStatus"), "スタンプ付きの動画を作っています…（画面を閉じずに、そのままお待ちください）");
+    // まずは早送り（動画のファイルから1コマずつ取り出す）。できない時は、再生しながら作る
+    let fastN = 0, fastNote = "";
+    try { fastN = await encodeFast(st.file, enc, out, octx, W, H, prog, () => encErr); }
+    catch (e) { fastNote = (e && e.message) || String(e); fastN = 0; }
+    if (fastN > 0) { window.__stampMode = "fast"; }
+    else {
+      window.__stampMode = "realtime"; window.__stampFastNote = fastNote;
+      try { enc.close(); } catch (e) {}
+      encErr = null; vchunks = []; decCfg = null; enc = makeEnc();
+    }
+    if (!fastN) {
+    v.muted = true; v.currentTime = 0;
+    await new Promise((r) => { v.onseeked = () => r(); setTimeout(r, 2000); });
+    let n = 0, lastTs = -1, lastKey = -10;
+    const done = new Promise((resolve, reject) => {
+      const onFrame = (now, md) => {
+        if (encErr) { reject(encErr); return; }
+        const t = md.mediaTime;
+        const ts = n === 0 ? 0 : Math.round(t * 1000000); // 最初の画は0秒から
+        if (ts > lastTs) {
+          octx.drawImage(v, 0, 0, W, H);
+          drawStamps(octx, t);
+          const key = t - lastKey >= 2;
+          if (key) lastKey = t;
+          const fr = new VideoFrame(out, { timestamp: ts, duration: Math.round(1000000 / FPS) });
+          enc.encode(fr, { keyFrame: key || n === 0 }); fr.close(); n++; lastTs = ts;
+          prog.value = Math.min(99, Math.round(t / Math.max(0.1, st.dur) * 100));
+        }
+        if (v.ended || t >= st.dur - 0.02) { resolve(); return; }
+        v.requestVideoFrameCallback(onFrame);
+      };
+      v.onended = () => resolve();
+      if (!v.requestVideoFrameCallback) { reject(new Error("この端末では、動画の1コマずつの読み取りができません")); return; }
+      v.requestVideoFrameCallback(onFrame);
+      v.play().catch(reject);
+      // 止まったら知らせる
+      let lastN = -1, still = 0;
+      const wd = setInterval(() => { if (!st.exporting) { clearInterval(wd); return; } if (n === lastN) { still++; if (still >= 8) { clearInterval(wd); reject(new Error("動画の再生が止まりました")); } } else { still = 0; lastN = n; } }, 1000);
+    });
+    await done;
+    v.pause();
+    window.__stampFrames = n;
+    }
+    await enc.flush(); enc.close();
+    if (encErr) throw encErr;
+    // 映像：最初の鍵になる画（key）から入れる。時間は前より後ろになるように並べる
+    let firstV = true, lastV = -1;
+    vchunks.forEach((c) => {
+      if (firstV && c.type !== "key") return;
+      if (c.ts <= lastV) return;
+      muxer.addVideoChunkRaw(c.data, c.type, c.ts, c.dur, firstV ? { decoderConfig: decCfg || { codec: vcfg.codec, codedWidth: W, codedHeight: H } } : undefined);
+      firstV = false; lastV = c.ts;
+    });
+    if (firstV) throw new Error("映像を作れませんでした");
+    if (audio) {
+      audio.chunks.forEach((c, i) => muxer.addAudioChunkRaw(c.data, "key", c.ts, c.dur, i === 0 ? { decoderConfig: { codec: "mp4a.40.2", sampleRate: audio.rate, numberOfChannels: audio.ch, description: audio.asc } } : undefined));
+    }
+    muxer.finalize();
+    const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+    const url = URL.createObjectURL(blob);
+    prog.value = 100;
+    const name = "clip-stamp-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".mp4";
+    $("result").innerHTML = "";
+    const rv = document.createElement("video"); rv.src = url; rv.controls = true; rv.playsInline = true; $("result").appendChild(rv);
+    const a = document.createElement("a"); a.href = url; a.download = name; a.className = "dl"; a.textContent = "⬇ スマホに保存する"; $("result").appendChild(a);
+    setStatus($("saveStatus"), "できました！ 下の動画で確かめて、「⬇ スマホに保存する」を押してください。" + (audio ? "" : "（元の動画の音を読み取れなかったので、音なしで作りました）"), "ok");
+    window.__stampResult = { blob, frames: window.__stampMode === "fast" ? fastN : window.__stampFrames, audio: !!audio, mode: window.__stampMode };
+  } catch (e) {
+    setStatus($("saveStatus"), "うまく作れませんでした：" + (e && e.message ? e.message : e) + "　もう一度「💾 スタンプ付きで保存する」を押してください。", "warn");
+  } finally {
+    st.exporting = false; $("saveBtn").disabled = false; $("playBtn").disabled = false;
+    setTimeout(() => { prog.style.display = "none"; }, 1500);
+    v.onended = () => { st.playing = false; $("playBtn").textContent = "▶ 再生"; };
+    v.onseeked = () => draw();
+    if (keepSel && st.stamps.indexOf(keepSel) >= 0) select(keepSel); else draw();
+  }
+});
+checkLast();
+</script>
+</body>
+</html>
