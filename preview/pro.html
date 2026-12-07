@@ -2247,7 +2247,12 @@ function drawPvFrame() {
   if (p.kind === "image") {
     src = p.imgEl || els.srcImage;
     if (state.mode === "narr") {
-      const jt = p.offset + Math.min(p.dur, (Date.now() - playAll.pieceStartedAt) / 1000);
+      let jt = p.offset + Math.min(p.dur, (Date.now() - playAll.pieceStartedAt) / 1000);
+      if (playAll.narrSrc && playAll.narrCtx && playAll.narrT0 != null) {
+        // 声の再生位置（音が鳴るまでの遅れを差し引く）に字幕を合わせる
+        const c = playAll.narrCtx, lat = (c.outputLatency || 0) + (c.baseLatency || 0);
+        jt = Math.max(p.offset, Math.min(p.offset + p.dur - 0.001, playAll.narrOff0 + Math.max(0, c.currentTime - playAll.narrT0 - lat)));
+      }
       seg = state.segments.find((s) => jt >= s.start && jt < s.end) || null;
     }
   } else {
@@ -2285,6 +2290,7 @@ function startNarrPiece() {
     const off = Math.min(p.offset + (playAll.curInner || 0), Math.max(0, playAll.narrBuf.duration - 0.05));
     src.start(0, off);
     playAll.narrSrc = src;
+    playAll.narrT0 = playAll.narrCtx.currentTime; playAll.narrOff0 = off;
   } catch (e) {}
 }
 function stopPlayAll(restore) {
@@ -4228,7 +4234,7 @@ async function generateNarrationInner() {
     for (let i = 0; i < targets.length; i++) {
       const b = targets[i];
       const key = "v4|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
-      if (!(b.pcm && b.genKey === key)) {
+      if (!(b.pcm && b.genKey === key && Array.isArray(b.chunks) && b.chunks.length)) {
         setStatus(els.narrStatus, "BOX " + (state.boxes.indexOf(b) + 1) + " の音声を作っています…（" + (i + 1) + "／" + targets.length + "）");
         const bi0 = i;
         let pcm = await genTextToPcm(applyReadings(b.text), baseVoice, (dn, tt) => { els.narrProgress.value = Math.min(99, Math.round(((bi0 + dn / Math.max(1, tt)) / targets.length) * 100)); });
@@ -4878,8 +4884,9 @@ function buildTimeline() {
     }
   });
   Object.keys(byPos).map(Number).filter((p) => p > rangeIdx).sort((a, b) => a - b).forEach(pushIns);
-  let acc = 0;
-  items.forEach((it) => { it.offset = acc; acc += it.dur; });
+  let acc = 0, nacc = 0;
+  // offset：完成動画の時間。noff：ナレーション・字幕の時間（④で差し込んだ素材は数えない）
+  items.forEach((it) => { it.offset = acc; acc += it.dur; it.noff = it.ins ? null : nacc; if (!it.ins) nacc += it.dur; });
   return items;
 }
 function playMediaItem(el, from, to, onFrame) {
@@ -5230,7 +5237,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   const segAt = (it, mt) => {
     if (it.kind !== "range") return null;
     if (state.mode === "narr") {
-      const jt = (it.offset || 0) + (mt - it.start);
+      const jt = (it.noff != null ? it.noff : (it.offset || 0)) + (mt - it.start);
       return state.segments.find((s) => jt >= s.start && jt < s.end) || null;
     }
     const segs = it.item ? (it.item.segments || []) : state.segments;
@@ -5257,7 +5264,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           return itemAudio.subarray(oa, ob);
         };
         if (narrPcm) {
-          const off = it.offset || 0;
+          const off = it.noff != null ? it.noff : (it.offset || 0);
           const a = Math.max(0, Math.floor(off * 16000)), b = Math.min(narrPcm.length, Math.ceil((off + it.dur) * 16000));
           const narrSlice = narrPcm.subarray(a, b);
           const orig = state.narrMixOrig ? origSlice() : null;
@@ -5275,6 +5282,10 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           const b = Math.min(src.length, Math.ceil(it.dur * 16000));
           pieces.push({ data: src.subarray(0, b), dur: it.dur });
         } else pieces.push({ data: null, dur: it.dur });
+      } else if (narrPcm && it.item && it.noff != null) {
+        // 写真の場面：ナレーションの声を入れる
+        const a = Math.max(0, Math.floor(it.noff * 16000)), b = Math.min(narrPcm.length, Math.ceil((it.noff + it.dur) * 16000));
+        pieces.push({ data: a < b ? narrPcm.subarray(a, b) : null, dur: it.dur });
       } else {
         pieces.push({ data: null, dur: it.dur });
       }
@@ -5341,12 +5352,15 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       }
       if (it.kind === "image") {
         await waitImg(it.imgEl);
-        let iseg = null;
-        if (state.mode === "narr") iseg = state.segments.find((s) => outOffset >= s.start && outOffset < s.end) || null;
+        const nsegAt = (t) => (state.mode === "narr" && it.noff != null) ? (state.segments.find((s) => it.noff + t >= s.start && it.noff + t < s.end) || null) : null;
+        let iseg = nsegAt(0);
         composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg);
         const t0 = performance.now();
         while (true) {
           const el2 = (performance.now() - t0) / 1000;
+          // 通しのナレーションでは、写真の途中で字幕が変わる
+          const ns = nsegAt(Math.min(el2, it.dur - 0.001));
+          if (ns !== iseg) { iseg = ns; composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg); }
           const slot = Math.floor((outOffset + Math.min(el2, it.dur)) * FPS);
           while (lastSlot < slot) { lastSlot++; encodeCurrent(lastSlot); }
           setPct(outOffset + Math.min(el2, it.dur));
@@ -5381,11 +5395,13 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       if (reuse[ii]) { frameIdx += n; doneBase += it.dur; setPct(doneBase); continue; }
       if (it.kind === "image") {
         await waitImg(it.imgEl);
-        let iseg2 = null;
-        if (state.mode === "narr") iseg2 = state.segments.find((s) => doneBase >= s.start && doneBase < s.end) || null;
+        const nsegAt2 = (t) => (state.mode === "narr" && it.noff != null) ? (state.segments.find((s) => it.noff + t >= s.start && it.noff + t < s.end) || null) : null;
+        let iseg2 = nsegAt2(0);
         composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg2);
         for (let k = 0; k < n; k++) {
           if (encErr) throw encErr;
+          const ns2 = nsegAt2(k / SFPS);
+          if (ns2 !== iseg2) { iseg2 = ns2; composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg2); }
           const vf = new VideoFrame(fresh, { timestamp: Math.round(frameIdx * 1000000 / SFPS), duration: Math.round(1000000 / SFPS) });
           videoEncoder.encode(vf, { keyFrame: needKey || frameIdx % 60 === 0 });
           needKey = false;
