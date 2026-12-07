@@ -288,6 +288,8 @@
   .wait-panel.err .wp-eta, .wait-panel.err .wp-alive{ display:none; }
 
   /* 押せないボタンの理由 */
+  .s2.photo-only > p.hint:not(.photo-note), .s2.photo-only #nowRangeText, .s2.photo-only #draftRange, .s2.photo-only > .row, .s2.photo-only #addRangeBtn, .s2.photo-only .why, .s2.photo-only #rangeStatus, .s2.photo-only #rangeTotal, .s2.photo-only #rangeList{ display:none !important; }
+  .photo-note{ font-weight:700; color:#3d6b50 !important; }
   .why{ display:flex; gap:6px; align-items:flex-start; margin:6px 2px 0; font-size:14px; font-weight:700; color:#8a5a00; line-height:1.5; }
   .why b{ font-size:15px; flex:none; }
 
@@ -308,6 +310,12 @@
   .pp-warn{ font-size:13px; color:#a05a00; font-weight:700; margin-top:4px; }
   .pp-allhead{ font-weight:800; color:#5b2a86; }
   .pp-adv{ display:block; width:100%; text-align:left; margin:12px 0; background:#f4effa; border:none; border-radius:12px; padding:12px; font:inherit; font-size:15px; font-weight:800; color:#5b2a86; cursor:pointer; }
+  .pp-color-photo{ font-weight:800; color:#3b1d5c; font-size:14px; margin:10px 0 4px; }
+  .pp-each{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .pp-each .row{ display:flex; align-items:center; gap:10px; }
+  .pp-each img{ width:44px; height:44px; object-fit:cover; border-radius:8px; flex:0 0 auto; }
+  .pp-each b{ flex:1 1 auto; white-space:nowrap; font-size:16px; color:#3b1d5c; }
+  .pp-each select{ flex:0 0 110px; width:110px; font-size:16px; padding:8px 10px; border-radius:10px; }
   .pp-live{ margin:8px 0 2px; padding:10px 12px; border-radius:12px; background:#e6f6ec; color:#1e7a45; font-size:15px; font-weight:800; line-height:1.6; }
   .pp-live small{ display:block; font-weight:400; font-size:13px; color:#3d6b50; }
   .pp-live.warn{ background:#fff1e0; color:#a05a00; }
@@ -325,7 +333,7 @@
     <img class="brand-icon" src="アイコン192.png" alt="みっちー">
     <div>
       <h1>🎬 みっちーClip工房</h1>
-      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（v156・こだわり編集）</p>
+      <p>使いたい場面を切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（v157・こだわり編集）</p>
     </div>
   </div>
 </header>
@@ -450,6 +458,7 @@
       <section class="card s2">
         <h2><span class="step">2</span>切り抜き範囲を決める（何か所でもOK）</h2>
         <p class="hint">プレビューを再生して、使いたい場面の「ここから」「ここまで」を押してください。数字で直接直すこともできます。1か所だけでも大丈夫です。</p>
+        <p class="hint photo-note" id="photoRangeNote" style="display:none">📷 写真だけなので、切り抜きはありません。下の一覧が、それぞれの写真を見せる秒数です。秒数は③の「⚙ くわしく設定」で変えられます。</p>
         <div id="rangeSummary" class="range-summary" style="display:none"></div>
         <div class="now-range" id="nowRangeText">今は 範囲1 を作っています</div>
         <div class="draft-range" id="draftRange"></div>
@@ -528,8 +537,9 @@
           <p class="hint" id="ppHint" style="margin:4px 0 6px"></p>
           <div class="pp-allsec" id="ppAllSec" style="display:none">
             <b>⏱ 写真の表示秒数</b>
-            <div class="pp-choice"><button type="button" id="ppEvenBtn">声の長さで<br>均等に分ける</button><button type="button" id="ppEachBtn">写真ごとに<br>決める</button></div>
+            <div class="pp-choice"><button type="button" id="ppEvenBtn">おまかせ<br><small>全部同じ秒数</small></button><button type="button" id="ppEachBtn">自分で決める<br><small>秒数を1枚ずつ選ぶ</small></button></div>
             <p class="hint" id="ppAllSecHint" style="margin:4px 0 0"></p>
+            <div id="ppEachList" class="pp-each" style="display:none"></div>
           </div>
         </div>
         <div class="seg-list" id="boxList"></div>
@@ -660,7 +670,7 @@ const state = {
   bgMode: "blur", topText: "", topMarks: {}, topColor: "white",
   audioData: null, audioPromise: null, asrWorker: null, asrPhase: "",
   audioCtx: null, mediaSource: null, audioDest: null, resultUrl: null, resultDownloaded: false,
-  mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrSubOnly: false, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
+  mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrSubOnly: false, ppAdvanced: true, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
   narrPcm16: null, narrReady: false, tokenizer: null, tokenizerPromise: null,
   previewMuted: false,
 };
@@ -920,6 +930,7 @@ function boxSpeechSec(b) {
   return b.audioDur > 0 ? b.audioDur : boxEstSec(b);
 }
 /* 写真だけで作る時：写真1枚ごとにセリフ（BOX）を1つ持ち、写真を見せる時間を声の長さに合わせる */
+function narrHasText() { return (state.boxes || []).some((b) => ((b.text || "") + (b.subText || "")).trim()); }
 function subOnly() { return state.mode === "narr" && !!state.narrSubOnly; }
 function subReadSec(b) {
   // 字幕だけの時：字幕を読む時間の目安（声と同じ速さ＋改行の間）
@@ -947,7 +958,7 @@ function applySubOnlySecs() {
   return ch;
 }
 function photoOnly() { return !!(state.items && state.items.length) && state.items.every((it) => it.kind === "photo"); }
-function photoNarrMode() { return state.photoNarr === "all" && state.ppAdvanced ? "all" : "per"; }
+function photoNarrMode() { return state.photoNarr === "all" ? "all" : "per"; }
 function perPhotoActive() { return state.mode === "narr" && photoOnly() && photoNarrMode() === "per"; }
 function allPhotoActive() { return state.mode === "narr" && photoOnly() && photoNarrMode() === "all"; }
 const PHOTO_SEC_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30];
@@ -958,6 +969,8 @@ function syncAllPhotoBox() {
     const text = state.boxes.map((b) => (b.text || "").trim()).filter(Boolean).join("\n");
     const sub = state.boxes.map((b) => (b.subText || b.text || "").trim()).filter(Boolean).join("\n");
     const keep = state.boxes.length === 1 ? state.boxes[0] : null;
+    // 写真ごとの文を控えておく（写真ごとに戻した時に、元の写真へ戻すため）
+    if (state.boxes.length > 1) state.perBackup = { merged: text, list: state.boxes.map((b) => ({ text: b.text || "", subText: b.subText || "", linked: b.linked !== false })) };
     state.boxes = [keep || { text, subText: sub, marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null }];
   }
   state.boxes[0].start = 0; delete state.boxes[0].photoItem; state.boxes[0].allPhotos = true;
@@ -969,7 +982,21 @@ function syncPerPhotoBoxes() {
   const tl = buildTimeline();
   const photos = state.items;
   let changed = state.boxes.length !== photos.length;
-  const old = state.boxes.slice();
+  let old = state.boxes.slice();
+  if (old.length === 1 && old[0].allPhotos && photos.length > 1) {
+    // 通しから写真ごとに戻す：通しの文がそのままなら控えを戻す。変わっていたら1行ずつ写真に分ける
+    const a = old[0], bk = state.perBackup;
+    const mk = (t, st, ln) => ({ text: t, subText: st, marks: {}, linked: ln, pcm: null, audioDur: 0, genKey: "", playUrl: null });
+    if (bk && bk.list && bk.list.length === photos.length && (a.text || "").trim() === (bk.merged || "").trim()) {
+      old = bk.list.map((x) => mk(x.text, x.subText, x.linked));
+    } else {
+      const lines = (a.text || "").split("\n").map((t) => t.trim()).filter(Boolean);
+      const sl = ((a.subText && a.subText.trim()) ? a.subText : (a.text || "")).split("\n").map((t) => t.trim()).filter(Boolean);
+      const pick = (arr, i) => i < photos.length - 1 ? (arr[i] || "") : arr.slice(i).join("\n");
+      old = photos.map((_, i) => { const t = pick(lines, i), st = pick(sl, i); return mk(t, st === t ? "" : st, st === t || !st); });
+    }
+    state.perBackup = null; changed = true;
+  }
   state.boxes = photos.map((it, i) => {
     const b = old[i] || { text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null };
     const piece = tl.find((q) => q.item === it);
@@ -1015,7 +1042,7 @@ function refreshBoxSpans() {
 function updFitTotal() {
   if (!els.narrFitTotal) return;
   const boxes = state.boxes || [];
-  if (state.mode !== "narr" || !boxes.length || (photoOnly() && !state.ppAdvanced)) { els.narrFitTotal.style.display = "none"; return; }
+  if (state.mode !== "narr" || !boxes.length || photoOnly()) { els.narrFitTotal.style.display = "none"; return; }
   const totalVideo = totalOutputSec();
   let est = 0, act = 0, allAct = true;
   boxes.forEach((b) => { est += boxEstSec(b); if (b.audioDur > 0) act += b.audioDur; else allAct = false; });
@@ -1568,7 +1595,7 @@ async function persistNarrAudio() {
   try {
     const map = {};
     (state.boxes || []).forEach((b) => {
-      if (b.pcm && b.genKey) map[b.genKey] = { pcm: pcmToI16(b.pcm), audioDur: b.audioDur || b.pcm.length / 24000 };
+      if (b.pcm && b.genKey) map[b.genKey] = { pcm: pcmToI16(b.pcm), audioDur: b.audioDur || b.pcm.length / 24000, chunks: b.chunks || null };
     });
     if (Object.keys(map).length) await idbPut("narrAudio", { map });
   } catch (e) {}
@@ -1581,7 +1608,7 @@ async function restoreNarrAudio() {
     (state.boxes || []).forEach((b) => {
       if (!(b.text || "").trim()) return;
       const e = b.genKey ? rec.map[b.genKey] : null;
-      if (e && e.pcm) { b.pcm = i16ToPcm(e.pcm); b.audioDur = e.audioDur || b.pcm.length / 24000; any = true; }
+      if (e && e.pcm) { b.pcm = i16ToPcm(e.pcm); b.audioDur = e.audioDur || b.pcm.length / 24000; b.chunks = e.chunks || null; any = true; }
       else all = false;
     });
     if (any && all && state.mode === "narr") {
@@ -1836,7 +1863,7 @@ function renderItems() {
         saveState();
       };
       sec.addEventListener("input", () => applySec(false));
-      sec.addEventListener("change", () => { applySec(true); persistItems(); });
+      sec.addEventListener("change", () => { applySec(true); persistItems(); try { renderBoxes(); } catch (e) {} });
       row.appendChild(sec);
       const unit = document.createElement("div"); unit.className = "meta"; unit.textContent = "秒";
       row.appendChild(unit);
@@ -2050,6 +2077,19 @@ els.addRangeBtn.addEventListener("click", () => {
   updateActionButtons();
   updateNowRange();
 });
+function updRangeCardMode() {
+  // 写真だけの時は、範囲を決める操作を出さない
+  const po = !!(state.items && state.items.length) && state.items.every((it) => it.kind === "photo");
+  const card = document.querySelector(".s2");
+  if (card) {
+    card.classList.toggle("photo-only", po);
+    const h = card.querySelector("h2"); const tn = h && [...h.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (tn) tn.textContent = po ? "写真の秒数（切り抜きなし）" : "切り抜き範囲を決める（何か所でもOK）";
+  }
+  if ($("photoRangeNote")) $("photoRangeNote").style.display = po ? "" : "none";
+  return po;
+}
+setInterval(() => { try { const po = !!(state.items && state.items.length) && state.items.every((it) => it.kind === "photo"); const c = document.querySelector(".s2"); if (c && c.classList.contains("photo-only") !== po) renderRangeSummary(); } catch (e) {} }, 700);
 function renderRangeSummary() {
   const el = $("rangeSummary");
   if (!el) return;
@@ -2058,7 +2098,8 @@ function renderRangeSummary() {
   el.innerHTML = "";
   const title = document.createElement("div");
   title.className = "rs-title";
-  title.textContent = "全部の素材の切り抜き状況";
+  const po = updRangeCardMode();
+  title.textContent = po ? "写真ごとの秒数" : "全部の素材の切り抜き状況";
   el.appendChild(title);
   state.items.forEach((it) => {
     const line = document.createElement("div");
@@ -2207,7 +2248,12 @@ function drawPvFrame() {
   if (p.kind === "image") {
     src = p.imgEl || els.srcImage;
     if (state.mode === "narr") {
-      const jt = p.offset + Math.min(p.dur, (Date.now() - playAll.pieceStartedAt) / 1000);
+      let jt = p.offset + Math.min(p.dur, (Date.now() - playAll.pieceStartedAt) / 1000);
+      if (playAll.narrSrc && playAll.narrCtx && playAll.narrT0 != null) {
+        // 声の再生位置（音が鳴るまでの遅れを差し引く）に字幕を合わせる
+        const c = playAll.narrCtx, lat = (c.outputLatency || 0) + (c.baseLatency || 0);
+        jt = Math.max(p.offset, Math.min(p.offset + p.dur - 0.001, playAll.narrOff0 + Math.max(0, c.currentTime - playAll.narrT0 - lat)));
+      }
       seg = state.segments.find((s) => jt >= s.start && jt < s.end) || null;
     }
   } else {
@@ -2234,9 +2280,15 @@ function stopNarrSrc() {
 }
 function startNarrPiece() {
   if (!playAll || !playAll.narrBuf || !playAll.narrCtx) return;
-  stopNarrSrc();
   const p = playAll.queue[playAll.idx];
   if (!p) return;
+  // 声が流れ続けていて、位置がほぼ合っていれば、流し直さない（流し直すと、鳴る前の声が捨てられて一文字切れるため）
+  if (playAll.narrSrc && playAll.narrT0 != null) {
+    const want = p.offset + (playAll.curInner || 0);
+    const now = playAll.narrOff0 + (playAll.narrCtx.currentTime - playAll.narrT0);
+    if (Math.abs(now - want) < 0.35) return;
+  }
+  stopNarrSrc();
   try {
     if (playAll.narrCtx.state === "suspended") playAll.narrCtx.resume();
     const src = playAll.narrCtx.createBufferSource();
@@ -2245,6 +2297,7 @@ function startNarrPiece() {
     const off = Math.min(p.offset + (playAll.curInner || 0), Math.max(0, playAll.narrBuf.duration - 0.05));
     src.start(0, off);
     playAll.narrSrc = src;
+    playAll.narrT0 = playAll.narrCtx.currentTime; playAll.narrOff0 = off;
   } catch (e) {}
 }
 function stopPlayAll(restore) {
@@ -3128,34 +3181,10 @@ function renderSegList() {
     editBox.appendChild(elab); editBox.appendChild(ta);
     div.appendChild(t); div.appendChild(editBox);
     // 色付け：文節をタップするたびに 青→黄色→赤→解除 と切り替わる（数字と「」は自動で黄色）
-    const chunks = splitChunks(s.text);
-    if (chunks.length > 1) {
-      const cbox = document.createElement("div");
-      cbox.className = "color-box";
-      const hint = document.createElement("div");
-      hint.className = "color-label";
-      hint.textContent = "🎨 色付け（タップで色変更：青→黄色→赤→解除）";
-      cbox.appendChild(hint);
-      const row = document.createElement("div");
-      row.className = "chip-row";
-      if (!s.marks || typeof s.marks !== "object") s.marks = {};
-      const cycle = [null, "blue", "yellow", "red"];
-      chunks.forEach((c) => {
-        const cur = s.marks[c] || null;
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "chip" + (cur ? " c-" + cur : "");
-        b.textContent = c;
-        b.addEventListener("click", () => {
-          const now = s.marks[c] || null;
-          const next = cycle[(cycle.indexOf(now) + 1) % cycle.length];
-          if (next) s.marks[c] = next; else delete s.marks[c];
-          renderSegList();
-        });
-        row.appendChild(b);
-      });
-      cbox.appendChild(row);
-      div.appendChild(cbox);
+    if (!s.marks || typeof s.marks !== "object") s.marks = {};
+    {
+      const cbox = buildColorChips("🎨 色付け（タップで色変更：青→黄色→赤→解除）", s.text, s.marks, () => { renderSegList(); saveState(); }, renderSegList);
+      if (cbox) div.appendChild(cbox);
     }
     els.segList.appendChild(div);
   });
@@ -3300,24 +3329,78 @@ function syncNarrationSegments() {
   // 字幕は「つないだ全体の時間」で持つ（プレビュー・書き出し共通）
   const segs = [];
   state.boxes.forEach((b) => {
-    const text = ((b.subText && b.subText.trim()) ? b.subText : (b.text || "")).trim();
-    if (!text) return;
-    // 長い文章は字幕の区切り（3〜4行）ごとに分け、BOXの時間に文字数配分で割り当てる
-    const parts = [];
-    text.split(/\n+/).map((t) => t.trim()).filter(Boolean).forEach((ln) => splitTextForSubtitle(ln).forEach((p) => parts.push(p)));
-    if (!parts.length) return;
-    const totalCh = parts.reduce((x, p) => x + p.length, 0) || 1;
-    const boxDur = Math.max(0.01, b.end - b.start);
-    let chAcc = 0;
-    parts.forEach((p) => {
-      const jA = b.start + boxDur * (chAcc / totalCh);
-      chAcc += p.length;
-      const jB = b.start + boxDur * (chAcc / totalCh);
-      segs.push({ start: jA, end: jB, text: p, marks: b.marks || {} });
+    const raw = (b.subText && b.subText.trim()) ? b.subText : (b.text || "");
+    if (!raw.trim()) return;
+    // 行と、その行の中の字幕の区切り（3〜4行）。字幕の文の中の位置（色付けに使う）も覚えておく
+    const lines = [];
+    let pos = 0;
+    String(raw).split("\n").forEach((ln) => {
+      const lead = ln.length - ln.replace(/^\s+/, "").length, body = ln.trim();
+      if (body) {
+        const parts = []; let cur = 0;
+        splitTextForSubtitle(body).forEach((p) => { let at = body.indexOf(p, cur); if (at < 0) at = cur; parts.push({ p, off: pos + lead + at }); cur = at + p.length; });
+        if (parts.length) lines.push({ parts, len: parts.reduce((x, q) => x + q.p.length, 0) });
+      }
+      pos += ln.length + 1;
     });
+    if (!lines.length) return;
+    const push = (q, a, c) => segs.push({ start: a, end: Math.max(a + 0.05, c), text: q.p, marks: marksForPart(b.marks, q.off, q.p) });
+    const tl = (!subOnly() && b.audioDur > 0) ? speechTimeline(b) : null;
+    if (!tl) {
+      // 声がない時：BOXの時間に文字数で割り当てる
+      const totalCh = lines.reduce((x, l) => x + l.len, 0) || 1;
+      const boxDur = Math.max(0.01, b.end - b.start);
+      let chAcc = 0;
+      lines.forEach((l) => l.parts.forEach((q) => { const a = b.start + boxDur * (chAcc / totalCh); chAcc += q.p.length; push(q, a, b.start + boxDur * (chAcc / totalCh)); }));
+      return;
+    }
+    // 声がある時：実際に読んだ時間に合わせる（行の数が同じなら、行ごとに合わせる）
+    const at = (pieces, f) => {
+      const tot = pieces.reduce((x, pc) => x + pc.len, 0) || 1;
+      let need = f * tot;
+      for (let i = 0; i < pieces.length; i++) { const pc = pieces[i]; if (need <= pc.len || i === pieces.length - 1) return pc.s + (pc.e - pc.s) * Math.max(0, Math.min(1, need / (pc.len || 1))); need -= pc.len; }
+      return pieces.length ? pieces[pieces.length - 1].e : 0;
+    };
+    const run = (pieces, group) => {
+      const tot = group.reduce((x, l) => x + l.len, 0) || 1;
+      let acc = 0;
+      group.forEach((l) => l.parts.forEach((q) => { const a = at(pieces, acc / tot); acc += q.p.length; push(q, b.start + a * tl.k, b.start + at(pieces, acc / tot) * tl.k); }));
+    };
+    if (tl.blocks.length === lines.length) lines.forEach((l, i) => run(tl.blocks[i], [l]));
+    else run(tl.blocks.reduce((x, bl) => x.concat(bl), []), lines);
   });
   segs.sort((x, y) => x.start - y.start);
   state.segments = segs;
+}
+function speechTimeline(b) {
+  // 声の中で、行（ブロック）ごとに「どの部分を何秒から何秒まで読んだか」。記録がない時は、文字数と改行の間から見積もる
+  const k0 = Math.max(0.01, b.end - b.start), fit = b.audioDur > k0 * 1.01 ? Math.min(1.25, b.audioDur / k0) : 1;
+  const len = (t) => String(t || "").replace(/\s/g, "").length || 1;
+  if (Array.isArray(b.chunks) && b.chunks.length) {
+    const blocks = [];
+    b.chunks.forEach((c) => { const i = c.bi || 0; while (blocks.length <= i) blocks.push([]); blocks[i].push({ s: c.s, e: c.e, len: len(c.t) }); });
+    return { blocks: blocks.filter((x) => x.length), k: 1 / fit };
+  }
+  const ls = String(b.text || "").replace(/\r/g, "").split("\n");
+  const items = []; let gapNext = 0;
+  ls.forEach((ln) => { if (!ln.trim()) { if (items.length) gapNext = 1.2; return; } if (items.length) items[items.length - 1].gap = gapNext || 0.6; gapNext = 0; items.push({ len: len(ln), gap: 0 }); });
+  if (!items.length) return null;
+  const gaps = items.reduce((x, it) => x + it.gap, 0), totLen = items.reduce((x, it) => x + it.len, 0);
+  const speech = Math.max(0.1, b.audioDur - gaps);
+  let t = 0;
+  const blocks = items.map((it) => { const d = speech * it.len / totLen; const blk = [{ s: t, e: t + d, len: it.len }]; t += d + it.gap; return blk; });
+  return { blocks, k: 1 / fit };
+}
+function marksForPart(marks, off, text) {
+  // 「何文字目のどの言葉か」で覚えた色を、その字幕の区切りの中の位置に直す（昔の「文字だけ」の色はそのまま）
+  const out = {};
+  Object.keys(marks || {}).forEach((key) => {
+    const m = /^#(\d+):([\s\S]+)$/.exec(key);
+    if (!m) { out[key] = marks[key]; return; }
+    const at = +m[1] - off;
+    if (at >= 0 && at + m[2].length <= text.length) out["#" + at + ":" + m[2]] = marks[key];
+  });
+  return out;
 }
 function pcmToWavBlob(pcm, sampleRate) {
   const n = pcm.length;
@@ -3525,7 +3608,7 @@ function renderBoxes() {
         let cls = "pp-live";
         if (!(b.text || "").trim()) html = "📏 写真の合計 " + total.toFixed(1) + "秒 ／ ナレーション 0秒<small>文を書くと、ナレーションの長さの目安が出ます</small>";
         else if (state.allSecMode !== "each") {
-          const per = Math.max(1, Math.min(30, Math.round(((narr + 0.5) / n) * 10) / 10));
+          const per = Math.max(1, Math.min(30, Math.ceil(((narr + 0.5) / n) * 10 - 1e-9) / 10));
           html += "<small>" + (has ? "写真の秒数は、ナレーションに合わせて均等にしてあります（1枚 " + per.toFixed(1) + "秒）" : "声を作ると、写真の秒数がナレーションに合わせて均等に変わります（1枚 約" + per.toFixed(1) + "秒）") + "</small>";
         } else if (narr > total + 0.05) {
           cls += " warn";
@@ -3584,39 +3667,15 @@ function renderBoxes() {
     if (updLive) { if (b._liveEl && !b._liveEl.parentNode) editBox.appendChild(b._liveEl); updLive(); }
     if (!b.marks || typeof b.marks !== "object") b.marks = {};
     const subSrc = (b.subText && b.subText.trim()) ? b.subText : (b.text || "");
-    const chunks = state.narrNoSub ? [] : splitChunks(subSrc);
-    if (chunks.length > 1 && !((pp || ap) && !state.ppAdvanced)) {
-      const cbox = document.createElement("div");
-      cbox.className = "color-box";
-      const hint = document.createElement("div");
-      hint.className = "color-label";
-      hint.textContent = "🎨 字幕の色付け（タップで色変更：青→黄色→赤→解除）";
-      cbox.appendChild(hint);
-      const row = document.createElement("div");
-      row.className = "chip-row";
-      const cycle = [null, "blue", "yellow", "red"];
-      chunks.forEach((c) => {
-        const cur = b.marks[c] || null;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chip" + (cur ? " c-" + cur : "");
-        btn.textContent = c;
-        btn.addEventListener("click", () => {
-          const now = b.marks[c] || null;
-          const next = cycle[(cycle.indexOf(now) + 1) % cycle.length];
-          if (next) b.marks[c] = next; else delete b.marks[c];
-          renderBoxes();
-        });
-        row.appendChild(btn);
-      });
-      cbox.appendChild(row);
-      div.appendChild(cbox);
+    if (!state.narrNoSub && !pp) {
+      const cbox = buildColorChips("🎨 字幕の色付け（タップで色変更：青→黄色→赤→解除）", subSrc, b.marks, () => { syncNarrationSegments(); renderBoxes(); saveState(); }, renderBoxes);
+      if (cbox) div.appendChild(cbox);
     }
     const fit = document.createElement("div");
     fit.className = "fit-line";
     fit.textContent = "字幕を入れると、入る時間が出ます";
     updFitFn = () => refreshBoxSpans();
-    if (!((pp || ap) && !state.ppAdvanced)) div.appendChild(fit);
+    if (!(pp || ap)) div.appendChild(fit);
     const foot = document.createElement("div");
     foot.style.cssText = "display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap";
     const st = document.createElement("span");
@@ -3643,9 +3702,32 @@ function renderBoxes() {
     els.boxList.appendChild(div);
   });
   if (els.addBoxBtn) els.addBoxBtn.style.display = fixedUi ? "none" : "";
+  renderPpColorAll(pp);
   refreshBoxSpans();
   updFitTotal();
   saveState();
+}
+function renderPpColorAll(pp) {
+  // 写真ごとにナレーションの時：全部の写真の言葉を1か所に並べて、そこで色を付ける
+  let box = document.getElementById("ppColorAll");
+  if (!box) { box = document.createElement("div"); box.id = "ppColorAll"; els.boxList.insertAdjacentElement("afterend", box); }
+  box.innerHTML = "";
+  if (!pp || state.narrNoSub) { box.style.display = "none"; return; }
+  const wrap = document.createElement("div"); wrap.className = "color-box";
+  const lab = document.createElement("div"); lab.className = "color-label"; lab.textContent = "🎨 字幕の色付け（タップで色変更：青→黄色→赤→解除）"; wrap.appendChild(lab);
+  let any = false;
+  state.boxes.forEach((b, i) => {
+    const src = (b.subText && b.subText.trim()) ? b.subText : (b.text || "");
+    if (!src.trim()) return;
+    if (!b.marks || typeof b.marks !== "object") b.marks = {};
+    const cb = buildColorChips("", src, b.marks, () => { syncNarrationSegments(); renderBoxes(); saveState(); }, renderBoxes, true);
+    if (!cb) return;
+    any = true;
+    const h = document.createElement("div"); h.className = "pp-color-photo"; h.textContent = "写真" + (i + 1);
+    wrap.appendChild(h); wrap.appendChild(cb);
+  });
+  if (!any) { const n = document.createElement("div"); n.className = "hint"; n.textContent = "写真ごとに文を書くと、ここに言葉が並びます。"; wrap.appendChild(n); }
+  box.appendChild(wrap); box.style.display = "";
 }
 els.addBoxBtn.addEventListener("click", () => {
   const last = state.boxes[state.boxes.length - 1];
@@ -3934,7 +4016,8 @@ self.onmessage = async (e) => {
         blocks.push({ text: ln, gap: 0.6 });
       });
       if (!blocks.length) blocks.push({ text: String(d.text), gap: 0 });
-      const pieces = []; // { pcm, gapAfter }
+      // 先に全部の区切りを決めておく（進み具合を出すため）
+      const plan = [];
       for (let bi = 0; bi < blocks.length; bi++) {
         const parts = splitAfterChars(blocks[bi].text, "。！？").map((t) => t.trim()).filter((t) => t.length);
         const chunks = [];
@@ -3945,18 +4028,27 @@ self.onmessage = async (e) => {
         }
         if (cur) chunks.push(cur);
         if (!chunks.length) chunks.push(blocks[bi].text);
-        for (let ci = 0; ci < chunks.length; ci++) {
-          const ph = workerTextToPhonemes(chunks[ci]);
-          if (!ph) continue;
-          pieces.push({ pcm: await runKokoro(ph, d.voice), gapAfter: ci === chunks.length - 1 ? blocks[bi].gap : 0.12 });
-        }
+        for (let ci = 0; ci < chunks.length; ci++) plan.push({ t: chunks[ci], gap: ci === chunks.length - 1 ? blocks[bi].gap : 0.12, bi: bi });
+      }
+      const pieces = []; // { pcm, gapAfter, t, bi }
+      for (let k = 0; k < plan.length; k++) {
+        const tt = /[。！？!?、，,.]$/.test(plan[k].t) ? plan[k].t : plan[k].t + "。";
+        const ph = workerTextToPhonemes(tt);
+        if (ph) pieces.push({ pcm: await runKokoro(ph, d.voice), gapAfter: plan[k].gap, t: plan[k].t, bi: plan[k].bi });
+        self.postMessage({ type: "genprog", id: d.id, done: k + 1, total: plan.length });
       }
       if (pieces.length) pieces[pieces.length - 1].gapAfter = 0;
       const total = pieces.reduce((a, p) => a + p.pcm.length + Math.floor(24000 * p.gapAfter), 0);
       const pcm = new Float32Array(Math.max(1, total));
+      const marks = [];
       let o2 = 0;
-      pieces.forEach((p) => { pcm.set(p.pcm, o2); o2 += p.pcm.length + Math.floor(24000 * p.gapAfter); });
-      self.postMessage({ type: "pcm", id: d.id, pcm: pcm }, [pcm.buffer]);
+      pieces.forEach((p) => { pcm.set(p.pcm, o2); marks.push({ s: o2, e: o2 + p.pcm.length, t: p.t, bi: p.bi }); o2 += p.pcm.length + Math.floor(24000 * p.gapAfter); });
+      self.postMessage({ type: "pcm", id: d.id, pcm: pcm, marks: marks }, [pcm.buffer]);
+    } else if (d.type === "tok") {
+      // 字幕の色付け用：日本語の辞書で単語に区切る（声のモデルは読み込まない）
+      if (!ttsTokenizer) await kuromojiBuild();
+      const out = (d.texts || []).map((tx) => ttsTokenizer.tokenize(String(tx)).map((k) => [k.surface_form, k.pos, k.pos_detail_1, k.word_position - 1]));
+      self.postMessage({ type: "tok", id: d.id, data: out });
     }
   } catch (err) {
     self.postMessage({ type: "error", id: d.id || 0, message: String((err && err.message) || err) });
@@ -3993,13 +4085,22 @@ function getTtsWorker() {
     else if (m.type === "ready") { if (ttsInitState) { const st = ttsInitState; ttsInitState = null; st.resolve(); } }
     else if (m.type === "pcm") {
       const p = ttsPending.get(m.id);
-      if (p) { ttsPending.delete(m.id); p.resolve(m.pcm); }
+      if (p) { ttsPending.delete(m.id); try { m.pcm.marks = m.marks || null; } catch (e) {} p.resolve(m.pcm); }
+    } else if (m.type === "genprog") {
+      const p = ttsPending.get(m.id);
+      if (p && p.onProg) { try { p.onProg(m.done, m.total); } catch (e) {} }
+    } else if (m.type === "tok") {
+      const p = ttsPending.get(m.id);
+      if (p) { ttsPending.delete(m.id); p.resolve(m.data); }
     } else if (m.type === "error") {
       if (m.id && ttsPending.has(m.id)) { const p = ttsPending.get(m.id); ttsPending.delete(m.id); p.reject(new Error(m.message)); }
       else if (ttsInitState) { const st = ttsInitState; ttsInitState = null; st.reject(new Error(m.message)); }
     }
   });
   w.addEventListener("error", (e) => {
+    // 読み込めなかった時は、待っている処理を全部止める（単語の区切りは今までの区切りに戻る）
+    try { e.preventDefault(); } catch (x) {}
+    ttsPending.forEach((p) => { try { p.reject(new Error(e.message || "読み上げの仕組みを読み込めませんでした")); } catch (x) {} }); ttsPending.clear();
     if (ttsInitState) { const st = ttsInitState; ttsInitState = null; st.reject(new Error(e.message || "読み上げの仕組みを読み込めませんでした")); }
   });
   state.ttsWorker = w;
@@ -4019,12 +4120,20 @@ function ttsInit(onDl) {
   ttsInitPromise.catch(() => { ttsInitPromise = null; });
   return ttsInitPromise;
 }
-function ttsGen(text, voice) {
+function ttsGen(text, voice, onProg) {
+  const w = getTtsWorker();
+  const id = ++ttsSeq;
+  return new Promise((resolve, reject) => {
+    ttsPending.set(id, { resolve, reject, onProg });
+    w.postMessage({ type: "gen", id, text, voice });
+  });
+}
+function ttsTokenize(texts) {
   const w = getTtsWorker();
   const id = ++ttsSeq;
   return new Promise((resolve, reject) => {
     ttsPending.set(id, { resolve, reject });
-    w.postMessage({ type: "gen", id, text, voice });
+    w.postMessage({ type: "tok", id, texts });
   });
 }
 function resamplePcm(src, fromRate, toRate) {
@@ -4050,8 +4159,8 @@ function pitchShiftPcm(src, factor) {
   }
   return out;
 }
-async function genTextToPcm(text, baseVoice) {
-  return ttsGen(text, baseVoice);
+async function genTextToPcm(text, baseVoice, onProg) {
+  return ttsGen(text, baseVoice, onProg);
 }
 function assembleNarration() {
   const total = totalOutputSec();
@@ -4129,13 +4238,19 @@ async function generateNarrationInner() {
     } finally { clearInterval(watchdog); }
     const voice = state.narrVoice || "female";
     const baseVoice = voice;
+    els.narrProgress.value = 0; // ダウンロードの進み具合を、声を作る進み具合に持ち込まない
     for (let i = 0; i < targets.length; i++) {
       const b = targets[i];
-      const key = "v4|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
-      if (!(b.pcm && b.genKey === key)) {
+      const key = "v5|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
+      if (!(b.pcm && b.genKey === key && Array.isArray(b.chunks) && b.chunks.length)) {
         setStatus(els.narrStatus, "BOX " + (state.boxes.indexOf(b) + 1) + " の音声を作っています…（" + (i + 1) + "／" + targets.length + "）");
-        let pcm = await genTextToPcm(applyReadings(b.text), baseVoice);
+        const bi0 = i;
+        let pcm = await genTextToPcm(applyReadings(b.text), baseVoice, (dn, tt) => { els.narrProgress.value = Math.min(99, Math.round(((bi0 + dn / Math.max(1, tt)) / targets.length) * 100)); });
+        const mk = pcm && pcm.marks, rawLen = pcm.length || 1;
         if (voice === "high") pcm = pitchShiftPcm(pcm, HIGH_PITCH);
+        const sc = pcm.length / rawLen / 24000;
+        // どの文を何秒から何秒まで読んだか（字幕を声に合わせるため）
+        b.chunks = Array.isArray(mk) && mk.length ? mk.map((x) => ({ s: x.s * sc, e: x.e * sc, t: x.t, bi: x.bi })) : null;
         b.pcm = pcm;
         b.audioDur = pcm.length / 24000;
         b.genKey = key;
@@ -4147,10 +4262,22 @@ async function generateNarrationInner() {
       // 通し：声の長さ＋少しの間を、写真の枚数で均等に分ける（1枚1〜30秒）
       const b0 = state.boxes[0];
       if (b0 && b0.audioDur > 0) {
-        const per = Math.max(1, Math.min(30, Math.round(((b0.audioDur + 0.5) / state.items.length) * 10) / 10));
+        // 切り上げにして、合計が「声＋0.5秒」より短くならないようにする
+        const per = Math.max(1, Math.min(30, Math.ceil(((b0.audioDur + 0.5) / state.items.length) * 10 - 1e-9) / 10));
         state.items.forEach((it) => { it.photoSec = per; });
       }
       try { renderItems(); renderBand(); renderRangeSummary(); updPreviewClock(); persistItems(); } catch (e) {}
+    }
+    let extendNote = "";
+    if (allPhotoActive() && state.allSecMode === "each") {
+      // 自分で決める：写真の合計が声より短い時は、最後の写真だけのばして、声が最後まで入るようにする
+      const b0 = state.boxes[0], last = state.items[state.items.length - 1];
+      const need = b0 && b0.audioDur > 0 ? b0.audioDur + 0.5 - totalOutputSec() : 0;
+      if (last && need > 0.001) {
+        last.photoSec = Math.min(30, Math.ceil(((last.photoSec || 3) + need) * 10 - 1e-9) / 10); last.secAuto = false;
+        extendNote = "最後の写真を" + last.photoSec + "秒にのばしました（声が最後まで入るように）。";
+        try { renderItems(); renderBand(); renderRangeSummary(); updPreviewClock(); persistItems(); } catch (e) {}
+      }
     }
     if (perPhotoActive()) {
       // 写真を見せる時間を、声の長さ＋少しの間に合わせる（1〜30秒）。秒数を決めた写真はそのまま
@@ -4167,10 +4294,11 @@ async function generateNarrationInner() {
     syncNarrationSegments();
     persistNarrAudio();
     renderBoxes();
-    setStatus(els.narrStatus, "ナレーション音声ができました。「▶️ 試しに聞く」で確認できます。そのまま⑤で動画を作ってください。", "ok");
+    setStatus(els.narrStatus, extendNote + "ナレーション音声ができました。「▶️ 試しに聞く」で確認できます。そのまま⑤で動画を作ってください。", "ok");
   } finally {
     els.narrProgress.style.display = "none";
     els.narrGenBtn.disabled = false;
+    try { if (window.__narrWaitTick) window.__narrWaitTick(); } catch (e) {}
   }
 }
 els.narrGenBtn.addEventListener("click", () => {
@@ -4193,6 +4321,15 @@ function highlightFlags(text, marks) {
   Object.keys(marks || {}).forEach((p) => {
     const code = HL_CODES[marks[p]] || 0;
     if (!p || !code) return;
+    const pm = /^#(\d+):([\s\S]+)$/.exec(p);
+    if (pm) {
+      // 押した場所だけに色を付ける（前後の空白などで少しずれた時は、一番近い同じ言葉に付ける）
+      const want = +pm[1], w = pm[2];
+      let best = -1, bd = 1e9, f = text.indexOf(w);
+      while (f >= 0) { const dd = Math.abs(f - want); if (dd < bd) { bd = dd; best = f; } f = text.indexOf(w, f + 1); }
+      if (best >= 0 && bd <= 3) for (let k = best; k < best + w.length && k < flags.length; k++) flags[k] = code;
+      return;
+    }
     let at = 0;
     while (true) {
       const i = text.indexOf(p, at);
@@ -4206,6 +4343,120 @@ function highlightFlags(text, marks) {
 const SKIP_TOKENS = new Set(["は", "が", "を", "に", "へ", "と", "の", "で", "や", "も", "から", "まで", "より", "だけ", "しか", "ほど", "こそ", "さえ", "って", "ね", "よ", "わ", "か", "なぁ", "でも", "だ", "です", "ます", "だよ", "ですよ", "だね", "ですね", "でした", "ました", "でしょう", "ましょう", "ましょ", "である", "だった", "だな", "う", "ん", "んです"]);
 /* 1つの単語として扱う言葉（途中で分けない） */
 const KEEP_WORDS = ["再生の道"];
+// ---- 色付けの単語：日本語の辞書（kuromoji）で区切る。読み込み中は null を返し、終わったら描き直す ----
+const wordCache = new Map();
+let wordQueue = new Set(), wordTimer = 0, wordFailed = false, wordRedraw = [];
+function chipsFromTokens(text, toks) {
+  // toks: [表記, 品詞, 品詞細分類1, 位置]
+  const out = [];
+  let cur = null, kind = "";
+  const close = () => { if (cur && cur.w.trim()) out.push(cur); cur = null; kind = ""; };
+  const isKanji = (w) => /^[\u4e00-\u9fff々〆ヵヶ]+$/.test(w);
+  for (let i = 0; i < toks.length; i++) {
+    const [w, pos, p1, at] = toks[i];
+    const nx = toks[i + 1] || [];
+    if (!w.trim()) { close(); continue; }
+    if (pos === "記号" || pos === "助詞" && !(kind === "v" && p1 === "接続助詞" && nx[1] === "動詞" && nx[2] === "非自立") || pos === "フィラー" || pos === "その他") {
+      if (pos === "助詞" && kind === "v" && p1 === "接続助詞" && nx[1] === "動詞" && nx[2] === "非自立") { cur.w += w; continue; }
+      close(); continue;
+    }
+    if (pos === "助詞") { cur.w += w; continue; } // 「〜て（い）る」の「て」
+    if (pos === "接頭詞") { close(); cur = { w, off: at }; kind = "pre"; continue; }
+    if (pos === "名詞") {
+      if (cur && (kind === "n" || kind === "pre")) { cur.w += w; kind = "n"; continue; }
+      if (cur && kind === "v" && p1 === "接尾") { cur.w += w; continue; }
+      close(); cur = { w, off: at }; kind = "n"; continue;
+    }
+    if (pos === "動詞") {
+      if (cur && (kind === "v") && (p1 === "非自立" || p1 === "接尾")) { cur.w += w; continue; }
+      if (cur && kind === "n" && p1 === "接尾") { cur.w += w; continue; }
+      close(); cur = { w, off: at }; kind = "v"; continue;
+    }
+    if (pos === "形容詞") {
+      if (cur && kind === "v" && p1 === "非自立") { cur.w += w; continue; }
+      close(); cur = { w, off: at }; kind = "v"; continue;
+    }
+    if (pos === "助動詞") { if (cur && kind === "v") { cur.w += w; continue; } close(); continue; }
+    // 副詞・連体詞・接続詞・感動詞など：1つの単語
+    close(); out.push({ w, off: at });
+  }
+  close();
+  // 漢字だけの単語が続く時は1つにまとめる（「彩」「香」→「彩香」など）
+  const merged = [];
+  out.forEach((c) => { const last = merged[merged.length - 1]; if (last && isKanji(last.w) && isKanji(c.w) && last.off + last.w.length === c.off && last.w.length + c.w.length <= 4) last.w += c.w; else merged.push(c); });
+  // 登録した言葉は1つにする
+  KEEP_WORDS.forEach((kw) => {
+    let from = 0;
+    while (true) {
+      const i = text.indexOf(kw, from); if (i < 0) break;
+      for (let k = merged.length - 1; k >= 0; k--) { const c = merged[k]; if (c.off < i + kw.length && c.off + c.w.length > i) merged.splice(k, 1); }
+      merged.push({ w: kw, off: i }); from = i + kw.length;
+    }
+  });
+  merged.sort((a, b) => a.off - b.off);
+  return merged;
+}
+function chipsFallback(text) {
+  const out = []; let cur = 0;
+  splitChunks(text).forEach((w) => { let at = text.indexOf(w, cur); if (at < 0) at = cur; out.push({ w, off: at }); cur = at + w.length; });
+  return out;
+}
+function wordChips(text, redraw) {
+  text = String(text || "");
+  if (!text.trim()) return [];
+  if (wordCache.has(text)) return wordCache.get(text);
+  if (wordFailed || typeof Worker === "undefined") return chipsFallback(text);
+  wordQueue.add(text);
+  if (redraw && wordRedraw.indexOf(redraw) < 0) wordRedraw.push(redraw);
+  clearTimeout(wordTimer);
+  wordTimer = setTimeout(() => {
+    const texts = Array.from(wordQueue); wordQueue = new Set();
+    const fns = wordRedraw; wordRedraw = [];
+    const done = setTimeout(() => { wordFailed = true; fns.forEach((f) => { try { f(); } catch (e) {} }); }, 60000);
+    ttsTokenize(texts).then((res) => {
+      clearTimeout(done);
+      texts.forEach((t, i) => { try { wordCache.set(t, chipsFromTokens(t, res[i] || [])); } catch (e) { wordCache.set(t, chipsFallback(t)); } });
+      fns.forEach((f) => { try { f(); } catch (e) {} });
+    }).catch(() => { clearTimeout(done); wordFailed = true; fns.forEach((f) => { try { f(); } catch (e) {} }); });
+  }, 300);
+  return null;
+}
+function buildColorChips(label, text, marks, onChange, redraw, inner) {
+  // 色付けのボタン。押した場所だけ色が変わる（「#位置:言葉」で覚える）
+  const chips = wordChips(text, redraw);
+  if (chips && chips.length < (inner ? 1 : 2)) return null;
+  const cbox = document.createElement("div");
+  cbox.className = inner ? "color-inner" : "color-box";
+  if (label) {
+    const hint = document.createElement("div");
+    hint.className = "color-label";
+    hint.textContent = label;
+    cbox.appendChild(hint);
+  }
+  if (!chips) { const w = document.createElement("div"); w.className = "hint"; w.textContent = "⏳ 単語を読み込み中…（はじめての時は少しかかります）"; cbox.appendChild(w); return cbox; }
+  const row = document.createElement("div");
+  row.className = "chip-row";
+  const cycle = [null, "blue", "yellow", "red"];
+  const keyOf = (c) => "#" + c.off + ":" + c.w;
+  chips.forEach((c) => {
+    const cur = marks[keyOf(c)] || marks[c.w] || null;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (cur ? " c-" + cur : "");
+    btn.textContent = c.w;
+    btn.addEventListener("click", () => {
+      // 昔の「同じ文字ぜんぶ」の色は、ほかの場所にはそのまま残して、ここだけ切りかえる
+      if (marks[c.w]) { const old = marks[c.w]; delete marks[c.w]; chips.forEach((o) => { if (o.w === c.w) marks[keyOf(o)] = old; }); }
+      const now = marks[keyOf(c)] || null;
+      const next = cycle[(cycle.indexOf(now) + 1) % cycle.length];
+      if (next) marks[keyOf(c)] = next; else delete marks[keyOf(c)];
+      onChange();
+    });
+    row.appendChild(btn);
+  });
+  cbox.appendChild(row);
+  return cbox;
+}
 function splitChunks(text) {
   // 登録した言葉は、そこだけ先に切り出して1つの単語にする
   const kw = KEEP_WORDS.find((w) => String(text).indexOf(w) >= 0);
@@ -4222,7 +4473,7 @@ function splitChunks(text) {
       let numBuf = "";
       const flushNum = () => { if (numBuf) { parts.push(numBuf); numBuf = ""; } };
       const ENDINGS = new Set(["る", "た", "ない", "たい", "ます", "ませ", "ず", "ぬ", "う", "よう", "て", "たり", "つつ", "ながら", "られ", "れる", "させ", "せる", "い", "く", "かっ", "さ", "み", "げ", "しく", "いる", "いた", "います", "いました"]);
-      const OKURI = new Set(["べ", "き", "ぎ", "し", "じ", "ち", "に", "み", "ひ", "び", "り", "い", "え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "め", "れ", "む", "ぶ", "ぐ", "ぬ", "う", "く", "す", "つ", "ふ", "ゆ", "る"]);
+      const OKURI = new Set(["べ", "き", "ぎ", "し", "じ", "ち", "み", "ひ", "び", "り", "い", "え", "け", "げ", "せ", "ぜ", "ね", "め", "れ", "む", "ぶ", "ぐ", "ぬ", "う", "く", "す", "つ", "ふ", "ゆ", "る"]);
       let lastIsWord = false;
       for (const s of seg.segment(text)) {
         const w = s.segment;
@@ -4623,6 +4874,19 @@ function composeSrc(fctx, W2, H2, bgCtx, bgCanvas, src, seg) {
   if (seg && seg.text.trim()) drawSubtitle(fctx, seg.text.trim(), W2, H2, seg.marks || {}, mediaBottom);
   drawTopText(fctx, W2, H2, mediaTop < H2 * 0.06);
 }
+function sceneList(items) {
+  // 場面の区切り（スタンプの画面で「この写真の間だけ」に使う）
+  const out = []; let o = 0, ph = 0, rg = 0;
+  (items || []).forEach((it) => {
+    let label;
+    if (it.kind === "image" && it.item) label = "写真" + (++ph);
+    else if (it.kind === "range") label = "切り抜き" + (++rg);
+    else label = it.kind === "image" ? "差し込みの写真" : "差し込みの動画";
+    out.push({ start: +o.toFixed(3), end: +(o + it.dur).toFixed(3), label });
+    o += it.dur;
+  });
+  return out;
+}
 function buildTimeline() {
   const items = [];
   const byPos = {};
@@ -4653,8 +4917,9 @@ function buildTimeline() {
     }
   });
   Object.keys(byPos).map(Number).filter((p) => p > rangeIdx).sort((a, b) => a - b).forEach(pushIns);
-  let acc = 0;
-  items.forEach((it) => { it.offset = acc; acc += it.dur; });
+  let acc = 0, nacc = 0;
+  // offset：完成動画の時間。noff：ナレーション・字幕の時間（④で差し込んだ素材は数えない）
+  items.forEach((it) => { it.offset = acc; acc += it.dur; it.noff = it.ins ? null : nacc; if (!it.ins) nacc += it.dur; });
   return items;
 }
 function playMediaItem(el, from, to, onFrame) {
@@ -5005,7 +5270,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   const segAt = (it, mt) => {
     if (it.kind !== "range") return null;
     if (state.mode === "narr") {
-      const jt = (it.offset || 0) + (mt - it.start);
+      const jt = (it.noff != null ? it.noff : (it.offset || 0)) + (mt - it.start);
       return state.segments.find((s) => jt >= s.start && jt < s.end) || null;
     }
     const segs = it.item ? (it.item.segments || []) : state.segments;
@@ -5014,9 +5279,10 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
   const waitImg = async (img) => {
     if (img && !img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 2000); });
   };
-  const buildPcm = async () => {
+  // 確認用：完成動画の音を作る部品（自動チェックで声が入っているかを調べる）
+  const buildPcm = window.__svmBuildPcm = async () => {
     const pieces = [];
-    const narrPcm = (state.mode === "narr" && !subOnly() && state.narrPcm16) ? state.narrPcm16 : null;
+    const narrPcm = (state.mode === "narr" && !subOnly() && narrHasText() && state.narrPcm16) ? state.narrPcm16 : null;
     for (const it of items) {
       if (it.kind === "range") {
         const srcItem = it.item || state.currentItem;
@@ -5032,7 +5298,7 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           return itemAudio.subarray(oa, ob);
         };
         if (narrPcm) {
-          const off = it.offset || 0;
+          const off = it.noff != null ? it.noff : (it.offset || 0);
           const a = Math.max(0, Math.floor(off * 16000)), b = Math.min(narrPcm.length, Math.ceil((off + it.dur) * 16000));
           const narrSlice = narrPcm.subarray(a, b);
           const orig = state.narrMixOrig ? origSlice() : null;
@@ -5050,6 +5316,10 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
           const b = Math.min(src.length, Math.ceil(it.dur * 16000));
           pieces.push({ data: src.subarray(0, b), dur: it.dur });
         } else pieces.push({ data: null, dur: it.dur });
+      } else if (narrPcm && it.item && it.noff != null) {
+        // 写真の場面：ナレーションの声を入れる
+        const a = Math.max(0, Math.floor(it.noff * 16000)), b = Math.min(narrPcm.length, Math.ceil((it.noff + it.dur) * 16000));
+        pieces.push({ data: a < b ? narrPcm.subarray(a, b) : null, dur: it.dur });
       } else {
         pieces.push({ data: null, dur: it.dur });
       }
@@ -5116,12 +5386,15 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       }
       if (it.kind === "image") {
         await waitImg(it.imgEl);
-        let iseg = null;
-        if (state.mode === "narr") iseg = state.segments.find((s) => outOffset >= s.start && outOffset < s.end) || null;
+        const nsegAt = (t) => (state.mode === "narr" && it.noff != null) ? (state.segments.find((s) => it.noff + t >= s.start && it.noff + t < s.end) || null) : null;
+        let iseg = nsegAt(0);
         composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg);
         const t0 = performance.now();
         while (true) {
           const el2 = (performance.now() - t0) / 1000;
+          // 通しのナレーションでは、写真の途中で字幕が変わる
+          const ns = nsegAt(Math.min(el2, it.dur - 0.001));
+          if (ns !== iseg) { iseg = ns; composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg); }
           const slot = Math.floor((outOffset + Math.min(el2, it.dur)) * FPS);
           while (lastSlot < slot) { lastSlot++; encodeCurrent(lastSlot); }
           setPct(outOffset + Math.min(el2, it.dur));
@@ -5156,11 +5429,13 @@ async function exportWithWebCodecs(v, items, totalDur, mode) {
       if (reuse[ii]) { frameIdx += n; doneBase += it.dur; setPct(doneBase); continue; }
       if (it.kind === "image") {
         await waitImg(it.imgEl);
-        let iseg2 = null;
-        if (state.mode === "narr") iseg2 = state.segments.find((s) => doneBase >= s.start && doneBase < s.end) || null;
+        const nsegAt2 = (t) => (state.mode === "narr" && it.noff != null) ? (state.segments.find((s) => it.noff + t >= s.start && it.noff + t < s.end) || null) : null;
+        let iseg2 = nsegAt2(0);
         composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg2);
         for (let k = 0; k < n; k++) {
           if (encErr) throw encErr;
+          const ns2 = nsegAt2(k / SFPS);
+          if (ns2 !== iseg2) { iseg2 = ns2; composeSrc(fctx, W, H, bgCtx, bgCanvas, it.imgEl, iseg2); }
           const vf = new VideoFrame(fresh, { timestamp: Math.round(frameIdx * 1000000 / SFPS), duration: Math.round(1000000 / SFPS) });
           videoEncoder.encode(vf, { keyFrame: needKey || frameIdx % 60 === 0 });
           needKey = false;
@@ -5432,7 +5707,8 @@ els.exportBtn.addEventListener("click", async () => {
   stopBgmPreview();
   if (!state.items.length || totalOutputSec() <= 0) { setStatus(els.exportStatus, "先に動画・写真と切り抜き範囲を指定してください。", "warn"); return; }
   if (subOnly()) { applySubOnlySecs(); syncNarrationSegments(); }
-  if (state.mode === "narr" && !state.narrReady && !subOnly()) {
+  // 文を何も書いていない時は、声も字幕もなしで作る（写真だけの時に③を飛ばした場合など）
+  if (state.mode === "narr" && !state.narrReady && !subOnly() && narrHasText()) {
     els.exportBtn.disabled = true;
     try {
       setStatus(els.exportStatus, "まず、ナレーション音声を作ります…");
@@ -5637,7 +5913,8 @@ els.exportBtn.addEventListener("click", async () => {
     els.mimeInfo.textContent = "形式：" + type + " ／ サイズ：" + (blob.size / 1024 / 1024).toFixed(1) + " MB";
     els.resultCard.style.display = "block";
     // 完成した動画を端末の中に保存する（閉じてもプレビューとダウンロードボタンが残るように）
-    try { await idbPut("resultVideo", { blob: blob, type: type }); } catch (e) {}
+    let scenes = null; try { scenes = sceneList(buildTimeline()); } catch (e) {}
+    try { await idbPut("resultVideo", { blob: blob, type: type, scenes }); } catch (e) {}
     state.resultDownloaded = false;
     updDownloadBtn();
     if (state.usedFallback && state.srtText) {
@@ -5691,7 +5968,7 @@ function buildSaveData() {
       narrMixOrig: state.narrMixOrig || false,
       bgmId: state.bgmId || "none",
       bgmVol: state.bgmVol || "mid",
-      photoNarr: state.photoNarr === "all" ? "all" : "per", allSecMode: state.allSecMode || "even", ppAdvanced: !!state.ppAdvanced,
+      photoNarr: state.photoNarr === "all" ? "all" : "per", allSecMode: state.allSecMode || "even", ppAdvanced: !!state.ppAdvanced, perBackup: state.perBackup || null,
       boxes: (state.boxes || []).map((b) => ({ start: b.start, end: b.end, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, genKey: b.genKey || "" })),
       bgMode: state.bgMode || "blur",
       topText: state.topText || "",
@@ -5771,7 +6048,8 @@ async function restoreSave(withVideo, d) {
   state.bgmVol = d.bgmVol || "mid";
   updBgmVolBtns();
   renderBgmList();
-  state.photoNarr = d.photoNarr === "all" ? "all" : "per"; state.ppAdvanced = !!d.ppAdvanced; state.allSecMode = d.allSecMode === "each" ? "each" : "even";
+  state.ppAdvanced = true; state.photoNarr = d.photoNarr === "all" ? "all" : "per";
+  state.perBackup = d.perBackup && Array.isArray(d.perBackup.list) ? d.perBackup : null; state.allSecMode = d.allSecMode === "each" ? "each" : "even";
   state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: b.genKey || "", playUrl: null }));
   state.narrReady = false;
   state.narrPcm16 = null;
@@ -6319,7 +6597,8 @@ function setupWaitPanel(o) {
       st.li.textContent = (i < stage ? "✓ " : (i === stage ? "👉 " : "　 ")) + st.name + (i === stage && p > 0 && p < 100 ? "　" + Math.round(p) + "%" : "");
     });
     timeEl.textContent = "経過 " + mmss((now - t0) / 1000);
-    // 残りの目安：今の段階の進み方から計算する
+    // 残りの目安：今の段階の進み方から計算する（進み具合が戻った時は、そこから数え直す）
+    if (p < stageP0) { stageP0 = p; stageT0 = now; }
     const el = (now - stageT0) / 1000, dp = p - stageP0;
     if (el >= 10 && dp >= 2 && p < 100) {
       const rest = el * (100 - p) / dp;
@@ -6334,6 +6613,7 @@ function setupWaitPanel(o) {
     msgEl.textContent = slow ? "少し時間がかかっています。画面を閉じずに、そのままお待ちください" : "動いています。そのままお待ちください";
   }
   setInterval(tick, 1000);
+  return tick;
 }
 setupWaitPanel({
   title: "文字起こし中", retry: "🎙 文字起こしする", progress: els.asrProgress, status: els.asrStatus,
@@ -6344,7 +6624,7 @@ setupWaitPanel({
     { name: "文字起こし", re: /文字起こし中|GPUでの文字起こし|軽いモデルで文字起こし/ },
   ],
 });
-setupWaitPanel({
+window.__narrWaitTick = setupWaitPanel({
   title: "AIナレーションを作成中", retry: "🗣 AIナレーション音声を作る", progress: els.narrProgress, status: els.narrStatus,
   isActive: () => els.narrProgress.style.display === "block",
   stages: [
@@ -6410,7 +6690,7 @@ function updPhotoNarrUi() {
   if ($p("narrHint")) $p("narrHint").style.display = po ? "none" : "";
   // 写真だけの時は、最初の説明も写真向けに
   const ns = els.narrStatus;
-  const DEF_V = "範囲を決めてから、BOXに文字を入れてください。", DEF_P = "写真ごとにセリフを書いてから、「🗣 AIナレーション音声を作る」を押してください。";
+  const DEF_V = "範囲を決めてから、BOXに文字を入れてください。", DEF_P = "写真ごとに文を書いてから、「🗣 AIナレーション音声を作る」を押してください。";
   if (ns && !/warn|ok/.test(ns.className)) {
     if (po && ns.textContent.indexOf(DEF_V) === 0) ns.textContent = ns.textContent.replace(DEF_V, DEF_P);
     else if (!po && ns.textContent.indexOf(DEF_P) === 0) ns.textContent = ns.textContent.replace(DEF_P, DEF_V);
@@ -6418,7 +6698,7 @@ function updPhotoNarrUi() {
   if ($p("ppOpt")) $p("ppOpt").style.display = po && state.ppAdvanced ? "" : "none";
   const adv = $p("ppAdvBtn");
   if (adv) {
-    adv.style.display = po ? "" : "none";
+    adv.style.display = "none"; // くわしく設定はなくした（写真ごと／通し・秒数は、いつも出す）
     adv.innerHTML = (state.ppAdvanced ? "▼ ⚙ くわしく設定を閉じる" : "▶ ⚙ くわしく設定") + "<small>表示秒数・字幕の色付け・通しのナレーション</small>";
   }
   if (!po) return;
@@ -6426,13 +6706,38 @@ function updPhotoNarrUi() {
   $p("ppPerBtn").classList.toggle("on", m === "per");
   $p("ppAllBtn").classList.toggle("on", m === "all");
   $p("ppHint").textContent = m === "per"
-    ? "写真1枚ごとにセリフを書きます。表示秒数は写真ごとに選べます。改行すると、そこで少し間を空けて読みます。"
+    ? "写真1枚ごとに文を書きます。表示秒数は写真ごとに選べます。改行すると、そこで少し間を空けて読みます。"
     : "全部の写真を通して、1つのナレーションを流します。写真は①の順番で切りかわります。改行すると少し間、空行（改行2回）でさらに長い間になります。";
   $p("ppAllSec").style.display = m === "all" ? "" : "none";
   const ev = state.allSecMode !== "each";
   $p("ppEvenBtn").classList.toggle("on", ev);
   $p("ppEachBtn").classList.toggle("on", !ev);
-  $p("ppAllSecHint").textContent = ev ? "声を作ると、全部の写真が同じ秒数ずつになるように自動で分けます。" : "①の一覧で、写真ごとに秒数を変えられます。ナレーションが写真の合計より長いと、途中で切れます。";
+  $p("ppAllSecHint").textContent = ev ? "声を作ると、全部の写真が同じ秒数ずつになるように自動で分けます。" : "写真ごとに秒数を選んでください。ナレーションが写真の合計より長いと、最後が切れます。";
+  // 通し＋写真ごとに決める：その場で写真ごとの秒数を選ぶ
+  const list = $p("ppEachList");
+  if (list) {
+    const show = m === "all" && !ev;
+    list.style.display = show ? "" : "none";
+    list.innerHTML = "";
+    if (show) state.items.forEach((it, i) => {
+      if (it.kind !== "photo") return;
+      const row = document.createElement("div"); row.className = "row";
+      const im = document.createElement("img"); im.src = it.url; im.alt = "";
+      const nm = document.createElement("b"); nm.textContent = "写真" + (i + 1);
+      const sel = document.createElement("select"); sel.setAttribute("aria-label", "写真" + (i + 1) + "の表示秒数");
+      const cur = Math.max(1, Math.round(it.photoSec || 3));
+      const ch = PHOTO_SEC_CHOICES.includes(cur) ? PHOTO_SEC_CHOICES : PHOTO_SEC_CHOICES.concat([cur]).sort((a, b) => a - b);
+      ch.forEach((v) => { const o = document.createElement("option"); o.value = String(v); o.textContent = v + "秒"; sel.appendChild(o); });
+      sel.value = String(cur);
+      sel.addEventListener("change", () => {
+        it.photoSec = parseInt(sel.value, 10); it.secAuto = false;
+        syncPerPhotoBoxes(); state.boxes.forEach((x) => deriveBoxEnd(x)); syncNarrationSegments();
+        try { renderItems(); renderBand(); renderRangeSummary(); updPreviewClock(); } catch (e) {}
+        renderBoxes(); persistItems(); saveState();
+      });
+      row.appendChild(im); row.appendChild(nm); row.appendChild(sel); list.appendChild(row);
+    });
+  }
 }
 (function () {
   const $p = (id) => document.getElementById(id);
@@ -6441,7 +6746,7 @@ function updPhotoNarrUi() {
   if ($p("ppAllBtn")) $p("ppAllBtn").addEventListener("click", () => change(() => { state.photoNarr = "all"; }));
   if ($p("ppEvenBtn")) $p("ppEvenBtn").addEventListener("click", () => change(() => { state.allSecMode = "even"; }));
   if ($p("ppEachBtn")) $p("ppEachBtn").addEventListener("click", () => change(() => { state.allSecMode = "each"; }));
-  if ($p("ppAdvBtn")) $p("ppAdvBtn").addEventListener("click", () => { const before = photoNarrMode(); state.ppAdvanced = !state.ppAdvanced; if (photoNarrMode() !== before) state.narrReady = false; renderBoxes(); syncNarrationSegments(); saveState(); });
+  if (false && $p("ppAdvBtn")) $p("ppAdvBtn").addEventListener("click", () => { const before = photoNarrMode(); state.ppAdvanced = !state.ppAdvanced; if (!state.ppAdvanced) state.photoNarr = "per"; if (photoNarrMode() !== before) state.narrReady = false; renderBoxes(); syncNarrationSegments(); saveState(); });
 })();
 </script>
 </body>

@@ -268,7 +268,7 @@
 <a href="./" id="backTop" style="display:inline-block;margin:10px 12px 0;padding:6px 12px;border-radius:999px;background:#fff;color:#3b2163;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(59,33,99,.15)">← トップに戻る</a>
 <header>
   <h1>✂️ みっちーClip工房</h1>
-  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（v156・かんたん編集）</p>
+  <p>使いたい場面をいくつか切り抜いて、つなげて1本に。字幕つき縦型ショートを自動で作ります。（v157・かんたん編集）</p>
 </header>
 
 <div class="wrap">
@@ -2303,34 +2303,10 @@ function renderSegList() {
     editBox.appendChild(elab); editBox.appendChild(ta);
     div.appendChild(t); div.appendChild(editBox);
     // 色付け：文節をタップするたびに 青→黄色→赤→解除 と切り替わる（数字と「」は自動で黄色）
-    const chunks = splitChunks(s.text);
-    if (chunks.length > 1) {
-      const cbox = document.createElement("div");
-      cbox.className = "color-box";
-      const hint = document.createElement("div");
-      hint.className = "color-label";
-      hint.textContent = "🎨 色付け（タップで色変更：青→黄色→赤→解除）";
-      cbox.appendChild(hint);
-      const row = document.createElement("div");
-      row.className = "chip-row";
-      if (!s.marks || typeof s.marks !== "object") s.marks = {};
-      const cycle = [null, "blue", "yellow", "red"];
-      chunks.forEach((c) => {
-        const cur = s.marks[c] || null;
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "chip" + (cur ? " c-" + cur : "");
-        b.textContent = c;
-        b.addEventListener("click", () => {
-          const now = s.marks[c] || null;
-          const next = cycle[(cycle.indexOf(now) + 1) % cycle.length];
-          if (next) s.marks[c] = next; else delete s.marks[c];
-          renderSegList();
-        });
-        row.appendChild(b);
-      });
-      cbox.appendChild(row);
-      div.appendChild(cbox);
+    if (!s.marks || typeof s.marks !== "object") s.marks = {};
+    {
+      const cbox = buildColorChips("🎨 色付け（タップで色変更：青→黄色→赤→解除）", s.text, s.marks, () => { renderSegList(); saveState(); }, renderSegList);
+      if (cbox) div.appendChild(cbox);
     }
     els.segList.appendChild(div);
   });
@@ -2353,6 +2329,15 @@ function highlightFlags(text, marks) {
   Object.keys(marks || {}).forEach((p) => {
     const code = HL_CODES[marks[p]] || 0;
     if (!p || !code) return;
+    const pm = /^#(\d+):([\s\S]+)$/.exec(p);
+    if (pm) {
+      // 押した場所だけに色を付ける（前後の空白などで少しずれた時は、一番近い同じ言葉に付ける）
+      const want = +pm[1], w = pm[2];
+      let best = -1, bd = 1e9, f = text.indexOf(w);
+      while (f >= 0) { const dd = Math.abs(f - want); if (dd < bd) { bd = dd; best = f; } f = text.indexOf(w, f + 1); }
+      if (best >= 0 && bd <= 3) for (let k = best; k < best + w.length && k < flags.length; k++) flags[k] = code;
+      return;
+    }
     let at = 0;
     while (true) {
       const i = text.indexOf(p, at);
@@ -2366,6 +2351,135 @@ function highlightFlags(text, marks) {
 const SKIP_TOKENS = new Set(["は", "が", "を", "に", "へ", "と", "の", "で", "や", "も", "から", "まで", "より", "だけ", "しか", "ほど", "こそ", "さえ", "って", "ね", "よ", "わ", "か", "なぁ", "でも", "だ", "です", "ます", "だよ", "ですよ", "だね", "ですね", "でした", "ました", "でしょう", "ましょう", "ましょ", "である", "だった", "だな", "う", "ん", "んです"]);
 /* 1つの単語として扱う言葉（途中で分けない） */
 const KEEP_WORDS = ["再生の道"];
+// かんたん編集には読み上げの仕組みがないので、辞書だけの小さな作業係を使う
+let tokWorker = null, tokSeq = 0;
+const tokPending = new Map();
+function ttsTokenize(texts) {
+  if (!tokWorker) {
+    const code = 'importScripts("https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js");\n' +
+      'let tk = null;\n' +
+      'function build() { return new Promise((res, rej) => { kuromoji.builder({ dicPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/" }).build((err, t) => { if (err) rej(err); else { tk = t; res(); } }); }); }\n' +
+      'self.onmessage = async (e) => { const d = e.data || {}; try { if (!tk) await build(); self.postMessage({ id: d.id, data: (d.texts || []).map((tx) => tk.tokenize(String(tx)).map((k) => [k.surface_form, k.pos, k.pos_detail_1, k.word_position - 1])) }); } catch (err) { self.postMessage({ id: d.id, error: String((err && err.message) || err) }); } };';
+    tokWorker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+    tokWorker.addEventListener("message", (e) => { const m = e.data || {}; const p = tokPending.get(m.id); if (!p) return; tokPending.delete(m.id); if (m.error) p.reject(new Error(m.error)); else p.resolve(m.data); });
+    tokWorker.addEventListener("error", (e) => { try { e.preventDefault(); } catch (x) {} tokPending.forEach((p) => { try { p.reject(new Error("辞書を読み込めませんでした")); } catch (x) {} }); tokPending.clear(); });
+  }
+  const id = ++tokSeq;
+  return new Promise((resolve, reject) => { tokPending.set(id, { resolve, reject }); tokWorker.postMessage({ id, texts }); });
+}
+// ---- 色付けの単語：日本語の辞書（kuromoji）で区切る。読み込み中は null を返し、終わったら描き直す ----
+const wordCache = new Map();
+let wordQueue = new Set(), wordTimer = 0, wordFailed = false, wordRedraw = [];
+function chipsFromTokens(text, toks) {
+  // toks: [表記, 品詞, 品詞細分類1, 位置]
+  const out = [];
+  let cur = null, kind = "";
+  const close = () => { if (cur && cur.w.trim()) out.push(cur); cur = null; kind = ""; };
+  const isKanji = (w) => /^[\u4e00-\u9fff々〆ヵヶ]+$/.test(w);
+  for (let i = 0; i < toks.length; i++) {
+    const [w, pos, p1, at] = toks[i];
+    const nx = toks[i + 1] || [];
+    if (!w.trim()) { close(); continue; }
+    if (pos === "記号" || pos === "助詞" && !(kind === "v" && p1 === "接続助詞" && nx[1] === "動詞" && nx[2] === "非自立") || pos === "フィラー" || pos === "その他") {
+      if (pos === "助詞" && kind === "v" && p1 === "接続助詞" && nx[1] === "動詞" && nx[2] === "非自立") { cur.w += w; continue; }
+      close(); continue;
+    }
+    if (pos === "助詞") { cur.w += w; continue; } // 「〜て（い）る」の「て」
+    if (pos === "接頭詞") { close(); cur = { w, off: at }; kind = "pre"; continue; }
+    if (pos === "名詞") {
+      if (cur && (kind === "n" || kind === "pre")) { cur.w += w; kind = "n"; continue; }
+      if (cur && kind === "v" && p1 === "接尾") { cur.w += w; continue; }
+      close(); cur = { w, off: at }; kind = "n"; continue;
+    }
+    if (pos === "動詞") {
+      if (cur && (kind === "v") && (p1 === "非自立" || p1 === "接尾")) { cur.w += w; continue; }
+      if (cur && kind === "n" && p1 === "接尾") { cur.w += w; continue; }
+      close(); cur = { w, off: at }; kind = "v"; continue;
+    }
+    if (pos === "形容詞") {
+      if (cur && kind === "v" && p1 === "非自立") { cur.w += w; continue; }
+      close(); cur = { w, off: at }; kind = "v"; continue;
+    }
+    if (pos === "助動詞") { if (cur && kind === "v") { cur.w += w; continue; } close(); continue; }
+    // 副詞・連体詞・接続詞・感動詞など：1つの単語
+    close(); out.push({ w, off: at });
+  }
+  close();
+  // 漢字だけの単語が続く時は1つにまとめる（「彩」「香」→「彩香」など）
+  const merged = [];
+  out.forEach((c) => { const last = merged[merged.length - 1]; if (last && isKanji(last.w) && isKanji(c.w) && last.off + last.w.length === c.off && last.w.length + c.w.length <= 4) last.w += c.w; else merged.push(c); });
+  // 登録した言葉は1つにする
+  KEEP_WORDS.forEach((kw) => {
+    let from = 0;
+    while (true) {
+      const i = text.indexOf(kw, from); if (i < 0) break;
+      for (let k = merged.length - 1; k >= 0; k--) { const c = merged[k]; if (c.off < i + kw.length && c.off + c.w.length > i) merged.splice(k, 1); }
+      merged.push({ w: kw, off: i }); from = i + kw.length;
+    }
+  });
+  merged.sort((a, b) => a.off - b.off);
+  return merged;
+}
+function chipsFallback(text) {
+  const out = []; let cur = 0;
+  splitChunks(text).forEach((w) => { let at = text.indexOf(w, cur); if (at < 0) at = cur; out.push({ w, off: at }); cur = at + w.length; });
+  return out;
+}
+function wordChips(text, redraw) {
+  text = String(text || "");
+  if (!text.trim()) return [];
+  if (wordCache.has(text)) return wordCache.get(text);
+  if (wordFailed || typeof Worker === "undefined") return chipsFallback(text);
+  wordQueue.add(text);
+  if (redraw && wordRedraw.indexOf(redraw) < 0) wordRedraw.push(redraw);
+  clearTimeout(wordTimer);
+  wordTimer = setTimeout(() => {
+    const texts = Array.from(wordQueue); wordQueue = new Set();
+    const fns = wordRedraw; wordRedraw = [];
+    const done = setTimeout(() => { wordFailed = true; fns.forEach((f) => { try { f(); } catch (e) {} }); }, 60000);
+    ttsTokenize(texts).then((res) => {
+      clearTimeout(done);
+      texts.forEach((t, i) => { try { wordCache.set(t, chipsFromTokens(t, res[i] || [])); } catch (e) { wordCache.set(t, chipsFallback(t)); } });
+      fns.forEach((f) => { try { f(); } catch (e) {} });
+    }).catch(() => { clearTimeout(done); wordFailed = true; fns.forEach((f) => { try { f(); } catch (e) {} }); });
+  }, 300);
+  return null;
+}
+function buildColorChips(label, text, marks, onChange, redraw) {
+  // 色付けのボタン。押した場所だけ色が変わる（「#位置:言葉」で覚える）
+  const chips = wordChips(text, redraw);
+  if (chips && chips.length < 2) return null;
+  const cbox = document.createElement("div");
+  cbox.className = "color-box";
+  const hint = document.createElement("div");
+  hint.className = "color-label";
+  hint.textContent = label;
+  cbox.appendChild(hint);
+  if (!chips) { const w = document.createElement("div"); w.className = "hint"; w.textContent = "⏳ 単語を読み込み中…（はじめての時は少しかかります）"; cbox.appendChild(w); return cbox; }
+  const row = document.createElement("div");
+  row.className = "chip-row";
+  const cycle = [null, "blue", "yellow", "red"];
+  const keyOf = (c) => "#" + c.off + ":" + c.w;
+  chips.forEach((c) => {
+    const cur = marks[keyOf(c)] || marks[c.w] || null;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (cur ? " c-" + cur : "");
+    btn.textContent = c.w;
+    btn.addEventListener("click", () => {
+      // 昔の「同じ文字ぜんぶ」の色は、ほかの場所にはそのまま残して、ここだけ切りかえる
+      if (marks[c.w]) { const old = marks[c.w]; delete marks[c.w]; chips.forEach((o) => { if (o.w === c.w) marks[keyOf(o)] = old; }); }
+      const now = marks[keyOf(c)] || null;
+      const next = cycle[(cycle.indexOf(now) + 1) % cycle.length];
+      if (next) marks[keyOf(c)] = next; else delete marks[keyOf(c)];
+      onChange();
+    });
+    row.appendChild(btn);
+  });
+  cbox.appendChild(row);
+  return cbox;
+}
+
 function splitChunks(text) {
   // 登録した言葉は、そこだけ先に切り出して1つの単語にする
   const kw = KEEP_WORDS.find((w) => String(text).indexOf(w) >= 0);
@@ -2382,7 +2496,7 @@ function splitChunks(text) {
       let numBuf = "";
       const flushNum = () => { if (numBuf) { parts.push(numBuf); numBuf = ""; } };
       const ENDINGS = new Set(["る", "た", "ない", "たい", "ます", "ませ", "ず", "ぬ", "う", "よう", "て", "たり", "つつ", "ながら", "られ", "れる", "させ", "せる", "い", "く", "かっ", "さ", "み", "げ", "しく", "いる", "いた", "います", "いました"]);
-      const OKURI = new Set(["べ", "き", "ぎ", "し", "じ", "ち", "に", "み", "ひ", "び", "り", "い", "え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "め", "れ", "む", "ぶ", "ぐ", "ぬ", "う", "く", "す", "つ", "ふ", "ゆ", "る"]);
+      const OKURI = new Set(["べ", "き", "ぎ", "し", "じ", "ち", "み", "ひ", "び", "り", "い", "え", "け", "げ", "せ", "ぜ", "ね", "め", "れ", "む", "ぶ", "ぐ", "ぬ", "う", "く", "す", "つ", "ふ", "ゆ", "る"]);
       let lastIsWord = false;
       for (const s of seg.segment(text)) {
         const w = s.segment;
@@ -2773,6 +2887,19 @@ function composeSrc(fctx, W2, H2, bgCtx, bgCanvas, src, seg) {
   const mediaTop = (H2 - dims[1] * cScale) / 2;
   if (seg && seg.text.trim()) drawSubtitle(fctx, seg.text.trim(), W2, H2, seg.marks || {}, mediaBottom);
   drawTopText(fctx, W2, H2, mediaTop < H2 * 0.06);
+}
+function sceneList(items) {
+  // 場面の区切り（スタンプの画面で「この写真の間だけ」に使う）
+  const out = []; let o = 0, ph = 0, rg = 0;
+  (items || []).forEach((it) => {
+    let label;
+    if (it.kind === "image" && it.item) label = "写真" + (++ph);
+    else if (it.kind === "range") label = "切り抜き" + (++rg);
+    else label = it.kind === "image" ? "差し込みの写真" : "差し込みの動画";
+    out.push({ start: +o.toFixed(3), end: +(o + it.dur).toFixed(3), label });
+    o += it.dur;
+  });
+  return out;
 }
 function buildTimeline(ranges) {
   const items = [];
@@ -3926,7 +4053,8 @@ els.exportBtn.addEventListener("click", async () => {
     els.downloadLink.setAttribute("download", isMp4 ? "short-video.mp4" : "short-video.webm");
     els.mimeInfo.textContent = "形式：" + type + " ／ サイズ：" + (blob.size / 1024 / 1024).toFixed(1) + " MB";
     els.resultCard.style.display = "block";
-    try { await idbPut("resultVideo", { blob, type, downloaded: false }); } catch (e) {}
+    let scenes = null; try { scenes = sceneList(buildTimeline(ranges)); } catch (e) {}
+    try { await idbPut("resultVideo", { blob, type, downloaded: false, scenes }); } catch (e) {}
     state.resultDownloaded = false;
     updDownloadBtn();
     if (state.usedFallback && state.srtText) {
