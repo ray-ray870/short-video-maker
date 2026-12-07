@@ -49,6 +49,12 @@ jobs:
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
           curl -sI http://localhost:8000/ios-test/harness.html | head -1
+      - name: "v157 通しの字幕・単語・色付け・AIナレーション（こだわり）"
+        if: always()
+        run: bash ios-test/run_target.sh u_words 2400 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&uitest=1&scripts=uitest6.js"
+      - name: "v157 かんたんの色付け"
+        if: always()
+        run: bash ios-test/run_target.sh u_words2 900 "mode=tap&reset=1&app=/preview/easy.html&decode=none&files=real5.mov&uitest=1&scripts=uitest7.js"
       - name: "v156 写真だけ＋字幕だけ（こだわり）"
         run: bash ios-test/run_target.sh u_photo 1200 "mode=tap&reset=1&app=/preview/pro.html&decode=none&files=real5.mov&uitest=1&scripts=uitest5.js"
       - name: "v149 いろいろな使い方 かんたん"
