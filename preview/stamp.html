@@ -753,6 +753,7 @@ async function readSampleRange(file, idx, i0, i1, deadline) {
   return arr;
 }
 
+function withTimeout(p, ms, msg) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]); }
 let mp4boxPromise = null;
 function loadMp4Box() {
   if (window.MP4Box) return Promise.resolve(window.MP4Box);
@@ -808,7 +809,14 @@ async function encodeFast(file, enc, out, octx, W, H, prog, getErr) {
     error: (e) => { decErr = e; },
   });
   dec.configure(dcfg);
-  const wait = async () => { while ((dec.decodeQueueSize > 6 || enc.encodeQueueSize > 6) && !decErr && !getErr()) await new Promise((r) => setTimeout(r, 4)); };
+  const wait = async () => {
+    // 部品が止まったままなら、あきらめて知らせる（ずっと待ち続けないように）
+    const until = Date.now() + 20000;
+    while ((dec.decodeQueueSize > 6 || enc.encodeQueueSize > 6) && !decErr && !getErr()) {
+      if (Date.now() > until) throw new Error("動画を作る部品が止まりました");
+      await new Promise((r) => setTimeout(r, 4));
+    }
+  };
   for (let i = 0; i < samples.length; i++) {
     const sm = samples[i];
     if (decErr) throw decErr;
@@ -816,7 +824,7 @@ async function encodeFast(file, enc, out, octx, W, H, prog, getErr) {
     dec.decode(new EncodedVideoChunk({ type: sm.is_sync ? "key" : "delta", timestamp: Math.round(1000000 * sm.cts / sm.timescale), duration: Math.round(1000000 * sm.duration / sm.timescale), data: sm.data }));
     if (i % 4 === 0) await wait();
   }
-  await dec.flush(); dec.close();
+  await withTimeout(dec.flush(), 30000, "コマの取り出しが終わりませんでした"); dec.close();
   if (decErr) throw decErr;
   // ほとんど取り出せなかった時は、再生しながら作る方にまかせる
   if (n < Math.max(1, total * 0.8)) throw new Error("取り出せたコマが少なすぎました（" + n + "／" + total + "）");
@@ -895,6 +903,7 @@ $("saveBtn").addEventListener("click", async () => {
           const key = t - lastKey >= 2;
           if (key) lastKey = t;
           const fr = new VideoFrame(out, { timestamp: ts, duration: Math.round(1000000 / FPS) });
+          if (enc.encodeQueueSize > 60) { reject(new Error("動画を作る部品が止まりました")); return; }
           enc.encode(fr, { keyFrame: key || n === 0 }); fr.close(); n++; lastTs = ts;
           prog.value = Math.min(99, Math.round(t / Math.max(0.1, st.dur) * 100));
         }
@@ -913,7 +922,7 @@ $("saveBtn").addEventListener("click", async () => {
     v.pause();
     window.__stampFrames = n;
     }
-    await enc.flush(); enc.close();
+    await withTimeout(enc.flush(), 30000, "動画を作る部品が止まりました"); enc.close();
     if (encErr) throw encErr;
     // 映像：最初の鍵になる画（key）から入れる。時間は前より後ろになるように並べる
     let firstV = true, lastV = -1;
