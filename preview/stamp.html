@@ -50,6 +50,12 @@
   .dl{ display:block; text-align:center; background:#1e7a45; color:#fff !important; text-decoration:none; padding:14px; border-radius:14px; font-weight:900; margin-top:10px; }
   .pick{ display:flex; flex-direction:column; gap:10px; }
   .timebox{ display:none; margin-top:8px; padding:10px; border-radius:12px; background:#f7f2fd; font-size:14px; }
+  .sl{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#f7f2fd; margin-top:6px; padding:8px 10px; }
+  .sl.on{ outline:3px solid var(--accent); }
+  .sl .ic{ width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:26px; flex:none; }
+  .sl .ic img{ max-width:40px; max-height:40px; }
+  .sl .tx{ font-size:14px; color:var(--ink); line-height:1.4; }
+  .sl .tx small{ display:block; color:var(--sub); font-weight:400; }
   .lbl{ font-weight:800; margin-top:12px; font-size:15px; }
   input[type=file]{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
 </style>
@@ -97,7 +103,8 @@
   <section class="card" id="selCard" style="display:none">
     <h2 id="selTitle">③ 選んだスタンプ</h2>
     <div class="lbl">出す時間</div>
-    <div class="row seg" id="timeSeg"><button type="button" data-v="all" class="on">最初から最後まで</button><button type="button" data-v="range">時間を決める</button></div>
+    <div class="row seg" id="timeSeg"><button type="button" data-v="all" class="on">最初から最後まで</button><button type="button" data-v="scene" id="sceneBtn">この場面だけ</button><button type="button" data-v="range" id="rangeBtn">時間を決める</button></div>
+    <p class="hint" id="sceneText" style="display:none"></p>
     <div class="timebox" id="timeBox">
       <div id="rangeText">0:00.0 〜 0:00.0</div>
       <div class="row"><button type="button" id="setInBtn">⏱ ここから</button><button type="button" id="setOutBtn">ここまで ⏱</button></div>
@@ -113,10 +120,15 @@
     </div>
     <div class="row"><button type="button" id="delBtn">🗑 このスタンプを消す</button></div>
   </section>
+  <section class="card" id="listCard" style="display:none">
+    <h2>置いたスタンプ</h2>
+    <p class="hint">押すと、そのスタンプが出る場面に移って選べます。</p>
+    <div id="stampList"></div>
+  </section>
   <section class="card">
     <button type="button" class="main" id="saveBtn">💾 スタンプ付きで保存する</button>
     <progress id="saveProg" max="100" value="0"></progress>
-    <p class="status" id="saveStatus">スタンプを置いたら押してください。動画の長さと同じくらいの時間がかかります。</p>
+    <p class="status" id="saveStatus">スタンプを置いたら押してください。たいていは、動画の長さより短い時間でできます。</p>
     <div id="result"></div>
   </section>
 </div>
@@ -154,13 +166,13 @@ function idbGetFrom(db, key) {
 }
 async function checkLast() {
   const e = await idbGetFrom("svm-files-easy", "resultVideo");
-  if (e && e.blob) { $("lastEasyBtn").style.display = ""; $("lastEasyBtn").onclick = () => openVideo(e.blob, "かんたん編集の動画"); }
+  if (e && e.blob) { $("lastEasyBtn").style.display = ""; $("lastEasyBtn").onclick = () => openVideo(e.blob, "かんたん編集の動画", e.scenes); }
   const p = await idbGetFrom("svm-files-preview", "resultVideo");
-  if (p && p.blob) { $("lastProBtn").style.display = ""; $("lastProBtn").onclick = () => openVideo(p.blob, "こだわり編集の動画"); }
+  if (p && p.blob) { $("lastProBtn").style.display = ""; $("lastProBtn").onclick = () => openVideo(p.blob, "こだわり編集の動画", p.scenes); }
 }
 $("pickBtn").addEventListener("click", () => $("fileInput").click());
 $("fileInput").addEventListener("change", () => { const f = $("fileInput").files && $("fileInput").files[0]; $("fileInput").value = ""; if (f) openVideo(f, f.name); });
-async function openVideo(blob, name) {
+async function openVideo(blob, name, scenes) {
   setStatus($("pickStatus"), "動画を読み込んでいます…");
   if (st.url) { try { URL.revokeObjectURL(st.url); } catch (e) {} }
   st.file = blob; st.url = URL.createObjectURL(blob);
@@ -168,6 +180,9 @@ async function openVideo(blob, name) {
   const ok = await new Promise((r) => { v.onloadedmetadata = () => r(true); v.onerror = () => r(false); setTimeout(() => r(false), 15000); });
   if (!ok || !v.videoWidth) { setStatus($("pickStatus"), "この動画は読み込めませんでした。別の動画を選んでください。", "warn"); return; }
   st.dur = v.duration || 0;
+  // 場面の区切り（こだわり・かんたん編集で作った動画だけ）。長さが合わない時は使わない
+  st.scenes = Array.isArray(scenes) && scenes.length && Math.abs(scenes[scenes.length - 1].end - st.dur) < 1.5 ? scenes : null;
+  st.stamps = []; st.sel = null; updSelCard(); renderList();
   // 出来上がりの大きさ：元の動画と同じ（長い辺は1280まで）
   let W = v.videoWidth, H = v.videoHeight;
   const s = Math.min(1, 1280 / Math.max(W, H));
@@ -219,16 +234,45 @@ function addStamp(kind, src, extra) {
     if (im.complete) fit(); else im.addEventListener("load", fit, { once: true });
   }
   if (kind === "mosaic") { s.w = base * 0.3; s.h = base * 0.3; s.anim = "none"; }
+  // 場面の区切りがある動画では、置いた時に見ている写真の間だけ出すのを最初にする
+  if (st.scenes && kind !== "mosaic") { const sc = sceneAt(v.currentTime); if (sc && /^写真/.test(sc.label) && st.scenes.length > 1) { s.time = "scene"; s.t0 = sc.start; s.t1 = sc.end; s.sceneLabel = sc.label; } }
   st.stamps.push(s); select(s);
   if (!st.playing) draw();
 }
-function select(s) { st.sel = s; updSelCard(); draw(); }
+function select(s) { st.sel = s; updSelCard(); renderList(); draw(); }
+function stampName(s) { return s.kind === "emoji" ? "絵文字" : s.kind === "mosaic" ? (s.shape === "circle" ? "丸のモザイク" : "四角のモザイク") : (/mitchie/.test(s.src) ? "みっちー" : "画像"); }
+function renderList() {
+  const box = $("stampList"); if (!box) return;
+  $("listCard").style.display = st.stamps.length ? "" : "none";
+  box.innerHTML = "";
+  st.stamps.forEach((s, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sl" + (s === st.sel ? " on" : "");
+    const ic = document.createElement("span"); ic.className = "ic";
+    if (s.kind === "emoji") ic.textContent = s.src; else if (s.kind === "mosaic") ic.textContent = s.shape === "circle" ? "⚪" : "🔲"; else { const im = document.createElement("img"); im.src = s.src; im.alt = ""; ic.appendChild(im); }
+    const tx = document.createElement("span"); tx.className = "tx";
+    tx.innerHTML = (i + 1) + ". " + stampName(s) + "<small>" + (s.time === "all" ? "最初から最後まで" : s.time === "scene" ? (s.sceneLabel || "この場面") + "（" + fmt1(s.t0) + "〜" + fmt1(s.t1) + "）" : fmt1(s.t0) + "〜" + fmt1(s.t1)) + "</small>";
+    b.appendChild(ic); b.appendChild(tx);
+    b.onclick = () => {
+      if (st.playing) { v.pause(); st.playing = false; $("playBtn").textContent = "▶ 再生"; }
+      if (!stampVisible(s, v.currentTime)) { try { v.currentTime = Math.min(st.dur - 0.05, s.t0 + 0.05); } catch (e) {} }
+      select(s);
+      window.scrollTo({ top: $("stage").offsetTop, behavior: "smooth" });
+    };
+    box.appendChild(b);
+  });
+}
 function updSelCard() {
   const s = st.sel;
   $("selCard").style.display = s ? "" : "none";
   if (!s) return;
   $("selTitle").textContent = "③ 選んだスタンプ（" + (s.kind === "emoji" ? s.src : s.kind === "mosaic" ? (s.shape === "circle" ? "丸のモザイク" : "四角のモザイク") : "画像") + "）";
   [...$("timeSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.v === s.time));
+  // 場面の区切りがある動画：「この写真の間だけ」。ない動画：「ここから・ここまで」
+  $("sceneBtn").style.display = st.scenes ? "" : "none";
+  $("rangeBtn").style.display = st.scenes ? "none" : "";
+  if (st.scenes) { const sc = sceneAt(v.currentTime); $("sceneBtn").textContent = sc && /^写真/.test(sc.label) ? "この写真の間だけ" : "この場面だけ"; }
+  $("sceneText").style.display = s.time === "scene" ? "" : "none";
+  if (s.time === "scene") $("sceneText").textContent = "「" + (s.sceneLabel || "この場面") + "」（" + fmt1(s.t0) + "〜" + fmt1(s.t1) + "）の間だけ出ます。別の場面にしたい時は、その場面でもう一度押してください。";
   $("timeBox").style.display = s.time === "range" ? "block" : "none";
   $("rangeText").textContent = fmt1(s.t0) + " 〜 " + fmt1(s.t1) + "（" + Math.max(0, s.t1 - s.t0).toFixed(1) + "秒）";
   $("animWrap").style.display = s.kind === "mosaic" ? "none" : "";
@@ -236,14 +280,22 @@ function updSelCard() {
   [...$("animSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.v === s.anim));
   [...$("mosSeg").children].forEach((b) => b.classList.toggle("on", +b.dataset.v === s.strength));
 }
-$("timeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.time = b.dataset.v; if (st.sel.time === "range" && !(st.sel.t1 > st.sel.t0)) { st.sel.t0 = v.currentTime; st.sel.t1 = Math.min(st.dur, v.currentTime + 3); } updSelCard(); draw(); });
+$("timeSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || !st.sel) return;
+  const s = st.sel; s.time = b.dataset.v;
+  if (s.time === "scene") { const sc = sceneAt(v.currentTime); if (sc) { s.t0 = sc.start; s.t1 = sc.end; s.sceneLabel = sc.label; } else s.time = "all"; }
+  if (s.time === "range" && !(s.t1 > s.t0)) { s.t0 = v.currentTime; s.t1 = Math.min(st.dur, v.currentTime + 3); }
+  updSelCard(); renderList(); draw();
+});
+function sceneAt(t) { if (!st.scenes) return null; return st.scenes.find((x) => t >= x.start && t < x.end) || st.scenes[st.scenes.length - 1]; }
 $("animSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.anim = b.dataset.v; updSelCard(); draw(); });
 $("mosSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.strength = +b.dataset.v; updSelCard(); draw(); });
-$("setInBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; s.t0 = v.currentTime; if (s.t1 <= s.t0 + 0.2) s.t1 = Math.min(st.dur, s.t0 + 3); updSelCard(); draw(); });
-$("setOutBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; s.t1 = v.currentTime; if (s.t1 <= s.t0 + 0.2) s.t0 = Math.max(0, s.t1 - 3); updSelCard(); draw(); });
+$("setInBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; const t = v.currentTime; if (t >= s.t1 - 0.1) { s.t0 = t; s.t1 = Math.min(st.dur, t + 3); } else s.t0 = t; timeMsg(""); updSelCard(); renderList(); draw(); });
+$("setOutBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; const t = v.currentTime; if (t <= s.t0 + 0.1) { timeMsg("「ここまで」は、「ここから」より後の場面で押してください"); return; } s.t1 = t; timeMsg(""); updSelCard(); renderList(); draw(); });
+function timeMsg(m) { let el = $("timeMsg"); if (!el) { el = document.createElement("p"); el.id = "timeMsg"; el.className = "status warn"; $("timeBox").appendChild(el); } el.textContent = m; el.style.display = m ? "" : "none"; }
 function removeStamp(s) {
   const i = st.stamps.indexOf(s); if (i < 0) return;
-  st.stamps.splice(i, 1); st.undo = { s, i };
+  st.stamps.splice(i, 1); st.undo = { s, i }; renderList();
   if (st.sel === s) select(null); else draw();
   $("toastMsg").textContent = "スタンプを消しました";
   $("toast").style.display = "flex";
@@ -274,10 +326,10 @@ $("addMosRect").addEventListener("click", () => addStamp("mosaic", "", { shape: 
 $("addMosCircle").addEventListener("click", () => addStamp("mosaic", "", { shape: "circle" }));
 
 /* ---------- 描く ---------- */
-function stampVisible(s, t) { return s.time === "all" || (t >= s.t0 && t < s.t1); }
+function stampVisible(s, t) { if (s.time === "all") return true; return t >= s.t0 && (t < s.t1 || (s.time === "range" && t <= s.t1 + 0.001)); }
 function animTransform(s, t) {
   // 返す：[大きさの倍率, 上下のずれ, 追加の回転]
-  const start = s.time === "range" ? s.t0 : 0;
+  const start = s.time === "all" ? 0 : s.t0;
   if (s.anim === "pop") { const u = (t - start) / 0.3; if (u < 0) return [0, 0, 0]; if (u >= 1) return [1, 0, 0]; return [u < 0.6 ? (u / 0.6) * 1.25 : 1.25 - (u - 0.6) / 0.4 * 0.25, 0, 0]; }
   if (s.anim === "float") { const p = Math.sin((t - start) / 2.4 * Math.PI * 2); return [1, p * s.h * 0.06, p * 0.1]; }
   return [1, 0, 0];
@@ -370,7 +422,8 @@ function hitStamp(p) {
 }
 view.addEventListener("pointerdown", (e) => {
   if (!st.file || st.exporting) return;
-  view.setPointerCapture(e.pointerId);
+  if (e.isPrimary) { ptrs.clear(); drag = null; } // 新しく触った時は、前の指の記録を消して数え直す
+  try { view.setPointerCapture(e.pointerId); } catch (x) {}
   const p = toCanvas(e); ptrs.set(e.pointerId, p);
   if (st.playing) { v.pause(); st.playing = false; $("playBtn").textContent = "▶ 再生"; }
   const s = st.sel, R = 22 * st.W / view.clientWidth;
@@ -414,7 +467,7 @@ view.addEventListener("pointermove", (e) => {
   draw();
 });
 const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2 && drag && drag.mode === "pinch") drag = null; if (!ptrs.size) drag = null; };
-view.addEventListener("pointerup", endPtr); view.addEventListener("pointercancel", endPtr);
+view.addEventListener("pointerup", endPtr); view.addEventListener("pointercancel", endPtr); view.addEventListener("lostpointercapture", endPtr);
 
 /* ---------- 保存（書き出し） ---------- */
 /* ---- MP4の音の目次を読む部品（こだわり編集と同じもの） ---- */
