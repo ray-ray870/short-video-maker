@@ -6,6 +6,10 @@ on:
     branches: [ios-sim-test]
     paths: [".github/workflows/android-chrome-test.yml"]
   workflow_dispatch:
+    inputs:
+      only:
+        description: "通しの字幕・単語のテストだけ行う（1）"
+        default: "0"
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -23,13 +27,16 @@ jobs:
         run: |
           nohup python3 ios-test/server.py 8000 > server.log 2>&1 &
           sleep 2
+      - name: "v157 通しの字幕・進み具合・単語・色付け"
+        run: python3 ios-test/run_chrome.py u_words 1800 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&uitest=1&scripts=uitest6.js"
       - name: "v149 いろいろな使い方 かんたん"
+        if: always() && github.event.inputs.only != '1'
         run: python3 ios-test/run_chrome.py u_easy 1800 "mode=auto&reset=1&app=/preview/easy.html&decode=none&files=real5.mp4&uitest=1"
       - name: "v149 いろいろな使い方 こだわり"
-        if: always()
+        if: always() && github.event.inputs.only != '1'
         run: python3 ios-test/run_chrome.py u_pro 1800 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&uitest=1"
       - name: "v149 ナレーション"
-        if: always()
+        if: always() && github.event.inputs.only != '1'
         run: python3 ios-test/run_chrome.py u_narr 1800 "mode=auto&reset=1&app=/preview/pro.html&decode=none&files=real5.mp4&uitest=1&scripts=uitest3.js"
       - name: Server log
         if: always()
