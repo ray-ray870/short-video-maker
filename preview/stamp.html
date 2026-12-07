@@ -930,6 +930,7 @@ $("saveBtn").addEventListener("click", async () => {
   const prog = $("saveProg"); prog.style.display = "block"; prog.value = 0;
   if (st.playing) { v.pause(); st.playing = false; $("playBtn").textContent = "▶ 再生"; }
   const keepSel = st.sel; st.sel = null; updSelCard();
+  st.listSig = stampSig(); // この内容で作る
   try {
     setStatus($("saveStatus"), "音を準備しています…");
     let audio = null;
