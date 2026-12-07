@@ -48,6 +48,7 @@
   .label{ font-size:16px; font-weight:800; color:var(--deep); }
   .card.active .label{ color:#fff; }
   /* 説明は、選んだボタンの方を向いた吹き出しに入れる */
+  .stamp-link{ display:block; margin:14px auto 0; width:100%; text-align:center; text-decoration:none; background:#fff; color:var(--accent); border:2px solid var(--accent); border-radius:999px; padding:13px 10px; font-weight:900; font-size:16px; box-shadow:0 4px 12px rgba(91,42,134,.10); }
   .desc{ position:relative; min-height:2.8em; margin:16px 0 4px; padding:12px 14px; background:#fff; border:2px solid #c9b2ea; border-radius:16px; text-align:left; font-size:15px; font-weight:700; line-height:1.6; color:#3b1d5c; box-shadow:0 4px 12px rgba(91,42,134,.10); }
   .desc::before, .desc::after{ content:""; position:absolute; left:var(--ax,25%); transform:translateX(-50%); border:solid transparent; }
   .desc::before{ top:-14px; border-width:0 12px 14px; border-bottom-color:#c9b2ea; }
@@ -106,6 +107,7 @@
     追加した後は、<b>ホーム画面のアイコンから</b>使ってください（Safariで保存した作業は、ホーム画面のアプリには引き継がれません）。
   </div>
 
+  <a class="stamp-link" href="stamp.html">🌟 できた動画にスタンプを付ける</a>
   <button type="button" class="share-app" id="shareAppBtn">📤 このアプリをオススメする</button>
   <div class="share-note" id="shareAppNote">LINEなどで、アプリのリンクを送れます</div>
 

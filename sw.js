@@ -8,6 +8,7 @@ const ASSETS = [
   "./index.html",
   "./easy.html",
   "./pro.html",
+  "./stamp.html",
   "./manifest.webmanifest",
   "./アイコン192.png",
   "./アイコン512.png",
