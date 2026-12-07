@@ -310,6 +310,7 @@
   .pp-warn{ font-size:13px; color:#a05a00; font-weight:700; margin-top:4px; }
   .pp-allhead{ font-weight:800; color:#5b2a86; }
   .pp-adv{ display:block; width:100%; text-align:left; margin:12px 0; background:#f4effa; border:none; border-radius:12px; padding:12px; font:inherit; font-size:15px; font-weight:800; color:#5b2a86; cursor:pointer; }
+  .pp-color-photo{ font-weight:800; color:#3b1d5c; font-size:14px; margin:10px 0 4px; }
   .pp-each{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
   .pp-each .row{ display:flex; align-items:center; gap:10px; }
   .pp-each img{ width:44px; height:44px; object-fit:cover; border-radius:8px; flex:0 0 auto; }
@@ -669,7 +670,7 @@ const state = {
   bgMode: "blur", topText: "", topMarks: {}, topColor: "white",
   audioData: null, audioPromise: null, asrWorker: null, asrPhase: "",
   audioCtx: null, mediaSource: null, audioDest: null, resultUrl: null, resultDownloaded: false,
-  mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrSubOnly: false, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
+  mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrSubOnly: false, ppAdvanced: true, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
   narrPcm16: null, narrReady: false, tokenizer: null, tokenizerPromise: null,
   previewMuted: false,
 };
@@ -956,7 +957,7 @@ function applySubOnlySecs() {
   return ch;
 }
 function photoOnly() { return !!(state.items && state.items.length) && state.items.every((it) => it.kind === "photo"); }
-function photoNarrMode() { return state.photoNarr === "all" && state.ppAdvanced ? "all" : "per"; }
+function photoNarrMode() { return state.photoNarr === "all" ? "all" : "per"; }
 function perPhotoActive() { return state.mode === "narr" && photoOnly() && photoNarrMode() === "per"; }
 function allPhotoActive() { return state.mode === "narr" && photoOnly() && photoNarrMode() === "all"; }
 const PHOTO_SEC_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30];
@@ -1040,7 +1041,7 @@ function refreshBoxSpans() {
 function updFitTotal() {
   if (!els.narrFitTotal) return;
   const boxes = state.boxes || [];
-  if (state.mode !== "narr" || !boxes.length || (photoOnly() && !state.ppAdvanced)) { els.narrFitTotal.style.display = "none"; return; }
+  if (state.mode !== "narr" || !boxes.length || photoOnly()) { els.narrFitTotal.style.display = "none"; return; }
   const totalVideo = totalOutputSec();
   let est = 0, act = 0, allAct = true;
   boxes.forEach((b) => { est += boxEstSec(b); if (b.audioDur > 0) act += b.audioDur; else allAct = false; });
@@ -3653,7 +3654,7 @@ function renderBoxes() {
     if (updLive) { if (b._liveEl && !b._liveEl.parentNode) editBox.appendChild(b._liveEl); updLive(); }
     if (!b.marks || typeof b.marks !== "object") b.marks = {};
     const subSrc = (b.subText && b.subText.trim()) ? b.subText : (b.text || "");
-    if (!state.narrNoSub && !((pp || ap) && !state.ppAdvanced)) {
+    if (!state.narrNoSub && !pp) {
       const cbox = buildColorChips("🎨 字幕の色付け（タップで色変更：青→黄色→赤→解除）", subSrc, b.marks, () => { syncNarrationSegments(); renderBoxes(); saveState(); }, renderBoxes);
       if (cbox) div.appendChild(cbox);
     }
@@ -3661,7 +3662,7 @@ function renderBoxes() {
     fit.className = "fit-line";
     fit.textContent = "字幕を入れると、入る時間が出ます";
     updFitFn = () => refreshBoxSpans();
-    if (!((pp || ap) && !state.ppAdvanced)) div.appendChild(fit);
+    if (!(pp || ap)) div.appendChild(fit);
     const foot = document.createElement("div");
     foot.style.cssText = "display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap";
     const st = document.createElement("span");
@@ -3688,9 +3689,32 @@ function renderBoxes() {
     els.boxList.appendChild(div);
   });
   if (els.addBoxBtn) els.addBoxBtn.style.display = fixedUi ? "none" : "";
+  renderPpColorAll(pp);
   refreshBoxSpans();
   updFitTotal();
   saveState();
+}
+function renderPpColorAll(pp) {
+  // 写真ごとにナレーションの時：全部の写真の言葉を1か所に並べて、そこで色を付ける
+  let box = document.getElementById("ppColorAll");
+  if (!box) { box = document.createElement("div"); box.id = "ppColorAll"; els.boxList.insertAdjacentElement("afterend", box); }
+  box.innerHTML = "";
+  if (!pp || state.narrNoSub) { box.style.display = "none"; return; }
+  const wrap = document.createElement("div"); wrap.className = "color-box";
+  const lab = document.createElement("div"); lab.className = "color-label"; lab.textContent = "🎨 字幕の色付け（タップで色変更：青→黄色→赤→解除）"; wrap.appendChild(lab);
+  let any = false;
+  state.boxes.forEach((b, i) => {
+    const src = (b.subText && b.subText.trim()) ? b.subText : (b.text || "");
+    if (!src.trim()) return;
+    if (!b.marks || typeof b.marks !== "object") b.marks = {};
+    const cb = buildColorChips("", src, b.marks, () => { syncNarrationSegments(); renderBoxes(); saveState(); }, renderBoxes, true);
+    if (!cb) return;
+    any = true;
+    const h = document.createElement("div"); h.className = "pp-color-photo"; h.textContent = "写真" + (i + 1);
+    wrap.appendChild(h); wrap.appendChild(cb);
+  });
+  if (!any) { const n = document.createElement("div"); n.className = "hint"; n.textContent = "写真ごとに文を書くと、ここに言葉が並びます。"; wrap.appendChild(n); }
+  box.appendChild(wrap); box.style.display = "";
 }
 els.addBoxBtn.addEventListener("click", () => {
   const last = state.boxes[state.boxes.length - 1];
@@ -4371,16 +4395,18 @@ function wordChips(text, redraw) {
   }, 300);
   return null;
 }
-function buildColorChips(label, text, marks, onChange, redraw) {
+function buildColorChips(label, text, marks, onChange, redraw, inner) {
   // 色付けのボタン。押した場所だけ色が変わる（「#位置:言葉」で覚える）
   const chips = wordChips(text, redraw);
-  if (chips && chips.length < 2) return null;
+  if (chips && chips.length < (inner ? 1 : 2)) return null;
   const cbox = document.createElement("div");
-  cbox.className = "color-box";
-  const hint = document.createElement("div");
-  hint.className = "color-label";
-  hint.textContent = label;
-  cbox.appendChild(hint);
+  cbox.className = inner ? "color-inner" : "color-box";
+  if (label) {
+    const hint = document.createElement("div");
+    hint.className = "color-label";
+    hint.textContent = label;
+    cbox.appendChild(hint);
+  }
   if (!chips) { const w = document.createElement("div"); w.className = "hint"; w.textContent = "⏳ 単語を読み込み中…（はじめての時は少しかかります）"; cbox.appendChild(w); return cbox; }
   const row = document.createElement("div");
   row.className = "chip-row";
@@ -5970,7 +5996,7 @@ async function restoreSave(withVideo, d) {
   state.bgmVol = d.bgmVol || "mid";
   updBgmVolBtns();
   renderBgmList();
-  state.ppAdvanced = !!d.ppAdvanced; state.photoNarr = d.photoNarr === "all" && state.ppAdvanced ? "all" : "per";
+  state.ppAdvanced = true; state.photoNarr = d.photoNarr === "all" ? "all" : "per";
   state.perBackup = d.perBackup && Array.isArray(d.perBackup.list) ? d.perBackup : null; state.allSecMode = d.allSecMode === "each" ? "each" : "even";
   state.boxes = (d.boxes || []).map((b) => ({ start: b.start || 0, end: b.end || 0, text: b.text || "", subText: b.subText || "", marks: b.marks || {}, linked: b.linked !== false, pcm: null, audioDur: 0, genKey: b.genKey || "", playUrl: null }));
   state.narrReady = false;
@@ -6612,7 +6638,7 @@ function updPhotoNarrUi() {
   if ($p("narrHint")) $p("narrHint").style.display = po ? "none" : "";
   // 写真だけの時は、最初の説明も写真向けに
   const ns = els.narrStatus;
-  const DEF_V = "範囲を決めてから、BOXに文字を入れてください。", DEF_P = "写真ごとにセリフを書いてから、「🗣 AIナレーション音声を作る」を押してください。";
+  const DEF_V = "範囲を決めてから、BOXに文字を入れてください。", DEF_P = "写真ごとに文を書いてから、「🗣 AIナレーション音声を作る」を押してください。";
   if (ns && !/warn|ok/.test(ns.className)) {
     if (po && ns.textContent.indexOf(DEF_V) === 0) ns.textContent = ns.textContent.replace(DEF_V, DEF_P);
     else if (!po && ns.textContent.indexOf(DEF_P) === 0) ns.textContent = ns.textContent.replace(DEF_P, DEF_V);
@@ -6620,7 +6646,7 @@ function updPhotoNarrUi() {
   if ($p("ppOpt")) $p("ppOpt").style.display = po && state.ppAdvanced ? "" : "none";
   const adv = $p("ppAdvBtn");
   if (adv) {
-    adv.style.display = po ? "" : "none";
+    adv.style.display = "none"; // くわしく設定はなくした（写真ごと／通し・秒数は、いつも出す）
     adv.innerHTML = (state.ppAdvanced ? "▼ ⚙ くわしく設定を閉じる" : "▶ ⚙ くわしく設定") + "<small>表示秒数・字幕の色付け・通しのナレーション</small>";
   }
   if (!po) return;
@@ -6668,7 +6694,7 @@ function updPhotoNarrUi() {
   if ($p("ppAllBtn")) $p("ppAllBtn").addEventListener("click", () => change(() => { state.photoNarr = "all"; }));
   if ($p("ppEvenBtn")) $p("ppEvenBtn").addEventListener("click", () => change(() => { state.allSecMode = "even"; }));
   if ($p("ppEachBtn")) $p("ppEachBtn").addEventListener("click", () => change(() => { state.allSecMode = "each"; }));
-  if ($p("ppAdvBtn")) $p("ppAdvBtn").addEventListener("click", () => { const before = photoNarrMode(); state.ppAdvanced = !state.ppAdvanced; if (!state.ppAdvanced) state.photoNarr = "per"; if (photoNarrMode() !== before) state.narrReady = false; renderBoxes(); syncNarrationSegments(); saveState(); });
+  if (false && $p("ppAdvBtn")) $p("ppAdvBtn").addEventListener("click", () => { const before = photoNarrMode(); state.ppAdvanced = !state.ppAdvanced; if (!state.ppAdvanced) state.photoNarr = "per"; if (photoNarrMode() !== before) state.narrReady = false; renderBoxes(); syncNarrationSegments(); saveState(); });
 })();
 </script>
 </body>
