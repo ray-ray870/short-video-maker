@@ -2280,9 +2280,15 @@ function stopNarrSrc() {
 }
 function startNarrPiece() {
   if (!playAll || !playAll.narrBuf || !playAll.narrCtx) return;
-  stopNarrSrc();
   const p = playAll.queue[playAll.idx];
   if (!p) return;
+  // 声が流れ続けていて、位置がほぼ合っていれば、流し直さない（流し直すと、鳴る前の声が捨てられて一文字切れるため）
+  if (playAll.narrSrc && playAll.narrT0 != null) {
+    const want = p.offset + (playAll.curInner || 0);
+    const now = playAll.narrOff0 + (playAll.narrCtx.currentTime - playAll.narrT0);
+    if (Math.abs(now - want) < 0.35) return;
+  }
+  stopNarrSrc();
   try {
     if (playAll.narrCtx.state === "suspended") playAll.narrCtx.resume();
     const src = playAll.narrCtx.createBufferSource();
@@ -4026,7 +4032,8 @@ self.onmessage = async (e) => {
       }
       const pieces = []; // { pcm, gapAfter, t, bi }
       for (let k = 0; k < plan.length; k++) {
-        const ph = workerTextToPhonemes(plan[k].t);
+        const tt = /[。！？!?、，,.]$/.test(plan[k].t) ? plan[k].t : plan[k].t + "。";
+        const ph = workerTextToPhonemes(tt);
         if (ph) pieces.push({ pcm: await runKokoro(ph, d.voice), gapAfter: plan[k].gap, t: plan[k].t, bi: plan[k].bi });
         self.postMessage({ type: "genprog", id: d.id, done: k + 1, total: plan.length });
       }
@@ -4234,7 +4241,7 @@ async function generateNarrationInner() {
     els.narrProgress.value = 0; // ダウンロードの進み具合を、声を作る進み具合に持ち込まない
     for (let i = 0; i < targets.length; i++) {
       const b = targets[i];
-      const key = "v4|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
+      const key = "v5|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
       if (!(b.pcm && b.genKey === key && Array.isArray(b.chunks) && b.chunks.length)) {
         setStatus(els.narrStatus, "BOX " + (state.boxes.indexOf(b) + 1) + " の音声を作っています…（" + (i + 1) + "／" + targets.length + "）");
         const bi0 = i;
