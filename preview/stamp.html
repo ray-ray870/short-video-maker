@@ -114,8 +114,10 @@
   </section>
   <section class="card" id="selCard" style="display:none">
     <h2 id="selTitle">🎛 選んだスタンプの設定</h2>
+    <div class="guide">ここで決めるのは、今選んでいるスタンプ（点線の枠が付いているもの）だけです。スタンプは1個ずつ設定してください。</div>
     <div class="lbl">出す時間</div>
     <div class="row seg" id="timeSeg"><button type="button" data-v="all" class="on">最初から最後まで</button><button type="button" data-v="scene" id="sceneBtn">この場面だけ</button><button type="button" data-v="range" id="rangeBtn">時間を決める</button></div>
+    <p class="hint" id="timeHint"></p>
     <p class="hint" id="sceneText" style="display:none"></p>
     <div class="timebox" id="timeBox">
       <div id="rangeText">0:00.0 〜 0:00.0</div>
@@ -125,6 +127,7 @@
     <div id="animWrap">
       <div class="lbl">動き</div>
       <div class="row seg" id="animSeg"><button type="button" data-v="none" class="on">止まったまま</button><button type="button" data-v="pop">ポンと出る</button><button type="button" data-v="float">ふわふわ</button></div>
+      <p class="hint">止まったまま：ずっと同じ ／ ポンと出る：出る時に、ポンッとふくらんで出てきます ／ ふわふわ：ゆっくり揺れます</p>
     </div>
     <div id="mosWrap" style="display:none">
       <div class="lbl">モザイクの強さ</div>
@@ -297,8 +300,11 @@ function updSelCard() {
   $("sceneBtn").style.display = st.scenes ? "" : "none";
   $("rangeBtn").style.display = st.scenes ? "none" : "";
   if (st.scenes) { const sc = sceneAt(v.currentTime); $("sceneBtn").textContent = sc && /^写真/.test(sc.label) ? "この写真の間だけ" : "この場面だけ"; }
+  $("timeHint").textContent = s.time === "all" ? "動画の間ずっと出ます。"
+    : s.time === "scene" ? "今プレビューで見ている写真の間だけ出ます。別の写真にしたい時は、プレビューをその写真まで進めてから、もう一度押してください。"
+    : "プレビューを止めた場面で「ここから」「ここまで」を押すと、その間だけ出ます。";
   $("sceneText").style.display = s.time === "scene" ? "" : "none";
-  if (s.time === "scene") $("sceneText").textContent = "「" + (s.sceneLabel || "この場面") + "」（" + fmt1(s.t0) + "〜" + fmt1(s.t1) + "）の間だけ出ます。別の場面にしたい時は、その場面でもう一度押してください。";
+  if (s.time === "scene") $("sceneText").textContent = "今は「" + (s.sceneLabel || "この場面") + "」（" + fmt1(s.t0) + "〜" + fmt1(s.t1) + "）に出ます。";
   $("timeBox").style.display = s.time === "range" ? "block" : "none";
   $("rangeText").textContent = fmt1(s.t0) + " 〜 " + fmt1(s.t1) + "（" + Math.max(0, s.t1 - s.t0).toFixed(1) + "秒）";
   $("animWrap").style.display = s.kind === "mosaic" ? "none" : "";
