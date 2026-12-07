@@ -2888,6 +2888,19 @@ function composeSrc(fctx, W2, H2, bgCtx, bgCanvas, src, seg) {
   if (seg && seg.text.trim()) drawSubtitle(fctx, seg.text.trim(), W2, H2, seg.marks || {}, mediaBottom);
   drawTopText(fctx, W2, H2, mediaTop < H2 * 0.06);
 }
+function sceneList(items) {
+  // 場面の区切り（スタンプの画面で「この写真の間だけ」に使う）
+  const out = []; let o = 0, ph = 0, rg = 0;
+  (items || []).forEach((it) => {
+    let label;
+    if (it.kind === "image" && it.item) label = "写真" + (++ph);
+    else if (it.kind === "range") label = "切り抜き" + (++rg);
+    else label = it.kind === "image" ? "差し込みの写真" : "差し込みの動画";
+    out.push({ start: +o.toFixed(3), end: +(o + it.dur).toFixed(3), label });
+    o += it.dur;
+  });
+  return out;
+}
 function buildTimeline(ranges) {
   const items = [];
   const byPos = {};
@@ -4040,7 +4053,8 @@ els.exportBtn.addEventListener("click", async () => {
     els.downloadLink.setAttribute("download", isMp4 ? "short-video.mp4" : "short-video.webm");
     els.mimeInfo.textContent = "形式：" + type + " ／ サイズ：" + (blob.size / 1024 / 1024).toFixed(1) + " MB";
     els.resultCard.style.display = "block";
-    try { await idbPut("resultVideo", { blob, type, downloaded: false }); } catch (e) {}
+    let scenes = null; try { scenes = sceneList(buildTimeline(ranges)); } catch (e) {}
+    try { await idbPut("resultVideo", { blob, type, downloaded: false, scenes }); } catch (e) {}
     state.resultDownloaded = false;
     updDownloadBtn();
     if (state.usedFallback && state.srtText) {
