@@ -56,6 +56,10 @@
   .sl .ic img{ max-width:40px; max-height:40px; }
   .sl .tx{ font-size:14px; color:var(--ink); line-height:1.4; }
   .sl .tx small{ display:block; color:var(--sub); font-weight:400; }
+  .badge{ display:inline-block; margin-left:8px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:800; vertical-align:middle; }
+  .badge.now{ background:#fff3b0; color:#5b2a86; }
+  .badge.done{ background:#e6f6ec; color:#1e7a45; }
+  .guide{ background:#fff8d6; border-radius:12px; padding:10px 12px; font-size:14px; font-weight:700; line-height:1.6; color:#5b3a00; margin:4px 0 10px; }
   .lbl{ font-weight:800; margin-top:12px; font-size:15px; }
   input[type=file]{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
 </style>
@@ -63,8 +67,12 @@
 <body>
 <header><a href="./" aria-label="トップに戻る">‹</a><h1>🌟 スタンプを付ける</h1><span class="ver">プレビュー版 v157</span></header>
 <div class="wrap">
+  <section class="card" id="pickDone" style="display:none">
+    <h2 style="margin:0">✓ ① 動画を選ぶ<span class="badge done">できました</span></h2>
+    <p class="hint" style="margin:6px 0 0"><span id="pickName"></span>　<a href="#" id="pickAgain" style="color:var(--accent)">別の動画にする</a></p>
+  </section>
   <section class="card" id="pickCard">
-    <h2>① 動画を選ぶ</h2>
+    <h2>① 動画を選ぶ<span class="badge now">👉 今ここ</span></h2>
     <p class="hint">スタンプを付けたい動画を選んでください。元の動画の音はそのまま残ります。</p>
     <div class="pick">
       <button type="button" id="lastEasyBtn" style="display:none">✂️ かんたん編集で作った動画を使う</button>
@@ -79,9 +87,9 @@
   <div class="bar"><button type="button" id="playBtn">▶ 再生</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生する位置"><span class="t" id="timeText">0:00 / 0:00</span></div>
 </div>
 <div class="wrap" id="editArea" style="display:none">
-  <p class="hint" style="text-align:center">スタンプは指で動かせます。右下の丸で大きさと向き、2本指でも変えられます</p>
-  <section class="card">
-    <h2>② スタンプを選ぶ</h2>
+  <section class="card" id="placeCard">
+    <h2>② スタンプを置く<span class="badge" id="b2"></span></h2>
+    <div class="guide">① 上のプレビューを「▶ 再生」して、スタンプを付けたい場面で「⏸ 止める」を押します<br>② 下からスタンプを選ぶと、プレビューに出てきます<br>③ 指で動かして、右下の丸（2本指でも）で大きさと向きを変えます</div>
     <div class="tabs" id="tabs">
       <button type="button" data-tab="emoji" class="on">😊 絵文字</button>
       <button type="button" data-tab="mitchie">🐧 みっちー</button>
@@ -99,9 +107,13 @@
       <p class="hint">顔などを隠すモザイクです。四角は、辺の丸で縦だけ・横だけも伸ばせます。</p>
       <div class="row"><button type="button" id="addMosRect">🔲 四角のモザイク</button><button type="button" id="addMosCircle">⚪ 丸のモザイク</button></div>
     </div>
+    <div id="listCard" style="display:none;margin-top:14px">
+      <div class="lbl" style="margin-top:0">置いたスタンプ（押すと、その場面に移ります）</div>
+      <div id="stampList"></div>
+    </div>
   </section>
   <section class="card" id="selCard" style="display:none">
-    <h2 id="selTitle">③ 選んだスタンプ</h2>
+    <h2 id="selTitle">🎛 選んだスタンプの設定</h2>
     <div class="lbl">出す時間</div>
     <div class="row seg" id="timeSeg"><button type="button" data-v="all" class="on">最初から最後まで</button><button type="button" data-v="scene" id="sceneBtn">この場面だけ</button><button type="button" data-v="range" id="rangeBtn">時間を決める</button></div>
     <p class="hint" id="sceneText" style="display:none"></p>
@@ -120,16 +132,16 @@
     </div>
     <div class="row"><button type="button" id="delBtn">🗑 このスタンプを消す</button></div>
   </section>
-  <section class="card" id="listCard" style="display:none">
-    <h2>置いたスタンプ</h2>
-    <p class="hint">押すと、そのスタンプが出る場面に移って選べます。</p>
-    <div id="stampList"></div>
-  </section>
-  <section class="card">
-    <button type="button" class="main" id="saveBtn">💾 スタンプ付きで保存する</button>
+  <section class="card" id="makeCard">
+    <h2>③ 動画を作る<span class="badge" id="b3"></span></h2>
+    <button type="button" class="main" id="saveBtn">🎬 スタンプ付きの動画を作る</button>
     <progress id="saveProg" max="100" value="0"></progress>
-    <p class="status" id="saveStatus">スタンプを置いたら押してください。たいていは、動画の長さより短い時間でできます。</p>
+    <p class="status" id="saveStatus">スタンプを置き終わったら押してください。たいていは、動画の長さより短い時間でできます。</p>
+  </section>
+  <section class="card" id="dlCard" style="display:none">
+    <h2>④ スマホに保存する<span class="badge now">👉 今ここ</span></h2>
     <div id="result"></div>
+    <p class="hint">押すと、スマホの「ダウンロード」に保存されます。写真のアプリで見る時は、ダウンロードから写真に移してください。</p>
   </section>
 </div>
 <div id="toast"><span id="toastMsg"></span><button type="button" id="undoBtn">元に戻す</button></div>
@@ -191,6 +203,8 @@ async function openVideo(blob, name, scenes) {
   view.width = W; view.height = H;
   layoutStage();
   $("stage").style.display = "block"; $("editArea").style.display = "block";
+  $("pickCard").style.display = "none"; $("pickDone").style.display = ""; $("stage").style.position = ""; $("pickName").textContent = name + "（" + fmt(v.duration || 0) + "）";
+  st.made = false; $("dlCard").style.display = "none"; $("result").innerHTML = "";
   setStatus($("pickStatus"), "「" + name + "」を読み込みました（" + fmt(st.dur) + "）。", "ok");
   try { v.currentTime = 0.01; } catch (e) {}
   v.onseeked = () => draw();
@@ -239,10 +253,22 @@ function addStamp(kind, src, extra) {
   st.stamps.push(s); select(s);
   if (!st.playing) draw();
 }
+function updSteps() {
+  const has = st.stamps.length > 0, made = !!st.made;
+  const b2 = $("b2"), b3 = $("b3");
+  b2.className = "badge " + (has ? "done" : "now"); b2.textContent = has ? "✓ " + st.stamps.length + "個" : "👉 今ここ";
+  b3.className = "badge " + (made ? "done" : has ? "now" : ""); b3.textContent = made ? "✓ できました" : has ? "👉 今ここ" : "";
+  b3.style.display = (made || has) ? "" : "none";
+}
 function select(s) { st.sel = s; updSelCard(); renderList(); draw(); }
+function stampSig() { return JSON.stringify(st.stamps.map((s) => [s.kind, s.src && s.src.length > 80 ? s.src.slice(-40) : s.src, s.time, s.t0, s.t1, s.anim, s.shape, s.strength, Math.round(s.x), Math.round(s.y), Math.round(s.w), Math.round(s.h), +s.rot.toFixed(2)])); }
 function stampName(s) { return s.kind === "emoji" ? "絵文字" : s.kind === "mosaic" ? (s.shape === "circle" ? "丸のモザイク" : "四角のモザイク") : (/mitchie/.test(s.src) ? "みっちー" : "画像"); }
 function renderList() {
   const box = $("stampList"); if (!box) return;
+  // スタンプを変えたら、前に作った動画は古くなる
+  if (st.made && st.listSig !== undefined && st.listSig !== stampSig()) { st.made = false; $("dlCard").style.display = "none"; $("stage").style.position = ""; setStatus($("saveStatus"), "スタンプを変えたので、もう一度「🎬 スタンプ付きの動画を作る」を押してください。"); }
+  st.listSig = stampSig();
+  updSteps();
   $("listCard").style.display = st.stamps.length ? "" : "none";
   box.innerHTML = "";
   st.stamps.forEach((s, i) => {
@@ -265,7 +291,7 @@ function updSelCard() {
   const s = st.sel;
   $("selCard").style.display = s ? "" : "none";
   if (!s) return;
-  $("selTitle").textContent = "③ 選んだスタンプ（" + (s.kind === "emoji" ? s.src : s.kind === "mosaic" ? (s.shape === "circle" ? "丸のモザイク" : "四角のモザイク") : "画像") + "）";
+  $("selTitle").textContent = "🎛 選んだスタンプの設定（" + (s.kind === "emoji" ? s.src : s.kind === "mosaic" ? (s.shape === "circle" ? "丸のモザイク" : "四角のモザイク") : "画像") + "）";
   [...$("timeSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.v === s.time));
   // 場面の区切りがある動画：「この写真の間だけ」。ない動画：「ここから・ここまで」
   $("sceneBtn").style.display = st.scenes ? "" : "none";
@@ -288,8 +314,8 @@ $("timeSeg").addEventListener("click", (e) => {
   updSelCard(); renderList(); draw();
 });
 function sceneAt(t) { if (!st.scenes) return null; return st.scenes.find((x) => t >= x.start && t < x.end) || st.scenes[st.scenes.length - 1]; }
-$("animSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.anim = b.dataset.v; updSelCard(); draw(); });
-$("mosSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.strength = +b.dataset.v; updSelCard(); draw(); });
+$("animSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.anim = b.dataset.v; updSelCard(); renderList(); draw(); });
+$("mosSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.sel) return; st.sel.strength = +b.dataset.v; updSelCard(); renderList(); draw(); });
 $("setInBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; const t = v.currentTime; if (t >= s.t1 - 0.1) { s.t0 = t; s.t1 = Math.min(st.dur, t + 3); } else s.t0 = t; timeMsg(""); updSelCard(); renderList(); draw(); });
 $("setOutBtn").addEventListener("click", () => { const s = st.sel; if (!s) return; const t = v.currentTime; if (t <= s.t0 + 0.1) { timeMsg("「ここまで」は、「ここから」より後の場面で押してください"); return; } s.t1 = t; timeMsg(""); updSelCard(); renderList(); draw(); });
 function timeMsg(m) { let el = $("timeMsg"); if (!el) { el = document.createElement("p"); el.id = "timeMsg"; el.className = "status warn"; $("timeBox").appendChild(el); } el.textContent = m; el.style.display = m ? "" : "none"; }
@@ -423,6 +449,7 @@ function hitStamp(p) {
 }
 view.addEventListener("pointerdown", (e) => {
   if (!st.file || st.exporting) return;
+  $("stage").style.position = "";
   if (e.isPrimary) { ptrs.clear(); drag = null; } // 新しく触った時は、前の指の記録を消して数え直す
   try { view.setPointerCapture(e.pointerId); } catch (x) {}
   const p = toCanvas(e); ptrs.set(e.pointerId, p);
@@ -467,7 +494,7 @@ view.addEventListener("pointermove", (e) => {
   keepInside(s);
   draw();
 });
-const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2 && drag && drag.mode === "pinch") drag = null; if (!ptrs.size) drag = null; };
+const endPtr = (e) => { if (drag && ptrs.size <= 1) renderList(); ptrs.delete(e.pointerId); if (ptrs.size < 2 && drag && drag.mode === "pinch") drag = null; if (!ptrs.size) drag = null; };
 view.addEventListener("pointerup", endPtr); view.addEventListener("pointercancel", endPtr); view.addEventListener("lostpointercapture", endPtr);
 
 /* ---------- 保存（書き出し） ---------- */
@@ -998,7 +1025,11 @@ $("saveBtn").addEventListener("click", async () => {
     $("result").innerHTML = "";
     const rv = document.createElement("video"); rv.src = url; rv.controls = true; rv.playsInline = true; $("result").appendChild(rv);
     const a = document.createElement("a"); a.href = url; a.download = name; a.className = "dl"; a.textContent = "⬇ スマホに保存する"; $("result").appendChild(a);
-    setStatus($("saveStatus"), "できました！ 下の動画で確かめて、「⬇ スマホに保存する」を押してください。" + (audio ? "" : "（元の動画の音を読み取れなかったので、音なしで作りました）"), "ok");
+    setStatus($("saveStatus"), "できました！ 下の④で、動画を確かめて保存してください。" + (audio ? "" : "（元の動画の音を読み取れなかったので、音なしで作りました）"), "ok");
+    st.made = true; updSteps();
+    // できた動画が上のプレビューに隠れないよう、保存の間はプレビューを付いてこないようにする
+    $("dlCard").style.display = ""; $("stage").style.position = "relative";
+    setTimeout(() => $("dlCard").scrollIntoView({ behavior: "smooth", block: "start" }), 200);
     window.__stampResult = { blob, frames: window.__stampMode === "fast" ? fastN : window.__stampFrames, audio: !!audio, mode: window.__stampMode };
   } catch (e) {
     setStatus($("saveStatus"), "うまく作れませんでした：" + (e && e.message ? e.message : e) + "　もう一度「💾 スタンプ付きで保存する」を押してください。", "warn");
@@ -1010,6 +1041,7 @@ $("saveBtn").addEventListener("click", async () => {
     if (keepSel && st.stamps.indexOf(keepSel) >= 0) select(keepSel); else draw();
   }
 });
+$("pickAgain").addEventListener("click", (e) => { e.preventDefault(); $("pickCard").style.display = ""; $("pickDone").style.display = "none"; window.scrollTo({ top: 0, behavior: "smooth" }); });
 checkLast();
 </script>
 </body>
