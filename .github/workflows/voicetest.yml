@@ -1,0 +1,11 @@
+name: voicetest
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && python -m playwright install --with-deps chrome
+      - run: sudo apt-get install -y xvfb mesa-vulkan-drivers
+      - run: xvfb-run -a python tools/vt.py
