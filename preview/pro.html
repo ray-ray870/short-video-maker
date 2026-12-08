@@ -174,6 +174,19 @@
   .tl-block{ min-width:36px; border-radius:8px; padding:6px 4px; font-size:11px; font-weight:700; color:#fff; text-align:center; cursor:pointer; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; border:2px solid transparent; box-sizing:border-box; }
   .tl-block.video{ background:#5B2A86; }
   .tl-block.photo{ background:#D96BA0; }
+  #tlEdit{ margin-top:10px; }
+  #tlEdit .tle-bubble{ position:relative; background:#f3edfb; border:2px solid #7b4fb5; border-radius:14px; padding:10px 12px; margin-bottom:14px; }
+  #tlEdit .tle-bubble::after{ content:""; position:absolute; left:50%; bottom:-13px; margin-left:-12px; border-left:12px solid transparent; border-right:12px solid transparent; border-top:13px solid #7b4fb5; }
+  #tlEdit .tle-bubble::before{ content:""; position:absolute; left:50%; bottom:-9px; margin-left:-9px; border-left:9px solid transparent; border-right:9px solid transparent; border-top:10px solid #f3edfb; z-index:1; }
+  #tlEdit .tle-title{ margin:0; font-size:17px; font-weight:700; color:#3d1f63; }
+  #tlEdit .tle-desc{ margin:4px 0 0; font-size:14px; color:#3d1f63; line-height:1.5; }
+  #tlEdit .tle-row{ display:flex; gap:6px; }
+  #tlEdit .tle-row button{ flex:1; min-width:0; padding:10px 4px; font-size:14px; margin:0; }
+  #tlEdit .tle-del{ color:#c0392b; }
+  #tlEdit .tle-ask{ display:none; margin-top:8px; background:#fdecea; border:2px solid #e2a3a0; border-radius:12px; padding:10px; text-align:center; }
+  #tlEdit .tle-ask p{ margin:0 0 8px; font-weight:700; color:#7a1f1a; font-size:15px; }
+  #tlEdit button:disabled{ background:#f4f0f9; color:#b9aecb; opacity:1; }
+  #tlUndoBtn{ width:100%; margin-top:8px; padding:10px; font-size:15px; }
   .tl-block.norange{ opacity:.45; }
   .tl-block.sel{ border-color:#2E1A47; }
   .modal-bg{ position:fixed; inset:0; background:rgba(30,10,50,.45); z-index:300; display:none; align-items:center; justify-content:center; }
@@ -441,6 +454,17 @@
         <p class="preview-clock">いま <span id="previewClock">0:00.0</span> ／ <span id="previewDur">0:00.0</span></p>
         <p class="preview-cap" id="tlCap" style="display:none">全体の流れ（タップで切り替え）</p>
         <div id="tlBand"></div>
+        <div id="tlEdit" style="display:none">
+          <div class="tle-bubble"><p class="tle-title" id="tleTitle">✏️ 1枚目を編集中</p><p class="tle-desc">写真や動画をタップして選ぶと、順番の入れ替え・後ろへの追加・削除ができます。</p></div>
+          <div class="tle-row">
+            <button type="button" class="secondary" id="tlPrevBtn">◀ 前へ</button>
+            <button type="button" class="secondary" id="tlNextBtn">後ろへ ▶</button>
+            <button type="button" class="secondary" id="tlAddBtn">➕ 後ろに追加</button>
+            <button type="button" class="secondary tle-del" id="tlDelBtn">🗑 消す</button>
+          </div>
+          <div class="tle-ask" id="tlDelAsk"><p id="tlDelAskText">消していい？</p><div class="tle-row"><button type="button" class="secondary tle-del" id="tlDelYes">🗑 消す</button><button type="button" class="secondary" id="tlDelNo">やめる</button></div></div>
+          <button type="button" class="secondary" id="tlUndoBtn" disabled>↩️ 1つ前に戻す</button>
+        </div>
         <button type="button" class="secondary" id="playAllBtn" style="display:none;margin-top:10px;">▶️ 編集プレビュー</button>
         <div id="pvEditRow" style="display:none">
           <button type="button" class="secondary" id="pvBackBtn">⏪ 5秒</button>
@@ -997,8 +1021,14 @@ function syncPerPhotoBoxes() {
     }
     state.perBackup = null; changed = true;
   }
+  const owned = old.some((x) => x && x.photoItem);
+  const used = new Set();
   state.boxes = photos.map((it, i) => {
-    const b = old[i] || { text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null };
+    let b0 = owned ? old.find((x) => x && x.photoItem === it && !used.has(x)) : old[i];
+    if (b0) used.add(b0);
+    if (owned && !b0) changed = true;
+    else if (owned && old.indexOf(b0) !== i) changed = true;
+    const b = b0 || { text: "", subText: "", marks: {}, linked: true, pcm: null, audioDur: 0, genKey: "", playUrl: null };
     const piece = tl.find((q) => q.item === it);
     b.start = piece ? piece.offset : 0;
     b.photoItem = it; delete b.allPhotos;
@@ -1886,9 +1916,30 @@ function renderItems() {
     els.itemList.appendChild(row);
   });
 }
+/* 並べ替え・追加・削除の「1つ前に戻す」（ページを開き直すまで） */
+var undoStack = [];
+function pushUndo() {
+  undoStack.push({ items: state.items.slice(), boxes: (state.boxes || []).slice(), cur: state.currentItem, perBackup: state.perBackup });
+  if (undoStack.length > 30) undoStack.shift();
+  updTlEdit();
+}
+function doUndo() {
+  const u = undoStack.pop();
+  if (!u) return;
+  if (playAll) stopPlayAll(false);
+  state.items = u.items.slice(); state.boxes = u.boxes.slice(); state.perBackup = u.perBackup;
+  if (state.mode === "narr") state.narrReady = false;
+  persistItems();
+  showSavedVideoNote();
+  selectItem(state.items.indexOf(u.cur) >= 0 ? u.cur : (state.items[0] || null));
+  renderItems(); renderBand(); renderRangeSummary(); updateActionButtons();
+  syncNarrationSegments(); if (state.mode === "narr" && els.boxList) renderBoxes();
+  saveState();
+}
 function moveItem(idx, dir) {
   const j = idx + dir;
   if (j < 0 || j >= state.items.length) return;
+  pushUndo();
   const tmp = state.items[idx]; state.items[idx] = state.items[j]; state.items[j] = tmp;
   if (state.mode === "narr") state.narrReady = false;
   persistItems();
@@ -1898,9 +1949,9 @@ function removeItem(item) {
   if (state.items.length <= 1) { els.delConfirm.style.display = "flex"; return; }
   const ix = state.items.indexOf(item);
   if (ix < 0) return;
+  pushUndo();
   state.items.splice(ix, 1);
-  try { URL.revokeObjectURL(item.url); } catch (e) {}
-  if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+  // 「1つ前に戻す」で戻せるように、写真・動画の中身はページを開き直すまで残しておく
   if (state.mode === "narr") state.narrReady = false;
   persistItems();
   showSavedVideoNote();
@@ -1928,11 +1979,44 @@ function renderBand() {
     b.addEventListener("click", () => selectItem(item));
     els.tlBand.appendChild(b);
   });
+  updTlEdit();
 }
+function updTlEdit() {
+  const box = $("tlEdit");
+  if (!box) return;
+  const it = state.currentItem, ix = state.items.indexOf(it);
+  box.style.display = state.items.length && ix >= 0 ? "" : "none";
+  $("tlDelAsk").style.display = "none";
+  if (ix < 0) { $("tlUndoBtn").disabled = !undoStack.length; return; }
+  const unit = it.kind === "photo" ? "枚目" : "本目";
+  $("tleTitle").textContent = "✏️ " + (ix + 1) + unit + "を編集中";
+  $("tlPrevBtn").disabled = ix === 0;
+  $("tlNextBtn").disabled = ix === state.items.length - 1;
+  $("tlUndoBtn").disabled = !undoStack.length;
+}
+$("tlPrevBtn").addEventListener("click", () => { const i = state.items.indexOf(state.currentItem); if (i > 0) moveItem(i, -1); });
+$("tlNextBtn").addEventListener("click", () => { const i = state.items.indexOf(state.currentItem); if (i >= 0) moveItem(i, 1); });
+$("tlAddBtn").addEventListener("click", () => { state.insertAfter = state.currentItem || null; els.fileInput.click(); });
+$("tlDelBtn").addEventListener("click", () => {
+  const it = state.currentItem, ix = state.items.indexOf(it);
+  if (ix < 0) return;
+  if (state.items.length <= 1) { els.delConfirm.style.display = "flex"; return; }
+  const what = (ix + 1) + (it.kind === "photo" ? "枚目の写真" : "本目の動画");
+  const narr = state.mode === "narr" && perPhotoActive() && state.boxes.some((b) => b.photoItem === it && (b.text || "").trim());
+  $("tlDelAskText").textContent = what + "を消していい？" + (narr ? "（この写真のナレーションの文も消えます）" : "");
+  $("tlDelAsk").style.display = "block";
+});
+$("tlDelNo").addEventListener("click", () => { $("tlDelAsk").style.display = "none"; });
+$("tlDelYes").addEventListener("click", () => { $("tlDelAsk").style.display = "none"; if (state.currentItem) removeItem(state.currentItem); });
+$("tlUndoBtn").addEventListener("click", doUndo);
+document.querySelectorAll('label.file-btn[for="fileInput"]').forEach((l) => l.addEventListener("click", () => { state.insertAfter = null; }));
 els.fileInput.addEventListener("change", async () => {
   const files = Array.from(els.fileInput.files || []);
   els.fileInput.value = "";
+  const insAfter = state.insertAfter; state.insertAfter = null;
   if (!files.length) return;
+  const beforeItems = state.items.slice();
+  if (beforeItems.length) pushUndo();
   setStatus(els.rangeStatus, "読み込んでいます…");
   let first = null;
   const restoredNotes = [];
@@ -1962,8 +2046,17 @@ els.fileInput.addEventListener("change", async () => {
   updDownloadBtn();
   els.resultCard.style.display = "none";
   if (state.mode === "narr") state.narrReady = false;
+  // 「後ろに追加」から選んだ時は、選んでいた写真・動画のすぐ後ろに入れる
+  const insIx = insAfter ? state.items.indexOf(insAfter) : -1;
+  if (insIx >= 0) {
+    const added = state.items.filter((x) => beforeItems.indexOf(x) < 0);
+    const rest = state.items.filter((x) => added.indexOf(x) < 0);
+    rest.splice(insIx + 1, 0, ...added);
+    state.items = rest;
+  }
   // 保存を待たずに、すぐプレビューに出す（保存は裏で続ける。写真が多い・大きい時に画面が止まらないように）
-  if (!state.currentItem) selectItem(first);
+  if (insIx >= 0 && first) selectItem(first);
+  else if (!state.currentItem) selectItem(first);
   else { renderItems(); renderBand(); updateActionButtons(); }
   if (first) setStatus(els.rangeStatus, "素材を追加しました。①の一覧で順番を確認してください。", "ok");
   // 写真だけなら、セリフはAIナレーション（写真1枚ごと）にする
