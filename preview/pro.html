@@ -337,6 +337,14 @@
   .pp-head{ display:flex; align-items:center; gap:10px; }
   .pp-thumb{ width:44px; height:56px; object-fit:cover; border-radius:6px; flex:none; }
   .pp-sec{ font-size:13px; color:#1e7a45; font-weight:700; margin-top:4px; }
+  #saveCtlBar{ padding-top:14px; padding-bottom:14px; }
+  .svc-sum{ list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .svc-sum::-webkit-details-marker{ display:none; }
+  .svc-t{ font-weight:800; font-size:17px; color:#3d1f63; }
+  .svc-sub{ font-weight:600; font-size:13px; color:#6a5a85; }
+  .svc-open{ margin-left:auto; font-size:14px; font-weight:700; color:#5b2a86; }
+  #saveCtlDetails[open] .svc-open{ font-size:0; }
+  #saveCtlDetails[open] .svc-open::after{ content:"閉じる ▲"; font-size:14px; }
 </style>
 </head>
 <body>
@@ -362,8 +370,9 @@
     <p class="hint">復元したら、ステップ1で同じ動画を選び直してください。範囲・字幕・設定がそのまま使えます。（動画が端末に保存されている場合は、開いたときに自動で復元されます）</p>
   </section>
   <section class="card" id="saveCtlBar" style="display:none">
-    <h2>💾 保存データ</h2>
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <details id="saveCtlDetails">
+    <summary class="svc-sum"><span class="svc-t">💾 保存データ</span><span class="svc-sub" id="saveCtlSub">（自動で保存中）</span><span class="svc-open">開く ▼</span></summary>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
       <div>
         <button type="button" id="manualSaveBtn">💾 今の状態を保存</button>
         <p class="hint" style="margin:4px 0 0">今の作業を保存して、あとでここに戻れるようにします</p>
@@ -378,6 +387,7 @@
       </div>
     </div>
     <p class="status" id="manualSaveInfo" style="margin-top:8px"></p>
+    </details>
   </section>
   <div class="layout">
     <div class="col-preview">
@@ -6221,7 +6231,10 @@ function refreshSaveCtl() {
   if (!els.saveCtlBar) return;
   const has = hasSavedWork();
   const md = loadManualSave();
-  els.restoreBtn2.style.display = (has || md) ? "" : "none";
+  // 自分で保存したことがない時は「保存した状態に戻す」を出さない（自動保存の続きはトップから開く）
+  els.restoreBtn2.parentNode.style.display = md ? "" : "none";
+  const sub = document.getElementById("saveCtlSub");
+  if (sub) sub.textContent = md ? "（手動保存：" + fmtSaveTime(md.savedAt) + "）" : "（自動で保存中）";
   if (els.discardSaveBtn2) els.discardSaveBtn2.style.display = has ? "" : "none";
   els.deleteVideoBtn2.style.display = (state.items && state.items.length) ? "" : "none";
   if (els.manualSaveInfo) els.manualSaveInfo.textContent = md ? ("手動保存：" + fmtSaveTime(md.savedAt) + "（「保存した状態に戻す」でここに戻れます）") : "手動保存はまだありません";

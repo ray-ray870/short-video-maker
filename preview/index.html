@@ -76,6 +76,15 @@
   .share-app{ width:auto; min-width:50%; white-space:nowrap; align-self:center; display:block; margin:14px auto 0; border:1.5px solid #f3a6c3; background:#ffd9e8; color:#8a2c58; border-radius:999px; padding:8px 14px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
   .share-note{ font-size:12px; color:#7a6a8f; margin-top:6px; text-align:center; }
   .credit{ text-align:center; font-size:13px; color:#6a6a8a; margin-top:24px; line-height:1.8; opacity:.85; }
+  .cfm-bg{ position:fixed; inset:0; background:rgba(30,10,50,.5); display:none; align-items:center; justify-content:center; z-index:999; }
+  .cfm-box{ background:#fff; border-radius:18px; padding:22px 18px 18px; width:84%; max-width:380px; box-shadow:0 8px 30px rgba(0,0,0,.3); text-align:center; }
+  .cfm-t{ margin:0 0 8px; font-size:19px; font-weight:800; color:#3d1f63; }
+  .cfm-w{ margin:0 0 6px; font-size:15px; font-weight:700; color:#3d1f63; }
+  .cfm-n{ margin:0 0 18px; font-size:14px; color:#6a5a85; line-height:1.6; }
+  .cfm-row{ display:flex; gap:10px; }
+  .cfm-row button{ flex:1; padding:14px 0; font-size:17px; font-weight:800; border:none; border-radius:12px; cursor:pointer; font-family:inherit; }
+  .cfm-yes{ background:#c0392b; color:#fff; }
+  .cfm-no{ background:#ede4fa; color:#4a2a7a; }
 </style>
 </head>
 <body>
@@ -187,6 +196,17 @@
     });
   }
   var box = document.getElementById("resumeBox");
+  // 削除の前の確認（はい／いいえ）
+  function askDelete(name, onYes) {
+    var bg = document.getElementById("delCfm");
+    document.getElementById("delCfmWhat").textContent = "「" + name + "」の前回の続き";
+    bg.style.display = "flex";
+    function close() { bg.style.display = "none"; yes.onclick = null; no.onclick = null; bg.onclick = null; }
+    var yes = document.getElementById("delCfmYes"), no = document.getElementById("delCfmNo");
+    yes.onclick = function () { close(); onYes(); };
+    no.onclick = close;
+    bg.onclick = function (ev) { if (ev.target === bg) close(); };
+  }
   ["easy", "pro"].forEach(function (k) {
     var d = readSave(MODES[k].saveKey);
     if (!d) return;
@@ -209,10 +229,11 @@
     del.className = "del";
     del.textContent = "削除";
     del.addEventListener("click", function () {
-      if (!window.confirm("「" + MODES[k].name + "」の保存データを削除しますか？\n（範囲・字幕・保存した動画が消えます）")) return;
-      try { localStorage.removeItem(MODES[k].saveKey); } catch (e) {}
-      idbDeleteKeys(MODES[k].idb.db, MODES[k].idb.keys).then(function () {
-        if (row.parentNode) row.parentNode.removeChild(row);
+      askDelete(MODES[k].name, function () {
+        try { localStorage.removeItem(MODES[k].saveKey); } catch (e) {}
+        idbDeleteKeys(MODES[k].idb.db, MODES[k].idb.keys).then(function () {
+          if (row.parentNode) row.parentNode.removeChild(row);
+        });
       });
     });
     row.appendChild(b);
@@ -278,5 +299,13 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !/\/previe
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 </script>
+<div class="cfm-bg" id="delCfm" role="dialog" aria-modal="true">
+  <div class="cfm-box">
+    <p class="cfm-t">🗑 保存データを削除しますか？</p>
+    <p class="cfm-w" id="delCfmWhat"></p>
+    <p class="cfm-n">範囲・字幕・保存した動画が消えます。<br>消したあとは元に戻せません。</p>
+    <div class="cfm-row"><button type="button" class="cfm-yes" id="delCfmYes">はい</button><button type="button" class="cfm-no" id="delCfmNo">いいえ</button></div>
+  </div>
+</div>
 </body>
 </html>
