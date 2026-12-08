@@ -45,6 +45,8 @@
       <div><label for="style">感情</label>
         <select id="style"><option value="Neutral">ふつう</option><option value="Happy">うれしい</option><option value="Sad">かなしい</option><option value="Surprise">おどろき</option><option value="Angry">おこる</option><option value="Fear">こわがる</option><option value="Disgust">いやがる</option></select></div>
     </div>
+    <label for="calm">感情の強さ</label>
+    <select id="calm"><option value="0">なし（落ち着いた読み方）</option><option value="1" selected>弱め</option><option value="2">ふつう（元のまま）</option></select>
     <label for="speed">話す速さ</label>
     <select id="speed"><option value="1.15">ゆっくり</option><option value="1" selected>ふつう</option><option value="0.88">はやめ</option></select>
     <button id="speakBtn" disabled>② この声で読む</button>
@@ -137,7 +139,11 @@ $("speakBtn").addEventListener("click", async () => {
     for (let i = 0; i < sents.length; i++) {
       $("speakStatus").textContent = "声を作っています… " + (i + 1) + " / " + sents.length;
       const utt = toUtterance(analyzeWithWords(dict, sents[i]));
-      const a = await pipe.generate(utt, { style: $("style").value, lengthScale: Number($("speed").value), seed: 42 });
+      const lv = Number($("calm").value);
+      const knobs = lv === 0 ? { style: "Neutral", styleWeight: 0, sdpRatio: 0, noiseScale: 0.3, noiseScaleW: 0.4 }
+        : lv === 1 ? { style: $("style").value, styleWeight: 0.35, sdpRatio: 0.1, noiseScale: 0.45, noiseScaleW: 0.6 }
+        : { style: $("style").value };
+      const a = await pipe.generate(utt, { ...knobs, lengthScale: Number($("speed").value), seed: 42 });
       sr = a.sampleRate; chunks.push(a.data);
       chunks.push(new Float32Array(Math.round(sr * 0.25)));
     }
