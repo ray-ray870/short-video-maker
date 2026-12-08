@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: logs.append("PAGEERR "+str(e)[:300]))
     pg.goto(URL); time.sleep(3)
     print("gpu:", pg.evaluate("async()=>{if(!navigator.gpu)return 'none';const a=await navigator.gpu.requestAdapter();return a?JSON.stringify({fb:a.isFallbackAdapter,info:a.info&&a.info.vendor+'/'+a.info.architecture}):'noadapter'}"))
-    time.sleep(60); pg.reload(); time.sleep(3)
+    time.sleep(90); pg.reload(); time.sleep(3)
     pg.fill("#text","こんにちは。")
     pg.click("#iroLoadBtn")
     for i in range(240):
