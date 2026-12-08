@@ -1,5 +1,8 @@
 name: voicetest
-on: workflow_dispatch
+on:
+  push:
+    branches: [ios-sim-test]
+    paths: [".github/workflows/voicetest.yml", "tools/vt.py"]
 jobs:
   run:
     runs-on: ubuntu-latest
