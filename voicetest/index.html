@@ -73,7 +73,7 @@
   <p class="note">声：JVNVコーパス（CC BY-SA 4.0、東京大学 高道研究室）を元にした Style-Bert-VITS2 の声を、Karume 用に変換・軽量化したもの（hdae/karume-sbv2-jvnv）。もう1つの声：Irodori-TTS v4.1 Small MF（Aratako、MIT）を Karume 用に変換したもの（hdae/karume-irodori-v4.1-small-mf）。動かす部品：Karume（MIT）、読みの辞書：yomi（MIT）。</p>
 </div>
 <script type="module">
-import { Pipeline, SOURCES, toUtterance, analyzeWithWords, getDictionary, IrodoriPipeline, IRODORI_SOURCES } from "./sbv2.bundle.js";
+import { Pipeline, SOURCES, toUtterance, analyzeWithWords, getDictionary, IrodoriPipeline, IRODORI_SOURCES } from "./sbv2.bundle.js?v=2";
 const $ = (id) => document.getElementById(id);
 let dict = null, pipe = null, pipeModel = null;
 const MB = 1024 * 1024;
