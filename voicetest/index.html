@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>声のテスト（日本語の音声AI）</title>
+<style>
+  body{ margin:0; font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:#f3eefb; color:#2d1a4a; }
+  .wrap{ max-width:560px; margin:0 auto; padding:16px; }
+  h1{ font-size:21px; margin:6px 0 4px; }
+  .lead{ font-size:14px; color:#5e4d7a; line-height:1.6; margin:0 0 12px; }
+  .card{ background:#fff; border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:0 2px 8px rgba(60,20,100,.08); }
+  label{ display:block; font-weight:700; margin:10px 0 4px; font-size:15px; }
+  textarea,select{ width:100%; box-sizing:border-box; font-size:16px; padding:10px; border:2px solid #d6c8ee; border-radius:12px; font-family:inherit; background:#fff; color:inherit; }
+  textarea{ min-height:110px; line-height:1.6; }
+  button{ width:100%; padding:14px; font-size:17px; font-weight:800; border:none; border-radius:14px; background:#5b2a86; color:#fff; margin-top:10px; font-family:inherit; }
+  button.sub{ background:#ede4fa; color:#4a2a7a; }
+  button:disabled{ background:#d9d0e6; color:#8f84a3; }
+  .row{ display:flex; gap:8px; } .row > *{ flex:1; }
+  .status{ font-size:14px; margin:10px 0 0; line-height:1.6; white-space:pre-wrap; }
+  .bar{ height:10px; background:#eee6f8; border-radius:6px; overflow:hidden; margin-top:8px; display:none; }
+  .bar i{ display:block; height:100%; width:0; background:#7b4fb5; }
+  .ok{ color:#1e7a3c; } .ng{ color:#b3261e; }
+  .note{ font-size:12px; color:#7a6b93; line-height:1.6; }
+  audio{ width:100%; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎙 声のテスト</h1>
+  <p class="lead">日本語専用の音声AI（Style-Bert-VITS2）を、スマホの中だけで動かす試しのページです。アプリの今の声と聞き比べてください。文章は外に送られません。</p>
+
+  <div class="card">
+    <button id="loadBtn">① 声を読み込む（初回だけ 約250MB）</button>
+    <div class="bar" id="bar"><i></i></div>
+    <p class="status" id="loadStatus">Wi-Fiのときに押してください。2回目からはスマホに残った分を使うので速くなります。</p>
+  </div>
+
+  <div class="card">
+    <label for="text">読ませる文章</label>
+    <textarea id="text">こんにちは、お疲れ様です。今日は鹿児島の天文館を歩いてみました。山形屋の喫茶店で、お母さんと白くまを食べましたよ。</textarea>
+    <div class="row">
+      <div><label for="voice">声</label>
+        <select id="voice"><option value="F1">女性1</option><option value="F2">女性2</option><option value="M1">男性1</option><option value="M2">男性2</option></select></div>
+      <div><label for="style">感情</label>
+        <select id="style"><option value="Neutral">ふつう</option><option value="Happy">うれしい</option><option value="Sad">かなしい</option><option value="Surprise">おどろき</option><option value="Angry">おこる</option><option value="Fear">こわがる</option><option value="Disgust">いやがる</option></select></div>
+    </div>
+    <label for="speed">話す速さ</label>
+    <select id="speed"><option value="1.15">ゆっくり</option><option value="1" selected>ふつう</option><option value="0.88">はやめ</option></select>
+    <button id="speakBtn" disabled>② この声で読む</button>
+    <p class="status" id="speakStatus"></p>
+    <audio id="player" controls style="display:none"></audio>
+  </div>
+
+  <p class="note">声：JVNVコーパス（CC BY-SA 4.0、東京大学 高道研究室）を元にした Style-Bert-VITS2 の声を、Karume 用に変換・軽量化したもの（hdae/karume-sbv2-jvnv）。動かす部品：Karume（MIT）、読みの辞書：yomi（MIT）。</p>
+</div>
+<script type="module">
+import { Pipeline, SOURCES, toUtterance, analyzeWithWords, getDictionary } from "./sbv2.bundle.js";
+const $ = (id) => document.getElementById(id);
+let dict = null, pipe = null, pipeModel = null;
+const MB = 1024 * 1024;
+function setBar(f) { $("bar").style.display = "block"; $("bar").firstElementChild.style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + "%"; }
+function errText(e) { const m = String((e && e.message) || e); return m.length > 300 ? m.slice(0, 300) + "…" : m; }
+
+if (!navigator.gpu) {
+  $("loadStatus").innerHTML = '<span class="ng">このブラウザでは動きません（WebGPUという機能がありません）。AndroidのChromeで開いてください。</span>';
+  $("loadBtn").disabled = true;
+}
+
+async function buildPipe(model) {
+  if (pipe && pipeModel === model) return;
+  if (pipe) { try { await pipe.dispose(); } catch (e) {} pipe = null; }
+  const t0 = performance.now();
+  pipe = await Pipeline.fromPretrained(SOURCES["sbv2-jvnv"], {
+    model, quant: "i8+bert4",
+    onProgress: (p) => {
+      if (!p.total) return;
+      setBar(p.loaded / p.total);
+      $("loadStatus").textContent = "声を読み込み中… " + (p.loaded / MB).toFixed(0) + " / " + (p.total / MB).toFixed(0) + " MB";
+    },
+  });
+  pipeModel = model;
+  return (performance.now() - t0) / 1000;
+}
+
+$("loadBtn").addEventListener("click", async () => {
+  $("loadBtn").disabled = true; $("speakBtn").disabled = true;
+  try {
+    if (!dict) {
+      $("loadStatus").textContent = "読みの辞書を読み込み中…";
+      dict = await getDictionary({ onProgress: ({ loaded, total }) => { if (total) { setBar(loaded / total); $("loadStatus").textContent = "読みの辞書を読み込み中… " + (loaded / MB).toFixed(1) + " / " + (total / MB).toFixed(1) + " MB"; } } });
+    }
+    const sec = await buildPipe($("voice").value);
+    setBar(1);
+    $("loadStatus").innerHTML = '<span class="ok">読み込めました（' + sec.toFixed(1) + '秒）。②を押してください。</span>';
+    $("speakBtn").disabled = false;
+  } catch (e) {
+    $("loadStatus").innerHTML = '<span class="ng">読み込めませんでした：' + errText(e) + '</span>';
+    console.error(e);
+  }
+  $("loadBtn").disabled = false;
+  $("loadBtn").textContent = "① 声を読み込み直す";
+});
+
+function splitText(t) {
+  const out = [];
+  for (const line of t.split(/\n+/)) {
+    const parts = line.match(/[^。！？!?]+[。！？!?]*/g) || [];
+    for (const p of parts) { const s = p.trim(); if (s) out.push(/[。！？!?、]$/.test(s) ? s : s + "。"); }
+  }
+  return out;
+}
+function wavBlob(f32, sr) {
+  const n = f32.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, f32[i])); v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true); }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+$("voice").addEventListener("change", () => {
+  if (pipe && pipeModel !== $("voice").value) {
+    $("speakBtn").disabled = true;
+    $("loadStatus").textContent = "声を変えたので、もう一度①を押してください（初めての声は、また約60MBほど読み込みます）。";
+  }
+});
+
+$("speakBtn").addEventListener("click", async () => {
+  const sents = splitText($("text").value);
+  if (!sents.length) { $("speakStatus").textContent = "文章を書いてください。"; return; }
+  $("speakBtn").disabled = true;
+  const t0 = performance.now();
+  try {
+    const chunks = []; let sr = 44100;
+    for (let i = 0; i < sents.length; i++) {
+      $("speakStatus").textContent = "声を作っています… " + (i + 1) + " / " + sents.length;
+      const utt = toUtterance(analyzeWithWords(dict, sents[i]));
+      const a = await pipe.generate(utt, { style: $("style").value, lengthScale: Number($("speed").value), seed: 42 });
+      sr = a.sampleRate; chunks.push(a.data);
+      chunks.push(new Float32Array(Math.round(sr * 0.25)));
+    }
+    const total = chunks.reduce((s, c) => s + c.length, 0), all = new Float32Array(total);
+    let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+    const sec = (performance.now() - t0) / 1000, dur = total / sr;
+    const p = $("player"); p.src = URL.createObjectURL(wavBlob(all, sr)); p.style.display = "block"; p.play().catch(() => {});
+    $("speakStatus").innerHTML = '<span class="ok">できました。声の長さ ' + dur.toFixed(1) + '秒 を、' + sec.toFixed(1) + '秒 で作りました。</span>';
+  } catch (e) {
+    $("speakStatus").innerHTML = '<span class="ng">うまく作れませんでした：' + errText(e) + '</span>';
+    console.error(e);
+  }
+  $("speakBtn").disabled = false;
+});
+</script>
+</body>
+</html>
