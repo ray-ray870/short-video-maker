@@ -8,16 +8,18 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: logs.append("PAGEERR "+str(e)[:300]))
     pg.goto(URL); time.sleep(3)
     print("gpu:", pg.evaluate("async()=>{if(!navigator.gpu)return 'none';const a=await navigator.gpu.requestAdapter();return a?JSON.stringify({fb:a.isFallbackAdapter,info:a.info&&a.info.vendor+'/'+a.info.architecture}):'noadapter'}"))
-    pg.click("#loadBtn")
+    time.sleep(60); pg.reload(); time.sleep(3)
+    pg.fill("#text","こんにちは。")
+    pg.click("#iroLoadBtn")
     for i in range(240):
-        time.sleep(5); s=pg.inner_text("#loadStatus")
-        if i%6==0: print(i*5, s)
-        if "読み込めました" in s or "読み込めませんでした" in s: break
-    print("LOAD:", pg.inner_text("#loadStatus"))
-    if not pg.is_disabled("#speakBtn"):
-        pg.click("#speakBtn")
-        for i in range(120):
-            time.sleep(5); s=pg.inner_text("#speakStatus")
-            if "できました" in s or "うまく" in s: break
-        print("SPEAK:", pg.inner_text("#speakStatus"))
+        time.sleep(5); s2=pg.inner_text("#iroLoadStatus")
+        if i%6==0: print(i*5, s2)
+        if "読み込めました" in s2 or "読み込めませんでした" in s2: break
+    print("ILOAD:", pg.inner_text("#iroLoadStatus"))
+    if not pg.is_disabled("#iroSpeakBtn"):
+        pg.click("#iroSpeakBtn")
+        for i in range(150):
+            time.sleep(5); s2=pg.inner_text("#iroSpeakStatus")
+            if "できました" in s2 or "うまく" in s2: break
+        print("ISPEAK:", pg.inner_text("#iroSpeakStatus"))
     print("\n".join(logs[-30:])); b.close()
