@@ -60,6 +60,8 @@
     <label for="cap">声のようす</label>
     <select id="cap">
       <option value="落ち着いた女性アナウンサーの声で、はっきりと丁寧に、感情を込めずに読み上げている。">女性アナウンサー</option>
+      <option value="少し高めの声の女性アナウンサーが、明るくはっきりと丁寧に、感情を込めずに読み上げている。">女性アナウンサー（高め・A：声の指定で）</option>
+      <option value="pitch|落ち着いた女性アナウンサーの声で、はっきりと丁寧に、感情を込めずに読み上げている。">女性アナウンサー（高め・B：音を上げて）</option>
       <option value="落ち着いた男性アナウンサーの声で、はっきりと丁寧に、感情を込めずに読み上げている。">男性アナウンサー</option>
     </select>
     <label for="iroSpeed">話す速さ</label>
@@ -206,11 +208,14 @@ $("iroSpeakBtn").addEventListener("click", async () => {
       // 話す速さ：文の音の数（モーラ）から長さを決める
       let moras = 0;
       try { moras = toUtterance(analyzeWithWords(dict, sents[i])).moras.length; } catch (e) {}
-      const req = { text: sents[i], caption: $("cap").value, seed: 42 };
-      if (moras > 0) req.durationSeconds = Math.max(1, moras / Number($("iroSpeed").value) + 0.35);
+      const capv = $("cap").value, pitch = capv.startsWith("pitch|") ? 1.15 : 1;
+      const req = { text: sents[i], caption: capv.replace(/^pitch\|/, ""), seed: 42 };
+      if (moras > 0) req.durationSeconds = Math.max(1, (moras / Number($("iroSpeed").value) + 0.35) * pitch);
       if (ref) req.speaker = { audio: ref };   // 1文目と同じ声で続ける
       const a = await iro.generate(req);
-      sr = a.sampleRate; chunks.push(a.data); chunks.push(new Float32Array(Math.round(sr * 0.25)));
+      let pcm = a.data;
+      if (pitch !== 1) { const n = Math.floor(pcm.length / pitch), o2 = new Float32Array(n); for (let k = 0; k < n; k++) { const q = k * pitch, k0 = Math.floor(q), k1 = Math.min(k0 + 1, pcm.length - 1); o2[k] = pcm[k0] + (pcm[k1] - pcm[k0]) * (q - k0); } pcm = o2; }
+      sr = a.sampleRate; chunks.push(pcm); chunks.push(new Float32Array(Math.round(sr * 0.25)));
       if (!ref && a.sampleRate === 48000) ref = { data: a.data.slice(0, Math.min(a.data.length, 48000 * 8)), sampleRate: 48000 };
     }
     const total = chunks.reduce((s, c) => s + c.length, 0), all = new Float32Array(total);
