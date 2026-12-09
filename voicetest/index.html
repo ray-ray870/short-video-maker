@@ -66,6 +66,13 @@
     </select>
     <label for="iroSpeed">話す速さ</label>
     <select id="iroSpeed"><option value="6.3">ゆっくり</option><option value="7.4" selected>ふつう</option><option value="8.0">はやめ</option></select>
+    <label for="iroMode">作り方（速さの実験）</label>
+    <select id="iroMode">
+      <option value="std">A：今のまま</option>
+      <option value="noref">B：2文目から声合わせをしない</option>
+      <option value="a8">C：軽い計算（③を押し直す）</option>
+      <option value="a8noref">D：BとCの両方（③を押し直す）</option>
+    </select>
     <button id="iroLoadBtn">③ この声を読み込む（初回だけ 約720MB）</button>
     <p class="status" id="iroLoadStatus"></p>
     <button id="iroSpeakBtn" disabled>④ この声で読む</button>
@@ -189,23 +196,31 @@ $("speakBtn").addEventListener("click", async () => {
 });
 
 /* ---- Irodori ---- */
-let iro = null;
+let iro = null, iroQuant = null;
 $("iroLoadBtn").addEventListener("click", async () => {
   $("iroLoadBtn").disabled = true; $("iroSpeakBtn").disabled = true;
   const t0 = performance.now();
   try {
     if (!dict) { $("iroLoadStatus").textContent = "読みの辞書を読み込み中…"; dict = await getDictionary({}); }
+    const wantQ = $("iroMode").value.startsWith("a8") ? "i8-a8" : "i8+dit4";
+    if (iro && iroQuant !== wantQ) { try { await iro.dispose(); } catch (e) {} iro = null; }
     if (!iro) iro = await IrodoriPipeline.fromPretrained(IRODORI_SOURCES["irodori-v4.1-small-mf"], {
-      quant: "i8+dit4",
+      quant: wantQ,
       onProgress: (p) => { if (p.total) $("iroLoadStatus").textContent = "読み込み中… " + (p.loaded / MB).toFixed(0) + " / " + (p.total / MB).toFixed(0) + " MB"; },
     });
     $("iroLoadStatus").innerHTML = '<span class="ok">読み込めました（' + ((performance.now() - t0) / 1000).toFixed(1) + '秒）。④を押してください。</span>';
-    window.addLog && addLog("アナウンサー 読み込み " + ((performance.now() - t0) / 1000).toFixed(1) + "秒");
+    iroQuant = wantQ;
+    window.addLog && addLog("アナウンサー 読み込み(" + wantQ + ") " + ((performance.now() - t0) / 1000).toFixed(1) + "秒");
     $("iroSpeakBtn").disabled = false;
   } catch (e) {
     $("iroLoadStatus").innerHTML = '<span class="ng">読み込めませんでした：' + errText(e) + '</span>'; console.error(e);
   }
   $("iroLoadBtn").disabled = false;
+});
+$("iroMode").addEventListener("change", () => {
+  const wantQ = $("iroMode").value.startsWith("a8") ? "i8-a8" : "i8+dit4";
+  if (iro && iroQuant !== wantQ) { $("iroSpeakBtn").disabled = true; $("iroLoadStatus").textContent = "作り方を変えたので、③を押し直してください（初回は約360MB 追加で読み込みます）。"; }
+  else if (iro) $("iroSpeakBtn").disabled = false;
 });
 $("iroSpeakBtn").addEventListener("click", async () => {
   const sents = splitText($("text").value);
@@ -222,7 +237,7 @@ $("iroSpeakBtn").addEventListener("click", async () => {
       const capv = $("cap").value, pitch = capv.startsWith("pitch|") ? 1.15 : 1;
       const req = { text: sents[i], caption: capv.replace(/^pitch\|/, ""), seed: 42 };
       if (moras > 0) req.durationSeconds = Math.max(1, (moras / Number($("iroSpeed").value) + 0.35) * pitch);
-      if (ref) req.speaker = { audio: ref };   // 1文目と同じ声で続ける
+      if (ref && !$("iroMode").value.includes("noref")) req.speaker = { audio: ref };   // 1文目と同じ声で続ける
       const a = await iro.generate(req);
       let pcm = a.data;
       if (pitch !== 1) { const n = Math.floor(pcm.length / pitch), o2 = new Float32Array(n); for (let k = 0; k < n; k++) { const q = k * pitch, k0 = Math.floor(q), k1 = Math.min(k0 + 1, pcm.length - 1); o2[k] = pcm[k0] + (pcm[k1] - pcm[k0]) * (q - k0); } pcm = o2; }
@@ -233,7 +248,7 @@ $("iroSpeakBtn").addEventListener("click", async () => {
     let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
     const p = $("iroPlayer"); p.src = URL.createObjectURL(wavBlob(all, sr)); p.style.display = "block"; p.play().catch(() => {});
     $("iroSpeakStatus").innerHTML = '<span class="ok">できました。声の長さ ' + (total / sr).toFixed(1) + '秒 を、' + ((performance.now() - t0) / 1000).toFixed(1) + '秒 で作りました。</span>';
-    window.addLog && addLog("アナウンサー " + $("cap").selectedOptions[0].textContent + "/" + $("iroSpeed").selectedOptions[0].textContent + " 文字" + $("text").value.length + " " + sents.length + "文 声" + (total / sr).toFixed(1) + "秒 作成" + ((performance.now() - t0) / 1000).toFixed(1) + "秒");
+    window.addLog && addLog("アナウンサー[" + $("iroMode").value + "/" + iroQuant + "] " + $("cap").selectedOptions[0].textContent + "/" + $("iroSpeed").selectedOptions[0].textContent + " 文字" + $("text").value.length + " " + sents.length + "文 声" + (total / sr).toFixed(1) + "秒 作成" + ((performance.now() - t0) / 1000).toFixed(1) + "秒");
   } catch (e) {
     $("iroSpeakStatus").innerHTML = '<span class="ng">うまく作れませんでした：' + errText(e) + '</span>'; console.error(e);
   }
