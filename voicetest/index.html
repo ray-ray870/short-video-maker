@@ -73,6 +73,7 @@
       <option value="a8">C：軽い計算（③を押し直す）</option>
       <option value="a8noref">D：BとCの両方（③を押し直す）</option>
       <option value="one">E：全部の文を1回でまとめて作る</option>
+      <option value="onebig">F：Eに加えて、最後の仕上げを1回で</option>
     </select>
     <button id="iroLoadBtn">③ この声を読み込む（初回だけ 約720MB）</button>
     <p class="status" id="iroLoadStatus"></p>
@@ -225,7 +226,7 @@ $("iroMode").addEventListener("change", () => {
 });
 $("iroSpeakBtn").addEventListener("click", async () => {
   let sents = splitText($("text").value);
-  if ($("iroMode").value === "one" && sents.length > 1) sents = [sents.join("")];
+  if ($("iroMode").value.startsWith("one") && sents.length > 1) sents = [sents.join("")];
   if (!sents.length) { $("iroSpeakStatus").textContent = "上に文章を書いてください。"; return; }
   $("iroSpeakBtn").disabled = true;
   const t0 = performance.now();
@@ -246,6 +247,7 @@ $("iroSpeakBtn").addEventListener("click", async () => {
         if (ev.kind === "stage") { if (ev.at === "start") tS[ev.component] = now; else tm[ev.component] = ((now - tS[ev.component]) / 1000).toFixed(1); }
         else if (ev.kind === "denoise-step" && ev.step === 1) firstStep = ((now - (tS.dit || now)) / 1000).toFixed(1);
       };
+      if ($("iroMode").value === "onebig") req.codecTileFrames = 1000;
       const a = await iro.generate(req);
       window.addLog && addLog("  内訳 " + Object.entries(tm).map(([k, v]) => k + ":" + v + "秒").join(" ") + (firstStep ? " (dit1歩目まで" + firstStep + "秒)" : ""));
       let pcm = a.data;
@@ -267,7 +269,7 @@ $("iroSpeakBtn").addEventListener("click", async () => {
 /* ---- 速さの記録 ---- */
 const LOGK = "voicetest-log";
 let gpuName = "";
-(async () => { try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); if (a && a.info) gpuName = [a.info.vendor, a.info.architecture, a.info.device].filter(Boolean).join("/"); } catch (e) {} })();
+(async () => { try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); if (a && a.info) gpuName = [a.info.vendor, a.info.architecture, a.info.device].filter(Boolean).join("/") + " 上限" + Math.round(a.limits.maxStorageBufferBindingSize / 1048576) + "MB/" + Math.round(a.limits.maxBufferSize / 1048576) + "MB"; } catch (e) {} })();
 function readLog() { try { return JSON.parse(localStorage.getItem(LOGK) || "[]"); } catch (e) { return []; } }
 function showLog() { const L = readLog(); $("logBox").textContent = L.length ? L.join("\n") : "（まだ記録はありません）"; }
 window.addLog = (line) => { const L = readLog(); const d = new Date(); L.push((d.getMonth()+1) + "/" + d.getDate() + " " + d.toTimeString().slice(0,5) + " " + line); try { localStorage.setItem(LOGK, JSON.stringify(L.slice(-80))); } catch (e) {} showLog(); };
