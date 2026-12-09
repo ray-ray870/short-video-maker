@@ -73,6 +73,14 @@
     <audio id="iroPlayer" controls style="display:none"></audio>
   </div>
 
+  <div class="card">
+    <h2 style="font-size:18px;margin:0 0 4px">📋 速さの記録</h2>
+    <p class="note" style="margin:0 0 6px;font-size:13px">声を作るたびに、ここに自動で記録します。試し終わったら下のボタンでコピーして、チャットに貼ってください。</p>
+    <pre id="logBox" style="white-space:pre-wrap;font-size:12px;background:#f6f2fc;border-radius:10px;padding:8px;max-height:220px;overflow:auto;margin:0">（まだ記録はありません）</pre>
+    <div class="row"><button id="logCopy">📋 記録をコピー</button><button id="logClear" class="sub">記録を消す</button></div>
+    <p class="status" id="logStatus"></p>
+  </div>
+
   <p class="note">声：JVNVコーパス（CC BY-SA 4.0、東京大学 高道研究室）を元にした Style-Bert-VITS2 の声を、Karume 用に変換・軽量化したもの（hdae/karume-sbv2-jvnv）。もう1つの声：Irodori-TTS v4.1 Small MF（Aratako、MIT）を Karume 用に変換したもの（hdae/karume-irodori-v4.1-small-mf）。動かす部品：Karume（MIT）、読みの辞書：yomi（MIT）。</p>
 </div>
 <script type="module">
@@ -114,6 +122,7 @@ $("loadBtn").addEventListener("click", async () => {
     const sec = await buildPipe($("voice").value);
     setBar(1);
     $("loadStatus").innerHTML = '<span class="ok">読み込めました（' + sec.toFixed(1) + '秒）。②を押してください。</span>';
+    window.addLog && addLog("声1 読み込み " + $("voice").value + " " + sec.toFixed(1) + "秒");
     $("speakBtn").disabled = false;
   } catch (e) {
     $("loadStatus").innerHTML = '<span class="ng">読み込めませんでした：' + errText(e) + '</span>';
@@ -171,6 +180,7 @@ $("speakBtn").addEventListener("click", async () => {
     const sec = (performance.now() - t0) / 1000, dur = total / sr;
     const p = $("player"); p.src = URL.createObjectURL(wavBlob(all, sr)); p.style.display = "block"; p.play().catch(() => {});
     $("speakStatus").innerHTML = '<span class="ok">できました。声の長さ ' + dur.toFixed(1) + '秒 を、' + sec.toFixed(1) + '秒 で作りました。</span>';
+    window.addLog && addLog("声1 " + $("voice").value + "/" + $("style").value + " 文字" + $("text").value.length + " 声" + dur.toFixed(1) + "秒 作成" + sec.toFixed(1) + "秒");
   } catch (e) {
     $("speakStatus").innerHTML = '<span class="ng">うまく作れませんでした：' + errText(e) + '</span>';
     console.error(e);
@@ -190,6 +200,7 @@ $("iroLoadBtn").addEventListener("click", async () => {
       onProgress: (p) => { if (p.total) $("iroLoadStatus").textContent = "読み込み中… " + (p.loaded / MB).toFixed(0) + " / " + (p.total / MB).toFixed(0) + " MB"; },
     });
     $("iroLoadStatus").innerHTML = '<span class="ok">読み込めました（' + ((performance.now() - t0) / 1000).toFixed(1) + '秒）。④を押してください。</span>';
+    window.addLog && addLog("アナウンサー 読み込み " + ((performance.now() - t0) / 1000).toFixed(1) + "秒");
     $("iroSpeakBtn").disabled = false;
   } catch (e) {
     $("iroLoadStatus").innerHTML = '<span class="ng">読み込めませんでした：' + errText(e) + '</span>'; console.error(e);
@@ -222,11 +233,27 @@ $("iroSpeakBtn").addEventListener("click", async () => {
     let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
     const p = $("iroPlayer"); p.src = URL.createObjectURL(wavBlob(all, sr)); p.style.display = "block"; p.play().catch(() => {});
     $("iroSpeakStatus").innerHTML = '<span class="ok">できました。声の長さ ' + (total / sr).toFixed(1) + '秒 を、' + ((performance.now() - t0) / 1000).toFixed(1) + '秒 で作りました。</span>';
+    window.addLog && addLog("アナウンサー " + $("cap").selectedOptions[0].textContent + "/" + $("iroSpeed").selectedOptions[0].textContent + " 文字" + $("text").value.length + " " + sents.length + "文 声" + (total / sr).toFixed(1) + "秒 作成" + ((performance.now() - t0) / 1000).toFixed(1) + "秒");
   } catch (e) {
     $("iroSpeakStatus").innerHTML = '<span class="ng">うまく作れませんでした：' + errText(e) + '</span>'; console.error(e);
   }
   $("iroSpeakBtn").disabled = false;
 });
+
+/* ---- 速さの記録 ---- */
+const LOGK = "voicetest-log";
+let gpuName = "";
+(async () => { try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); if (a && a.info) gpuName = [a.info.vendor, a.info.architecture, a.info.device].filter(Boolean).join("/"); } catch (e) {} })();
+function readLog() { try { return JSON.parse(localStorage.getItem(LOGK) || "[]"); } catch (e) { return []; } }
+function showLog() { const L = readLog(); $("logBox").textContent = L.length ? L.join("\n") : "（まだ記録はありません）"; }
+window.addLog = (line) => { const L = readLog(); const d = new Date(); L.push((d.getMonth()+1) + "/" + d.getDate() + " " + d.toTimeString().slice(0,5) + " " + line); try { localStorage.setItem(LOGK, JSON.stringify(L.slice(-80))); } catch (e) {} showLog(); };
+showLog();
+$("logCopy").addEventListener("click", async () => {
+  const txt = "【声のテスト記録】端末GPU: " + (gpuName || "不明") + "\n" + readLog().join("\n");
+  try { await navigator.clipboard.writeText(txt); $("logStatus").innerHTML = '<span class="ok">コピーしました。チャットに貼ってください。</span>'; }
+  catch (e) { $("logStatus").textContent = "コピーできませんでした。上の記録を長押しで選んでコピーしてください。"; }
+});
+$("logClear").addEventListener("click", () => { try { localStorage.removeItem(LOGK); } catch (e) {} showLog(); });
 </script>
 </body>
 </html>
