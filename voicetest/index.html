@@ -240,7 +240,14 @@ $("iroSpeakBtn").addEventListener("click", async () => {
       const req = { text: sents[i], caption: capv.replace(/^pitch\|/, ""), seed: 42 };
       if (moras > 0) req.durationSeconds = Math.max(1, (moras / Number($("iroSpeed").value) + 0.35) * pitch);
       if (ref && !$("iroMode").value.includes("noref")) req.speaker = { audio: ref };   // 1文目と同じ声で続ける
+      const tm = {}, tS = {}; let lastT = performance.now(), firstStep = 0;
+      req.onEvent = (ev) => {
+        const now = performance.now();
+        if (ev.kind === "stage") { if (ev.at === "start") tS[ev.component] = now; else tm[ev.component] = ((now - tS[ev.component]) / 1000).toFixed(1); }
+        else if (ev.kind === "denoise-step" && ev.step === 1) firstStep = ((now - (tS.dit || now)) / 1000).toFixed(1);
+      };
       const a = await iro.generate(req);
+      window.addLog && addLog("  内訳 " + Object.entries(tm).map(([k, v]) => k + ":" + v + "秒").join(" ") + (firstStep ? " (dit1歩目まで" + firstStep + "秒)" : ""));
       let pcm = a.data;
       if (pitch !== 1) { const n = Math.floor(pcm.length / pitch), o2 = new Float32Array(n); for (let k = 0; k < n; k++) { const q = k * pitch, k0 = Math.floor(q), k1 = Math.min(k0 + 1, pcm.length - 1); o2[k] = pcm[k0] + (pcm[k1] - pcm[k0]) * (q - k0); } pcm = o2; }
       sr = a.sampleRate; chunks.push(pcm); chunks.push(new Float32Array(Math.round(sr * 0.25)));
