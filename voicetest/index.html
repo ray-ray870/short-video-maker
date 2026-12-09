@@ -72,6 +72,7 @@
       <option value="noref">B：2文目から声合わせをしない</option>
       <option value="a8">C：軽い計算（③を押し直す）</option>
       <option value="a8noref">D：BとCの両方（③を押し直す）</option>
+      <option value="one">E：全部の文を1回でまとめて作る</option>
     </select>
     <button id="iroLoadBtn">③ この声を読み込む（初回だけ 約720MB）</button>
     <p class="status" id="iroLoadStatus"></p>
@@ -223,7 +224,8 @@ $("iroMode").addEventListener("change", () => {
   else if (iro) $("iroSpeakBtn").disabled = false;
 });
 $("iroSpeakBtn").addEventListener("click", async () => {
-  const sents = splitText($("text").value);
+  let sents = splitText($("text").value);
+  if ($("iroMode").value === "one" && sents.length > 1) sents = [sents.join("")];
   if (!sents.length) { $("iroSpeakStatus").textContent = "上に文章を書いてください。"; return; }
   $("iroSpeakBtn").disabled = true;
   const t0 = performance.now();
