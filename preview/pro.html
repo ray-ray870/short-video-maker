@@ -432,6 +432,15 @@
       <div id="stickSeekWrap"><input type="range" id="stickSeek" min="0" max="1000" step="1" value="0" aria-label="元動画の再生位置"><span id="stickTime"></span></div>
       <div id="editSeekWrap" style="display:none"><input type="range" id="editSeek" min="0" max="1000" step="1" value="0" aria-label="編集プレビューの再生位置"><span id="editTime"></span></div>
     </div>
+    <div class="modal-bg" id="annConfirm">
+      <div class="modal-box">
+        <p>🎙 アナウンサーの声を準備しますか？<br><span class="modal-note">初回だけ約720MBを読み込みます。Wi-Fiのときがおすすめです。準備は裏で進むので、そのまま編集を続けられます。</span></p>
+        <div class="mode-row">
+          <button type="button" id="annYesBtn">準備する</button>
+          <button type="button" class="secondary" id="annNoBtn">あとで</button>
+        </div>
+      </div>
+    </div>
     <div class="modal-bg" id="delConfirm">
       <div class="modal-box">
         <p>全部消して最初からにしますか？<br><span class="modal-note">※動画・範囲・字幕が全部消えます。保存データ（前回の続き・手動保存）と完成動画も消えます。<br>※ダウンロードしたデータはここでは削除されません。</span></p>
@@ -548,10 +557,18 @@
         <div id="voiceWrap">
         <label for="narrVoice">読み上げる声</label>
         <select id="narrVoice">
-          <option value="female" selected>女性の声</option>
-          <option value="male">男性の声（明るめ）</option>
-          <option value="high">女性の声（高め）</option>
+          <option value="ann_f" selected>女性アナウンサー</option>
+          <option value="ann_fh">女性アナウンサー（高め）</option>
+          <option value="ann_m">男性アナウンサー</option>
+          <option value="female">今までの声・女性（すぐできる）</option>
+          <option value="male">今までの声・男性（すぐできる）</option>
+          <option value="high">今までの声・女性 高め（すぐできる）</option>
         </select>
+        <div id="annSpeedWrap">
+          <label for="narrSpeed">話す速さ</label>
+          <select id="narrSpeed"><option value="normal" selected>ふつう</option><option value="fast">はやめ</option></select>
+          <p class="hint" id="annNote" style="margin:6px 0 0">アナウンサーの声は自然ですが、作るのに声の長さの約4倍の時間がかかります（10秒の声で約40秒）。文を書くと、裏で先に作り始めます。</p>
+        </div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;">
           <button type="button" id="voicePreviewBtn" class="secondary" style="width:auto;padding:10px 18px;">▶️ 試聴</button>
           <span class="hint" id="voicePreviewStatus" style="margin:0;">選んだ声で「こんにちは、お疲れ様です。」と話します</span>
@@ -580,6 +597,7 @@
         <button type="button" class="pp-adv" id="ppAdvBtn" style="display:none"></button>
         <button type="button" class="secondary" id="addBoxBtn" style="margin-top:10px;">＋ BOXを追加する</button>
         <div class="fit-line" id="narrFitTotal" style="display:none"></div>
+        <p class="status" id="annPreNote" style="display:none"></p>
         <button id="narrGenBtn" style="margin-top:10px;">🗣 AIナレーション音声を作る</button>
         <p class="status ok" id="subOnlyNote" style="display:none">💬 字幕だけの時は、声は作りません。文を書いたら、そのまま⑤で動画を作ってください。</p>
         <progress id="narrProgress" max="100" value="0"></progress>
@@ -704,7 +722,7 @@ const state = {
   bgMode: "blur", topText: "", topMarks: {}, topColor: "white",
   audioData: null, audioPromise: null, asrWorker: null, asrPhase: "",
   audioCtx: null, mediaSource: null, audioDest: null, resultUrl: null, resultDownloaded: false,
-  mode: "asr", boxes: [], narrVoice: "female", readingDict: "", narrNoSub: false, narrSubOnly: false, ppAdvanced: true, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
+  mode: "asr", boxes: [], narrVoice: (navigator.gpu ? "ann_f" : "female"), narrSpeed: "normal", readingDict: "", narrNoSub: false, narrSubOnly: false, ppAdvanced: true, narrMixOrig: false, bgmId: "none", bgmVol: "mid", ttsWorker: null,
   narrPcm16: null, narrReady: false, tokenizer: null, tokenizerPromise: null,
   previewMuted: false,
 };
@@ -3338,6 +3356,7 @@ function setMode(m) {
     }
     renderBoxes();
     syncNarrationSegments();
+    try { updAnnUi(); annMaybeAsk(); annSchedulePregen(); } catch (e) {}
     if (imported) setStatus(els.narrStatus, "文字起こしの結果をBOXに入れました。字幕を直すと、読み方も一緒に変わります。読み方だけ変えたいときは、読み方の欄を直接直してください。");
   } else {
     state.segments = state.currentItem ? state.currentItem.segments : [];
@@ -3348,7 +3367,7 @@ function setMode(m) {
 }
 els.modeAsrBtn.addEventListener("click", () => setMode("asr"));
 els.modeNarrBtn.addEventListener("click", () => setMode("narr"));
-els.narrVoice.addEventListener("change", () => { state.narrVoice = els.narrVoice.value; state.narrReady = false; saveState(); });
+els.narrVoice.addEventListener("change", () => { state.narrVoice = els.narrVoice.value; state.narrReady = false; saveState(); updAnnUi(); annMaybeAsk(); annSchedulePregen(); });
 /* ---------- 声の試聴（選んだ声で短いあいさつを話す。一度作った声は覚えておく） ---------- */
 const VOICE_PREVIEW_TEXT = "こんにちは、お疲れ様です。";
 const voicePreviewUrls = {};
@@ -3365,20 +3384,29 @@ async function previewVoice() {
   if (!voicePreviewAudio.paused && voicePreviewAudio.src.indexOf("data:") !== 0) { voicePreviewAudio.pause(); return; }
   if (voicePreviewBusy) return;
   const voice = els.narrVoice.value || "female";
-  if (!voicePreviewUrls[voice]) {
+  const pvKey = voice + (isAnnVoice(voice) ? "|" + (state.narrSpeed || "normal") : "");
+  if (!voicePreviewUrls[pvKey]) {
     // iPhoneは、タップした直後にしか音を鳴らせないので、先に無音を鳴らして許可をもらっておく
     try { voicePreviewAudio.src = SILENT_WAV; voicePreviewAudio.play().catch(() => {}); } catch (e) {}
     voicePreviewBusy = true; btn.disabled = true;
     st.textContent = "声を準備しています…（初回は読み上げモデルのダウンロードがあります）";
     try {
-      await ttsInit((m) => {
-        if (m.type === "stage") st.textContent = (m.stage === "dict" ? "日本語の辞書を読み込んでいます" : (m.stage === "session" ? "読み上げエンジンを起動しています" : "読み上げの準備をしています")) + "…";
-        else st.textContent = (m.tag === "model" ? "読み上げモデルをダウンロード中 " : "声データをダウンロード中 ") + Math.round(m.pct || 0) + "%";
-      });
-      st.textContent = "声を作っています…";
-      let pcm = await ttsGen(VOICE_PREVIEW_TEXT, voice);
-      if (voice === "high") pcm = pitchShiftPcm(pcm, HIGH_PITCH);
-      voicePreviewUrls[voice] = URL.createObjectURL(pcmToWavBlob(pcm, 24000));
+      let pcm;
+      if (isAnnVoice(voice)) {
+        st.textContent = "アナウンサーの声を準備しています…";
+        await annLoad((f) => { st.textContent = "アナウンサーの声を準備しています… " + Math.round(f * 100) + "%"; });
+        st.textContent = "声を作っています…（10秒ほどかかります）";
+        pcm = await annGen(VOICE_PREVIEW_TEXT, voice, state.narrSpeed || "normal");
+      } else {
+        await ttsInit((m) => {
+          if (m.type === "stage") st.textContent = (m.stage === "dict" ? "日本語の辞書を読み込んでいます" : (m.stage === "session" ? "読み上げエンジンを起動しています" : "読み上げの準備をしています")) + "…";
+          else st.textContent = (m.tag === "model" ? "読み上げモデルをダウンロード中 " : "声データをダウンロード中 ") + Math.round(m.pct || 0) + "%";
+        });
+        st.textContent = "声を作っています…";
+        pcm = await ttsGen(VOICE_PREVIEW_TEXT, voice);
+        if (voice === "high") pcm = pitchShiftPcm(pcm, HIGH_PITCH);
+      }
+      voicePreviewUrls[pvKey] = URL.createObjectURL(pcmToWavBlob(pcm, 24000));
     } catch (e) {
       console.error(e);
       st.textContent = "声を準備できませんでした。電波のよい所で、もう一度お試しください。";
@@ -3388,7 +3416,7 @@ async function previewVoice() {
     voicePreviewBusy = false; btn.disabled = false;
   }
   st.textContent = "選んだ声で「" + VOICE_PREVIEW_TEXT + "」と話します";
-  try { voicePreviewAudio.src = voicePreviewUrls[voice]; await voicePreviewAudio.play(); }
+  try { voicePreviewAudio.src = voicePreviewUrls[pvKey]; await voicePreviewAudio.play(); }
   catch (e) { st.textContent = "声ができました。もう一度「▶️ 試聴」を押すと流れます。"; }
 }
 document.getElementById("voicePreviewBtn").addEventListener("click", previewVoice);
@@ -3687,7 +3715,7 @@ function renderBoxes() {
       cnt.className = "char-count" + (n > 44 ? " over" : "");
       cnt.textContent = n + "文字（目安は33〜44文字）" + (n > 44 ? "　長いと読み上げが速くなります" : "");
     };
-    ta.addEventListener("input", () => { b.text = ta.value; b.linked = false; b.genKey = ""; b.audioDur = 0; state.narrReady = false; updCnt(); if (updFitFn) updFitFn(); updFitTotal(); syncNarrationSegments(); saveState(); });
+    ta.addEventListener("input", () => { b.text = ta.value; b.linked = false; b.genKey = ""; b.audioDur = 0; state.narrReady = false; updCnt(); if (updFitFn) updFitFn(); updFitTotal(); syncNarrationSegments(); saveState(); try { annSchedulePregen(); updAnnPreNote(); } catch (e) {} });
     ta.addEventListener("change", () => renderBoxes());
     let updLive = null;
     if (ap) {
@@ -4263,6 +4291,7 @@ function pitchShiftPcm(src, factor) {
   return out;
 }
 async function genTextToPcm(text, baseVoice, onProg) {
+  if (isAnnVoice(baseVoice)) return annGen(text, baseVoice, state.narrSpeed || "normal", onProg);
   return ttsGen(text, baseVoice, onProg);
 }
 function assembleNarration() {
@@ -4301,6 +4330,226 @@ function applyReadings(text) {
   pairs.forEach((pr) => { out = out.split(pr[0]).join(pr[1]); });
   return out;
 }
+/* ---------- BOXの声を作る（今までの声・アナウンサーの声 共通） ---------- */
+function boxGenKey(b, voice) {
+  return "v5|" + voice + (isAnnVoice(voice) ? "|" + (state.narrSpeed || "normal") : "") + "|" + (state.readingDict || "") + "|" + b.text;
+}
+function boxHasAudio(b, voice) {
+  return !!(b.pcm && b.genKey === boxGenKey(b, voice) && Array.isArray(b.chunks) && b.chunks.length);
+}
+// force=false（裏で作る時）は、作っている間に文が変わったら結果を捨てる
+async function genBoxAudio(b, voice, onProg, force) {
+  const key = boxGenKey(b, voice);
+  let pcm = await genTextToPcm(applyReadings(b.text), voice, onProg);
+  if (!force && boxGenKey(b, state.narrVoice) !== key) return false;
+  const mk = pcm && pcm.marks, rawLen = pcm.length || 1;
+  if (voice === "high") pcm = pitchShiftPcm(pcm, HIGH_PITCH);
+  const sc = pcm.length / rawLen / 24000;
+  // どの文を何秒から何秒まで読んだか（字幕を声に合わせるため）
+  b.chunks = Array.isArray(mk) && mk.length ? mk.map((x) => ({ s: x.s * sc, e: x.e * sc, t: x.t, bi: x.bi })) : null;
+  b.pcm = pcm;
+  b.audioDur = pcm.length / 24000;
+  b.genKey = key;
+  if (b.playUrl) { try { URL.revokeObjectURL(b.playUrl); } catch (e) {} b.playUrl = null; }
+  return true;
+}
+
+/* ---------- アナウンサーの声（Irodori：スマホのGPUで作る、自然な日本語の声） ---------- */
+const ANN_CAPTIONS = {
+  ann_f: "落ち着いた女性アナウンサーの声で、はっきりと丁寧に、感情を込めずに読み上げている。",
+  ann_fh: "少し高めの声の女性アナウンサーが、明るくはっきりと丁寧に、感情を込めずに読み上げている。",
+  ann_m: "落ち着いた男性アナウンサーの声で、はっきりと丁寧に、感情を込めずに読み上げている。",
+};
+const ANN_RATE = { normal: 7.4, fast: 8.0 }; // 1秒に読む音の数（モーラ）
+const ANN_READY_KEY = "svm-ann-ready";
+const annSt = { mod: null, pipe: null, dict: null, loadP: null, listeners: new Set(), queue: Promise.resolve(), asked: false, pct: 0, err: "" };
+function isAnnVoice(v) { return Object.prototype.hasOwnProperty.call(ANN_CAPTIONS, v || ""); }
+function annSupported() { return !!navigator.gpu; }
+function annReady() { return !!(annSt.pipe && annSt.dict); }
+function annLoad(onPct) {
+  if (annReady()) return Promise.resolve();
+  if (!annSt.loadP) {
+    const emit = (f) => { annSt.pct = f; annSt.listeners.forEach((fn) => { try { fn(f); } catch (e) {} }); try { updAnnPreNote(); } catch (e) {} };
+    annSt.loadP = (async () => {
+      if (!annSupported()) throw new Error("この端末のブラウザにはWebGPUがありません");
+      if (!annSt.mod) annSt.mod = await import("./irodori.bundle.js?v=1");
+      if (!annSt.dict) annSt.dict = await annSt.mod.getDictionary({ onProgress: ({ loaded, total }) => { if (total) emit(0.03 * loaded / total); } });
+      if (!annSt.pipe) annSt.pipe = await annSt.mod.IrodoriPipeline.fromPretrained(annSt.mod.IRODORI_SOURCES["irodori-v4.1-small-mf"], {
+        quant: "i8+dit4",
+        onProgress: (p) => { if (p.total) emit(0.03 + 0.97 * p.loaded / p.total); },
+      });
+      try { localStorage.setItem(ANN_READY_KEY, "1"); } catch (e) {}
+      annSt.err = "";
+      emit(1);
+    })();
+    annSt.loadP.catch((e) => { annSt.loadP = null; annSt.err = String((e && e.message) || e); try { updAnnPreNote(); } catch (e2) {} });
+  }
+  if (!onPct) return annSt.loadP;
+  annSt.listeners.add(onPct);
+  return annSt.loadP.finally(() => annSt.listeners.delete(onPct));
+}
+function annMoras(t) {
+  try { return Math.max(1, annSt.mod.toUtterance(annSt.mod.analyzeWithWords(annSt.dict, t)).moras.length); }
+  catch (e) { return Math.max(1, Math.round(String(t).replace(/[\s、。！？!?,.「」『』（）()]/g, "").length * 1.5)); }
+}
+// 文と文の切れ目を、声の小さい所（息つぎ）に合わせる
+function annSnapBounds(pcm, sr, est) {
+  const hop = Math.max(1, Math.round(sr * 0.02)), nF = Math.floor(pcm.length / hop), rms = new Float32Array(nF);
+  let mx = 0;
+  for (let f = 0; f < nF; f++) { let s2 = 0; for (let i = f * hop; i < (f + 1) * hop; i++) s2 += pcm[i] * pcm[i]; rms[f] = Math.sqrt(s2 / hop); if (rms[f] > mx) mx = rms[f]; }
+  const th = Math.max(0.006, mx * 0.06), w = 35;
+  return est.map((b) => {
+    const c = Math.round(b / hop), lo = Math.max(0, c - w), hi = Math.min(nF, c + w);
+    let best = null, runS = -1;
+    for (let k = lo; k <= hi; k++) {
+      const q = k < hi && rms[k] < th;
+      if (q && runS < 0) runS = k;
+      if (!q && runS >= 0) { const score = (k - runS) - Math.abs((runS + k) / 2 - c) * 0.3; if (!best || score > best.score) best = { a: runS, z: k, score }; runS = -1; }
+    }
+    return best && best.z - best.a >= 3 ? { e: best.a * hop, s: best.z * hop } : { e: b, s: b };
+  });
+}
+function annGen(text, voice, speed, onProg) {
+  const run = async () => {
+    await annLoad();
+    const rate = ANN_RATE[speed] || ANN_RATE.normal, cap = ANN_CAPTIONS[voice] || ANN_CAPTIONS.ann_f;
+    // 改行したところは少し間（0.6秒）、空行は長めの間（1.2秒）。今までの声と同じ
+    const blocks = [];
+    String(text).replace(/\r/g, "").split("\n").forEach((ln) => {
+      if (!ln.trim()) { if (blocks.length) blocks[blocks.length - 1].gap = 1.2; return; }
+      blocks.push({ text: ln, gap: 0.6 });
+    });
+    if (!blocks.length) blocks.push({ text: String(text), gap: 0 });
+    // 1行ずつまとめて作る（速いので）。長すぎる時（約24秒より長い）は分ける
+    const groups = [];
+    blocks.forEach((bk, bi) => {
+      const parts = (bk.text.match(/[^。！？!?]+[。！？!?]*/g) || [bk.text]).map((t) => t.trim()).filter((t) => t);
+      let g = null;
+      parts.forEach((t) => {
+        const m = annMoras(t);
+        if (!g || (g.m + m) / rate > 24) { g = { chunks: [], m: 0, gap: 0.12, bi: bi }; groups.push(g); }
+        g.chunks.push({ t: t, m: m }); g.m += m;
+      });
+      if (g) g.gap = bk.gap;
+    });
+    if (!groups.length) groups.push({ chunks: [{ t: String(text), m: annMoras(String(text)) }], m: annMoras(String(text)), gap: 0, bi: 0 });
+    groups[groups.length - 1].gap = 0;
+    const pieces = [];
+    let ref = null;
+    for (let gi = 0; gi < groups.length; gi++) {
+      const g = groups[gi];
+      const tx = g.chunks.map((c) => (/[。！？!?、，,.]$/.test(c.t) ? c.t : c.t + "。")).join("");
+      const req = { text: tx, caption: cap, seed: 42, durationSeconds: Math.max(1, g.m / rate + 0.35), codecTileFrames: 1000 };
+      if (ref) req.speaker = { audio: ref }; // 2つ目からは、1つ目と同じ声で続ける
+      const a = await annSt.pipe.generate(req);
+      if (!ref && a.sampleRate === 48000) ref = { data: a.data.slice(0, Math.min(a.data.length, 48000 * 8)), sampleRate: 48000 };
+      const pcm = resamplePcm(a.data, a.sampleRate, 24000);
+      const marks = [];
+      if (g.chunks.length === 1) marks.push({ s: 0, e: pcm.length, t: g.chunks[0].t });
+      else {
+        const est = []; let acc = 0;
+        for (let k = 0; k < g.chunks.length - 1; k++) { acc += g.chunks[k].m; est.push(Math.round((pcm.length * acc) / g.m)); }
+        const sn = annSnapBounds(pcm, 24000, est);
+        let s0 = 0;
+        for (let k = 0; k < g.chunks.length; k++) {
+          const e = k < g.chunks.length - 1 ? sn[k].e : pcm.length;
+          marks.push({ s: s0, e: Math.max(s0 + 1, e), t: g.chunks[k].t });
+          if (k < g.chunks.length - 1) s0 = sn[k].s;
+        }
+      }
+      pieces.push({ pcm: pcm, gap: g.gap, marks: marks, bi: g.bi });
+      if (onProg) onProg(gi + 1, groups.length);
+    }
+    const total = pieces.reduce((a, p) => a + p.pcm.length + Math.floor(24000 * p.gap), 0);
+    const out = new Float32Array(Math.max(1, total));
+    const marks = [];
+    let o = 0;
+    pieces.forEach((p) => {
+      out.set(p.pcm, o);
+      p.marks.forEach((m) => marks.push({ s: o + m.s, e: o + m.e, t: m.t, bi: p.bi }));
+      o += p.pcm.length + Math.floor(24000 * p.gap);
+    });
+    out.marks = marks;
+    return out;
+  };
+  // GPUは1つずつしか使えないので、順番待ちにする（裏で作る分と「作る」ボタンの分が重ならないように）
+  const pr = annSt.queue.then(run, run);
+  annSt.queue = pr.catch(() => {});
+  return pr;
+}
+function updAnnUi() {
+  const on = isAnnVoice(state.narrVoice);
+  const w = document.getElementById("annSpeedWrap"); if (w) w.style.display = on ? "" : "none";
+  updAnnPreNote();
+}
+function annMaybeAsk() {
+  if (state.mode !== "narr" || state.narrSubOnly || !isAnnVoice(state.narrVoice) || !annSupported()) return;
+  if (annReady() || annSt.loadP) return;
+  let cached = false; try { cached = localStorage.getItem(ANN_READY_KEY) === "1"; } catch (e) {}
+  if (cached) { annLoad().then(() => annSchedulePregen(), () => {}); return; } // 前に読み込み済み：スマホの中から読むだけ
+  if (annSt.asked) return;
+  annSt.asked = true;
+  document.getElementById("annConfirm").style.display = "flex";
+}
+document.getElementById("annYesBtn").addEventListener("click", () => {
+  document.getElementById("annConfirm").style.display = "none";
+  annLoad().then(() => annSchedulePregen(), () => {});
+  updAnnPreNote();
+});
+document.getElementById("annNoBtn").addEventListener("click", () => { document.getElementById("annConfirm").style.display = "none"; updAnnPreNote(); });
+let annPreTimer = null, annPreBusy = false, annPreFail = false;
+function annSchedulePregen() {
+  clearTimeout(annPreTimer);
+  annPreFail = false;
+  if (state.mode !== "narr" || state.narrSubOnly || !isAnnVoice(state.narrVoice) || !annSupported()) return;
+  annPreTimer = setTimeout(annPregen, 2500);
+}
+async function annPregen() {
+  if (annPreBusy) { annPreTimer = setTimeout(annPregen, 2500); return; }
+  if (!annReady()) { if (!annSt.loadP) return; try { await annSt.loadP; } catch (e) { return; } }
+  annPreBusy = true;
+  try {
+    for (const b of state.boxes.slice()) {
+      if (state.mode !== "narr" || state.narrSubOnly || !isAnnVoice(state.narrVoice)) break;
+      if (!(b.text || "").trim() || boxHasAudio(b, state.narrVoice)) continue;
+      updAnnPreNote(state.boxes.indexOf(b) + 1);
+      try { await genBoxAudio(b, state.narrVoice, null, false); }
+      catch (e) { console.error(e); annPreFail = true; break; }
+    }
+  } finally {
+    annPreBusy = false;
+    updAnnPreNote();
+    if (!annPreFail && state.boxes.some((b) => (b.text || "").trim() && !boxHasAudio(b, state.narrVoice))) annPreTimer = setTimeout(annPregen, 2500);
+  }
+}
+function updAnnPreNote(workingBox) {
+  const el = document.getElementById("annPreNote");
+  if (!el) return;
+  const on = state.mode === "narr" && !state.narrSubOnly && isAnnVoice(state.narrVoice);
+  if (!on) { el.style.display = "none"; return; }
+  let t = "";
+  if (!annSupported()) t = "この端末では、アナウンサーの声は使えません。「今までの声」を選んでください。";
+  else if (annSt.loadP && !annReady()) t = "🎙 アナウンサーの声を準備しています… " + Math.round(annSt.pct * 100) + "%（そのまま編集を続けられます）";
+  else if (annSt.err && !annReady()) t = "アナウンサーの声を準備できませんでした（" + annSt.err + "）。電波のよい所でもう一度押すか、「今までの声」を選んでください。";
+  else if (annReady()) {
+    const withText = state.boxes.filter((b) => (b.text || "").trim());
+    const done = withText.filter((b) => boxHasAudio(b, state.narrVoice)).length;
+    if (workingBox) t = "🎙 裏で声を作っています…（BOX " + workingBox + "）　" + done + "／" + withText.length + " できています";
+    else if (withText.length && done === withText.length) t = "✅ 声は全部できています。下のボタンを押すと、すぐ仕上がります。";
+    else if (withText.length) t = "🎙 声の準備：" + done + "／" + withText.length + " できています。文を書き終えると、裏で続きを作ります。";
+  } else t = "アナウンサーの声は、初めて使う時に約720MBを読み込みます（Wi-Fi推奨）。";
+  el.textContent = t;
+  el.style.display = t ? "" : "none";
+}
+els.narrSpeed = document.getElementById("narrSpeed");
+els.narrSpeed.addEventListener("change", () => { state.narrSpeed = els.narrSpeed.value; state.narrReady = false; saveState(); annSchedulePregen(); updAnnPreNote(); });
+if (!annSupported()) {
+  // WebGPUがない端末では、アナウンサーの声を選べないようにする
+  Array.from(els.narrVoice.options).forEach((o) => { if (isAnnVoice(o.value)) o.disabled = true; });
+  if (isAnnVoice(state.narrVoice)) state.narrVoice = "female";
+}
+els.narrVoice.value = state.narrVoice;
+updAnnUi();
 async function generateNarration() {
   const busyId = beginBusy("読み上げ音声を作成中");
   try { return await generateNarrationInner(); } finally { endBusy(busyId); }
@@ -4327,7 +4576,14 @@ async function generateNarrationInner() {
       setStatus(els.narrStatus, stageLabel + "…（" + Math.floor((Date.now() - startedAt) / 1000) + "秒経過）");
     }, 5000);
     try {
-      await ttsInit((m) => {
+      if (isAnnVoice(state.narrVoice || "")) {
+        stageLabel = "アナウンサーの声を準備しています";
+        try {
+          await annLoad((f) => { els.narrProgress.value = Math.round(f * 100); stageLabel = "アナウンサーの声を準備しています " + Math.round(f * 100) + "%"; setStatus(els.narrStatus, stageLabel); });
+        } catch (e) {
+          throw new Error("この端末ではアナウンサーの声が使えませんでした。「今までの声」を選んで、もう一度押してください。（" + ((e && e.message) || e) + "）");
+        }
+      } else await ttsInit((m) => {
         if (m.type === "stage") {
           stageLabel = m.stage === "dict" ? "日本語の辞書を読み込んでいます" : (m.stage === "session" ? "読み上げエンジンを起動しています" : "読み上げの準備をしています");
           setStatus(els.narrStatus, stageLabel + "…");
@@ -4342,22 +4598,15 @@ async function generateNarrationInner() {
     const voice = state.narrVoice || "female";
     const baseVoice = voice;
     els.narrProgress.value = 0; // ダウンロードの進み具合を、声を作る進み具合に持ち込まない
+    const annOn = isAnnVoice(voice);
+    const annLeft = () => targets.filter((x) => !boxHasAudio(x, voice)).reduce((a, x) => a + boxEstSec(x), 0) * 3.8;
     for (let i = 0; i < targets.length; i++) {
       const b = targets[i];
-      const key = "v5|" + voice + "|" + (state.readingDict || "") + "|" + b.text;
-      if (!(b.pcm && b.genKey === key && Array.isArray(b.chunks) && b.chunks.length)) {
-        setStatus(els.narrStatus, "BOX " + (state.boxes.indexOf(b) + 1) + " の音声を作っています…（" + (i + 1) + "／" + targets.length + "）");
+      if (!boxHasAudio(b, voice)) {
+        const left = annOn ? "　残り約" + Math.max(5, Math.round(annLeft() / 5) * 5) + "秒" : "";
+        setStatus(els.narrStatus, "BOX " + (state.boxes.indexOf(b) + 1) + " の音声を作っています…（" + (i + 1) + "／" + targets.length + "）" + left);
         const bi0 = i;
-        let pcm = await genTextToPcm(applyReadings(b.text), baseVoice, (dn, tt) => { els.narrProgress.value = Math.min(99, Math.round(((bi0 + dn / Math.max(1, tt)) / targets.length) * 100)); });
-        const mk = pcm && pcm.marks, rawLen = pcm.length || 1;
-        if (voice === "high") pcm = pitchShiftPcm(pcm, HIGH_PITCH);
-        const sc = pcm.length / rawLen / 24000;
-        // どの文を何秒から何秒まで読んだか（字幕を声に合わせるため）
-        b.chunks = Array.isArray(mk) && mk.length ? mk.map((x) => ({ s: x.s * sc, e: x.e * sc, t: x.t, bi: x.bi })) : null;
-        b.pcm = pcm;
-        b.audioDur = pcm.length / 24000;
-        b.genKey = key;
-        if (b.playUrl) { try { URL.revokeObjectURL(b.playUrl); } catch (e) {} b.playUrl = null; }
+        await genBoxAudio(b, voice, (dn, tt) => { els.narrProgress.value = Math.min(99, Math.round(((bi0 + dn / Math.max(1, tt)) / targets.length) * 100)); }, true);
       }
       els.narrProgress.value = Math.round(((i + 1) / targets.length) * 100);
     }
@@ -6065,6 +6314,7 @@ function buildSaveData() {
       segments: state.segments.map((s) => ({ start: s.start, end: s.end, text: s.text, range: s.range, marks: s.marks || {} })),
       mode: state.mode || "asr",
       narrVoice: state.narrVoice || "female",
+      narrSpeed: state.narrSpeed || "normal",
       readingDict: state.readingDict || "",
       narrNoSub: state.narrNoSub || false,
       narrSubOnly: state.narrSubOnly || false,
@@ -6140,7 +6390,11 @@ async function restoreSave(withVideo, d) {
   els.asrPanel.style.display = state.mode === "asr" ? "block" : "none";
   els.narrPanel.style.display = state.mode === "narr" ? "block" : "none";
   state.narrVoice = d.narrVoice || "female";
+  if (isAnnVoice(state.narrVoice) && !annSupported()) state.narrVoice = "female";
+  state.narrSpeed = d.narrSpeed === "fast" ? "fast" : "normal";
   if (els.narrVoice) els.narrVoice.value = state.narrVoice;
+  if (els.narrSpeed) els.narrSpeed.value = state.narrSpeed;
+  try { updAnnUi(); } catch (e) {}
   state.readingDict = "";
   state.narrNoSub = !!d.narrNoSub;
   state.narrSubOnly = !!d.narrSubOnly;

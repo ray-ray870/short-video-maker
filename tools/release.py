@@ -24,7 +24,13 @@ if (pv / "stamps").is_dir():
     for f in (pv / "stamps").glob("*.png"):
         shutil.copy2(f, root / "stamps" / f.name)
     print("写しました: stamps/")
+# アナウンサーの声を動かす部品
+if (pv / "irodori.bundle.js").exists():
+    shutil.copy2(pv / "irodori.bundle.js", root / "irodori.bundle.js")
+    print("写しました: irodori.bundle.js")
 sw = (root / "sw.js").read_text(encoding="utf-8")
 sw = re.sub(r'const CACHE = "svm-v[^"]*";', 'const CACHE = "svm-v' + ver + '";', sw)
+# 古い版のキャッシュだけ消す（アナウンサーの声の部品・辞書のキャッシュは消さない）
+sw = sw.replace('ks.filter((k) => k !== CACHE)', 'ks.filter((k) => k.startsWith("svm-") && k !== CACHE)')
 (root / "sw.js").write_text(sw, encoding="utf-8")
 print("本番の版: v" + ver)
